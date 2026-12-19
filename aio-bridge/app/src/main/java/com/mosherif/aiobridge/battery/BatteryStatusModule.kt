@@ -84,6 +84,7 @@ class BatteryStatusModule(private val context: Context) : Module {
 
     init {
         EvenNotification.onChange = { runCatching { devices() }.onSuccess { sink?.invoke("devices_changed", it) } }
+        WatchBattery.onChange = EvenNotification.onChange
         context.registerReceiver(phone, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val f = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
@@ -119,7 +120,9 @@ class BatteryStatusModule(private val context: Context) : Module {
     /** {devices: [...]}, or error 2 until Nearby devices is allowed. */
     private fun devices(): JSONObject {
         // The ring first: the glasses get their own level from the Even SDK, but not the ring's.
-        val ring = EvenNotification.levels["ring1"]?.let { listOf(Gadget("Even R1", "ring", it)) }.orEmpty()
+        val watch = WatchBattery.current(context)
+        val ring = EvenNotification.levels["ring1"]?.let { listOf(Gadget("Even R1", "ring", it)) }.orEmpty() +
+            listOfNotNull(watch?.let { Gadget(it.name, "watch", it.percent) })
         if (!allowed()) {
             if (ring.isEmpty()) throw AioError(2, "open AIO Bridge and allow Nearby devices")
             return JSONObject().put("devices", JSONArray(ring.map { it.json() }))
@@ -131,7 +134,7 @@ class BatteryStatusModule(private val context: Context) : Module {
                 Gadget.of(d.name ?: return@mapNotNull null, d.bluetoothClass?.majorDeviceClass ?: 0, level)
             }
         // distinctBy: LE Audio earbuds are bonded twice (classic and LE) under one name.
-        return JSONObject().put("devices", JSONArray((ring + list.distinctBy { it.name }.sortedByDescending { it.kind == "audio" }).map { it.json() }))
+        return JSONObject().put("devices", JSONArray((ring + list.filter { it.name != watch?.name }.distinctBy { it.name }.sortedByDescending { it.kind == "audio" }).map { it.json() }))
     }
 
     private companion object {

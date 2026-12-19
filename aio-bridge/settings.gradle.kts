@@ -16,3 +16,4 @@ rootProject.name = "aio-bridge"
 include(":app")
 include(":sdk")
 include(":samples:battery")
+include(":wear")
