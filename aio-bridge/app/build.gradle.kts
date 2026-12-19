@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("com.google.protobuf")
 }
 
 android {
@@ -27,8 +28,18 @@ android {
 dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
+    implementation("com.google.protobuf:protobuf-javalite:4.37.1")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in JVM unit tests.
     testImplementation("org.json:json:20261213")
+}
+
+protobuf {
+    protoc { artifact = "com.google.protobuf:protoc:4.37.1" }
+    generateProtoTasks {
+        all().configureEach {
+            builtins { create("java") { option("lite") } }
+        }
+    }
 }
