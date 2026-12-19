@@ -15,11 +15,11 @@ import com.mosherif.aiobridge.tv.proto.RemoteProto.RemotePingResponse
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteSetActive
 
 object Messages {
-    // Feature bits: PING 1, KEY 2, POWER 32, VOLUME 64, APP_LINK 512.
-    // ping, key, IME (4: the TV then reports the app on screen), power, volume, app link
     private const val REMOTE_SERVICE = "com.google.android.tv.remote.service"
 
-    const val ACTIVE = 1 or 2 or 4 or 32 or 64 or 512
+    // Feature bits: PING 1, KEY 2, POWER 32, VOLUME 64, APP_LINK 512. Not IME (4): the TV would hand its text
+    // fields to us and hide its own keyboard (it reports the current app only with IME on).
+    const val ACTIVE = 1 or 2 or 32 or 64 or 512
     private const val SHORT = 3
 
     private val hex6 =

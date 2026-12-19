@@ -96,8 +96,9 @@ class MessagesTest {
     }
 
     @Test
-    fun announcesImeSoTheTvReportsTheCurrentApp() {
-        assertEquals(4, Messages.ACTIVE and 4)
+    fun doesNotAnnounceIme() {
+        // With IME on, the TV may hand text fields (e.g. YouTube search) to us and hide its own keyboard.
+        assertEquals(0, Messages.ACTIVE and 4)
     }
 
     @Test
