@@ -29,6 +29,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":sdk"))
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     implementation("com.google.protobuf:protobuf-javalite:4.37.1")

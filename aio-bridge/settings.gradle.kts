@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "aio-bridge"
 include(":app")
+include(":sdk")
