@@ -26,9 +26,6 @@ export async function tvStatus(
   paired: boolean;
   connected: boolean;
   name: string | null;
-  volume?: number | null;
-  muted?: boolean;
-  app?: string | null;
 } | null> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);

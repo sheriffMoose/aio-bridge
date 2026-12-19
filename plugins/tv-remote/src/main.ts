@@ -26,7 +26,7 @@ let imageError = ""; // shown on the status line if the glasses reject an image
 
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
 const TEXTS = {
-  // Gestures go to a box holding one black dot: a capture box with real text scrolls it; a blank one is dropped. IDs stay 1–8 (higher ones were ignored).
+  // Gestures go to a box holding one black dot: a capture box with real text scrolls it; a blank one is dropped. IDs stay 1–7 (higher ones were ignored).
   capture: {
     containerID: 7,
     xPosition: 0,
@@ -35,18 +35,6 @@ const TEXTS = {
     height: 0,
     textColor: 0,
     isEventCapture: 1,
-  },
-  // App on screen and volume, top left, level with the header.
-  info: {
-    containerID: 8,
-    xPosition: 24,
-    yPosition: 8,
-    width: 200,
-    height: 40,
-    borderWidth: 1,
-    borderColor: 6,
-    borderRadius: 20,
-    paddingLength: 6,
   },
   header: {
     containerID: 1,
@@ -75,11 +63,11 @@ const IMAGES = {
   padTop: {
     containerID: 4,
     xPosition: 24,
-    yPosition: 80, // bottom lines up with the status card (280)
+    yPosition: 44, // (288 − 200) / 2: centred vertically
     width: W,
     height: H,
   },
-  padBottom: { containerID: 5, xPosition: 24, yPosition: 80 + H, width: W, height: H },
+  padBottom: { containerID: 5, xPosition: 24, yPosition: 44 + H, width: W, height: H },
   hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
   buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
 };
@@ -90,14 +78,13 @@ function texts() {
     capture: ".",
     header: r.header,
     status: r.status + imageError,
-    info: r.info,
   };
 }
 
 function remotePage() {
   const t = texts();
   return {
-    containerTotalNum: 8,
+    containerTotalNum: 7,
     textObject: Object.entries(TEXTS).map(
       ([name, p]) =>
         new TextContainerProperty({
@@ -116,7 +103,7 @@ function remotePage() {
 const sent: Record<string, string> = {};
 function show() {
   const t = texts();
-  for (const name of ["header", "status", "info"] as const) {
+  for (const name of ["header", "status"] as const) {
     if (sent[name] === t[name]) continue; // only text that changed goes over Bluetooth
     sent[name] = t[name];
     bridge.textContainerUpgrade(
@@ -201,7 +188,7 @@ function setError(error: string | null) {
 
 async function refresh() {
   const st = await tvStatus();
-  if (st) Object.assign(s, { tvName: st.name, app: st.app, volume: st.volume, muted: st.muted });
+  if (st) s.tvName = st.name;
   setError(
     !st ? ERRORS.bridge_down : !st.paired ? ERRORS.not_paired : !st.connected ? ERRORS.tv_unreachable : null,
   );
@@ -266,7 +253,7 @@ async function main() {
   redraw("pad", "buttons", "hints");
   bridge.onEvenHubEvent(onRemote);
   await refresh();
-  // The TV reports volume and the app on screen; poll the bridge (local, cheap) to keep the header current.
+  // Poll the bridge (local, cheap) so the connection dot and errors stay current.
   poll = setInterval(refresh, 2000);
 }
 
