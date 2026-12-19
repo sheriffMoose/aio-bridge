@@ -178,6 +178,35 @@ class MainActivity : Activity() {
             })
         }
 
+    /** Rows inside a thin rounded outline, with dividers between them. */
+    private fun listBox(rows: List<View>) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), attr(android.R.attr.textColorSecondary) and 0x00FFFFFF or 0x40000000)
+            }
+            rows.forEachIndexed { i, row ->
+                if (i > 0) addView(View(context).apply { setBackgroundColor(attr(android.R.attr.textColorSecondary) and 0x00FFFFFF or 0x30000000) }, LinearLayout.LayoutParams(-1, 1).apply { leftMargin = dp(16) })
+                addView(row)
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
+        }
+
+    /** A list row: name, a detail line, and an action at the end. */
+    private fun listRow(title: String, detail: String?, end: View?) =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(60)
+            setPadding(dp(16), dp(8), dp(4), dp(8))
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(text(title))
+                if (detail != null) addView(secondary(detail))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            if (end != null) addView(end)
+        }
+
     private fun toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) =
         Switch(this).apply {
             // Samsung's DeviceDefault switch draws dark-on-dark here; paint it from the phone's accent instead.
@@ -341,18 +370,15 @@ class MainActivity : Activity() {
             }
         return panel("tv", "Google TV", line, switch) {
             val views = mutableListOf<View>()
-            if (name != null) {
-                views += LinearLayout(this).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(secondary("Paired with $name. Glasses apps send its remote keys through this phone."), LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(button("Forget") { confirmForget(name) })
-                }
-                views += secondary("Pair a different TV:").apply { setPadding(0, dp(12), 0, 0) }
-            } else {
-                views += secondary("Pick your TV. It shows a code to type here. The TV and this phone need to be on the same Wi-Fi.")
-            }
-            for ((host, tvName) in found) views += button("$tvName  ($host)") { startPairing(host, tvName) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-            if (found.isEmpty()) views += secondary("Looking for TVs on this Wi-Fi…").apply { setPadding(0, dp(8), 0, dp(4)) }
+            views += secondary(
+                if (name != null) "Glasses apps send remote keys to your TV through this phone."
+                else "Pick your TV. It shows a code to type here. The TV and this phone need to be on the same Wi-Fi.",
+            ).apply { setPadding(0, 0, 0, dp(12)) }
+            val rows = mutableListOf<View>()
+            if (name != null) rows += listRow(name, if (on) line.substringAfter(", ").replaceFirstChar { it.uppercase() } else "Off", button("Forget") { confirmForget(name) })
+            for ((host, tvName) in found) if (tvName != name) rows += listRow(tvName, host, button("Pair") { startPairing(host, tvName) })
+            if (found.isEmpty()) rows += listRow("Looking for TVs on this Wi-Fi…", null, null)
+            views += listBox(rows)
             val ip = EditText(this).apply {
                 hint = "Or type the TV's IP address"
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI

@@ -119,7 +119,7 @@ export async function gaugeRow(list: Gauge[]): Promise<[number[], number[]]> {
   centres(list.length).forEach((cx, i) => {
     const d = list[i];
     g.lineWidth = 6;
-    g.strokeStyle = "#444";
+    g.strokeStyle = "#222"; // the display lifts dark greys: keep the empty track faint
     g.beginPath();
     g.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25);
     g.stroke();
