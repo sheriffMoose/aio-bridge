@@ -6,8 +6,12 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.View
 
-/** A battery gauge like Samsung's widget: a 270° track, the level as a green arc (red at 15% and below), % inside. */
+/**
+ * A battery gauge like Samsung's widget: a 270° track open at the bottom, the level as a green arc (red at 15% and
+ * below), the device's [picture] inside and the percentage in the opening.
+ */
 class BatteryRing(context: Context) : View(context) {
+    var picture: android.graphics.drawable.Drawable? = null
     var level: Int? = null // null: not known
         set(v) {
             field = v
@@ -35,8 +39,14 @@ class BatteryRing(context: Context) : View(context) {
             arc.color = if (it <= 15) 0xFFE5484D.toInt() else 0xFF2EBF6F.toInt()
             c.drawArc(box, 135f, 270f * it / 100, false, arc)
         }
+        picture?.apply {
+            val p = (width * 0.22f).toInt()
+            setBounds(p, p - (height * 0.04f).toInt(), width - p, height - p - (height * 0.04f).toInt())
+            alpha = if (level == null) 110 else 255 // dimmed while not known
+            draw(c)
+        }
         label.color = ink
-        label.textSize = height * 0.24f
-        c.drawText(level?.toString() ?: "–", width / 2f, height / 2f - (label.descent() + label.ascent()) / 2, label)
+        label.textSize = height * 0.2f
+        c.drawText(level?.let { "$it%" } ?: "–", width / 2f, height - label.descent(), label)
     }
 }

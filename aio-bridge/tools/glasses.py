@@ -1,8 +1,9 @@
 """Cuts the glasses out of a product render on black and writes the app's art.
 
-  python tools/glasses.py <render.jpg>      (from aio-bridge/)
+  python tools/glasses.py <glasses.jpg> <ring.jpg>      (from aio-bridge/)
 
-Writes drawable-nodpi/glasses.png (header art, with a soft floor shadow) and drawable-nodpi/ic_launcher_glasses.png
+Writes into drawable-nodpi/: device_glasses.png and device_ring.png (gauge pictures), glasses.png (header art, with
+a soft floor shadow) and ic_launcher_glasses.png
 (launcher foreground art, 432 px = 108 dp at xxxhdpi, kept inside the 66 dp safe zone).
 The render is Even Realities' own: fine for a personal build, ask them before publishing the app with it.
 """
@@ -48,16 +49,27 @@ def staged(img: Image.Image, width: int, shadow: int) -> Image.Image:
     return canvas
 
 
-def main(path: str):
-    pair = cutout(Image.open(path))
+def small(img: Image.Image, box: int) -> Image.Image:
+    """Fit into a transparent square, for the battery gauges."""
+    img = img.copy()
+    img.thumbnail((box, box), Image.LANCZOS)
+    out = Image.new("RGBA", (box, box))
+    out.alpha_composite(img, ((box - img.width) // 2, (box - img.height) // 2))
+    return out
+
+
+def main(path: str, ring_path: str):
     (RES / "drawable-nodpi").mkdir(exist_ok=True)
+    pair = cutout(Image.open(path))
+    small(pair, 240).save(RES / "drawable-nodpi/device_glasses.png", optimize=True)
+    small(cutout(Image.open(ring_path)), 240).save(RES / "drawable-nodpi/device_ring.png", optimize=True)
     staged(pair, 900, 70).save(RES / "drawable-nodpi/glasses.png", optimize=True)
     icon = Image.new("RGBA", (432, 432))
     art = staged(pair, 300, 0)
     icon.alpha_composite(art, ((432 - art.width) // 2 + 6, (432 - art.height) // 2 - 10))
     icon.save(RES / "drawable-nodpi/ic_launcher_glasses.png", optimize=True)
-    print("wrote glasses.png and ic_launcher_glasses.png")
+    print("wrote the gauge pictures, glasses.png and ic_launcher_glasses.png")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2])

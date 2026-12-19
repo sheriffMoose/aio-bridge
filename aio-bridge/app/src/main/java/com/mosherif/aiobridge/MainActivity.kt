@@ -201,21 +201,21 @@ class MainActivity : Activity() {
     // --- glasses and ring ------------------------------------------------------------------------------------------
 
     /** A gauge with a name and a state line under it. */
-    private inner class Cell(name: String) {
-        val ring = BatteryRing(this@MainActivity)
+    private inner class Cell(name: String, picture: Int) {
+        val ring = BatteryRing(this@MainActivity).apply { this.picture = getDrawable(picture) }
         val state = secondary("")
         val root =
             LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                addView(ring, LinearLayout.LayoutParams(dp(76), dp(76)))
+                addView(ring, LinearLayout.LayoutParams(dp(96), dp(96)))
                 addView(text(name).apply { setPadding(0, dp(4), 0, 0) })
                 addView(state)
             }
     }
 
-    private val glassesCell by lazy { Cell("Glasses") }
-    private val ringCell by lazy { Cell("Ring") }
+    private val glassesCell by lazy { Cell("Glasses", R.drawable.device_glasses) }
+    private val ringCell by lazy { Cell("Ring", R.drawable.device_ring) }
 
     /** Connection from Android's Bluetooth list; battery from what glasses apps last reported (hub.device). */
     private fun devices() {
