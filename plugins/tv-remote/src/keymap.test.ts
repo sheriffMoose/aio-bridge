@@ -19,7 +19,7 @@ describe("act", () => {
       { key: "volup" },
       { key: "voldown" },
     ]);
-    expect(act("tap", "volume", 0)).toEqual({ key: "home" });
+    expect(act("tap", "volume", 0)).toEqual({ key: "home", mode: "vertical" }); // back to navigating after Home
     expect(act("long", "volume", 0)).toEqual({ mode: "buttons" });
   });
 
@@ -28,9 +28,9 @@ describe("act", () => {
     expect(act("down", "buttons", 2)).toEqual({ select: 0 });
     expect(act("up", "buttons", 0)).toEqual({ select: 2 });
     expect([0, 1, 2].map((i) => act("tap", "buttons", i))).toEqual([
-      { key: "disconnect" },
-      { key: "power" },
-      { key: "mute" },
+      { key: "disconnect", mode: "vertical" },
+      { key: "power", mode: "vertical" },
+      { key: "mute" }, // mute stays: you often unmute right after
     ]);
     expect(act("long", "buttons", 1)).toEqual({ mode: "vertical" });
   });

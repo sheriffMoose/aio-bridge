@@ -132,6 +132,19 @@ async function send(name: keyof typeof IMAGES, imageData: number[]) {
   }
 }
 
+// The glasses keep the last picture sent, so a container is only re-sent when its picture changes.
+const shown: Record<string, string> = {};
+const pngs = new Map<string, Promise<number[] | [number[], number[]]>>();
+const cached = <T extends number[] | [number[], number[]]>(id: string, draw: () => Promise<T>) => {
+  if (!pngs.has(id)) pngs.set(id, draw());
+  return pngs.get(id) as Promise<T>;
+};
+async function sendIfChanged(name: keyof typeof IMAGES, id: string, data: () => Promise<number[]>) {
+  if (shown[name] === id) return;
+  await send(name, await data());
+  shown[name] = id;
+}
+
 async function drain() {
   drawing = true;
   await new Promise((r) => setTimeout(r, 100)); // the containers must be registered first
@@ -140,11 +153,16 @@ async function drain() {
       const part = [...dirty][0];
       dirty.delete(part);
       if (part === "pad") {
-        const [top, bottom] = await dpad(null, mode); // no per-press flash: image uploads over Bluetooth slowed every press
-        await send("padTop", top);
-        await send("padBottom", bottom);
-      } else if (part === "hints") await send("hints", await hintsImage(hints(mode)));
-      else await send("buttons", await buttons(null, mode, sel));
+        const m = mode === "vertical" || mode === "horizontal" ? mode : "volume"; // volume and buttons draw the same pad
+        const strips = () => cached(`pad-${m}`, () => dpad(null, m));
+        await sendIfChanged("padTop", `pad-${m}`, async () => (await strips())[0]);
+        await sendIfChanged("padBottom", `pad-${m}`, async () => (await strips())[1]);
+      } else if (part === "hints") {
+        await sendIfChanged("hints", mode, () => cached(`hints-${mode}`, () => hintsImage(hints(mode))));
+      } else {
+        const id = mode === "buttons" ? `buttons-${sel}` : mode === "volume" ? "volume" : "nav";
+        await sendIfChanged("buttons", id, () => cached(id, () => buttons(null, mode, sel)));
+      }
     }
   } finally {
     drawing = false;
@@ -213,16 +231,18 @@ function run(g: Gesture) {
   if (!a) return;
   if ("key" in a) {
     if (a.key === "disconnect")
-      return disconnect().then((ok) => status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down));
-    return press(a.key);
+      void disconnect().then((ok) => status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down));
+    else void press(a.key);
   }
-  if ("mode" in a) {
+  if ("mode" in a && a.mode) {
     mode = a.mode;
     show();
     return redraw("pad", "buttons", "hints");
   }
-  sel = a.select;
-  redraw("buttons");
+  if ("select" in a) {
+    sel = a.select;
+    redraw("buttons");
+  }
 }
 
 async function main() {
