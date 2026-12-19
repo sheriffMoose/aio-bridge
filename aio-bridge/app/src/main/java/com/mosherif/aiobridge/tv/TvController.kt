@@ -24,15 +24,19 @@ class TvController private constructor(context: Context) {
 
     val tvHost: String? get() = prefs.getString(HOST, null)
 
-    /** A key press reconnects if needed, so a disconnect lasts until the next key press. */
-    val module = TvModule({ session }, { tvName }, ::disconnect, ::connect)
+    /** The aio/1 `tv` module; a key press reconnects if needed, so a disconnect lasts until the next key press. */
+    val module = TvRpcModule({ session }, { tvName }, ::disconnect, ::connect)
 
     /** Connects to the paired TV if there is no session yet (first start, or after [disconnect]). Safe to call repeatedly. */
     @Synchronized
     fun connect() {
         val host = tvHost ?: return
         if (session != null) return // a rejected (NOT_PAIRED) session stays until the user pairs again: no retry storm
-        session = RemoteSession(host, certs.loadOrCreate()).also { it.start() }
+        session = RemoteSession(host, certs.loadOrCreate()).also {
+            it.onState = module::changed
+            it.start()
+        }
+        module.changed()
     }
 
     /** Blocking (call off the main thread). The TV then shows a code. */
@@ -57,6 +61,7 @@ class TvController private constructor(context: Context) {
     fun disconnect() {
         session?.stop()
         session = null
+        module.changed()
     }
 
     @Synchronized
@@ -65,6 +70,7 @@ class TvController private constructor(context: Context) {
         session = null
         certs.clear()
         prefs.edit().clear().apply()
+        module.changed()
     }
 
     /** Finds Google TVs on the Wi-Fi; [found] gets (name, host) for each one, on a background thread. */

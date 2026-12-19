@@ -3,7 +3,9 @@ package com.mosherif.aiobridge.core
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -11,11 +13,29 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import com.mosherif.aiobridge.BuildConfig
+import com.mosherif.aiobridge.MainActivity
+import com.mosherif.aiobridge.hub.Hub
+import com.mosherif.aiobridge.hub.Pairing
+import com.mosherif.aiobridge.hub.PrefsKeyValue
 import com.mosherif.aiobridge.tv.TvController
 
-/** The modules plugins can use. Add a module here to expose it. */
-object Modules {
-    fun all(context: Context): List<BridgeModule> = listOf(TvController.get(context).module)
+/** The process-wide hub: built-in modules plus approved module apps, behind `POST /rpc`. */
+object Bridge {
+    @Volatile private var hub: Hub? = null
+
+    fun hub(context: Context): Hub =
+        hub ?: synchronized(this) {
+            hub ?: run {
+                val app = context.applicationContext
+                val tv = TvController.get(app).module
+                Hub(BuildConfig.VERSION_NAME, { listOf(tv) }, PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))) {
+                    PairingPrompt.show(app, it)
+                }.also {
+                    it.attach(tv)
+                    hub = it
+                }
+            }
+        }
 }
 
 /** Keeps the localhost server alive while the phone is on (foreground service, started from the app or at boot). */
@@ -24,16 +44,16 @@ class BridgeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification(), foregroundType())
+        val hub = Bridge.hub(this)
         TvController.get(this).connect()
         if (server == null) {
-            server =
-                BridgeServer(Router(Modules.all(this), BuildConfig.VERSION_NAME)).also {
-                    try {
-                        it.start(SOCKET_TIMEOUT_MS, false)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Could not start server on 127.0.0.1:8770", e)
-                    }
-                }
+            val s = BridgeServer(hub.front)
+            try {
+                s.start(SOCKET_TIMEOUT_MS, false)
+                server = s
+            } catch (e: Exception) {
+                Log.e(TAG, "Could not start server on 127.0.0.1:8770", e) // retried on the next start command
+            }
         }
         return START_STICKY
     }
@@ -53,8 +73,9 @@ class BridgeService : Service() {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "AIO Bridge", NotificationManager.IMPORTANCE_LOW))
         return Notification.Builder(this, CHANNEL)
             .setContentTitle("AIO Bridge running")
-            .setContentText("Glasses plugins can reach this phone on 127.0.0.1:8770")
+            .setContentText("Glasses apps can reach this phone's modules")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .build()
     }
@@ -63,8 +84,53 @@ class BridgeService : Service() {
         private const val TAG = "AioBridge"
         private const val CHANNEL = "bridge"
         private const val NOTIFICATION_ID = 1
-        private const val SOCKET_TIMEOUT_MS = 5000
+        private const val SOCKET_TIMEOUT_MS = 30_000 // above hub.events' 25 s long-poll
 
         fun start(context: Context) = context.startForegroundService(Intent(context, BridgeService::class.java))
+    }
+}
+
+/** "Allow TV Remote to use: TV?" as a heads-up notification with Allow and Deny. */
+object PairingPrompt {
+    private const val CHANNEL = "pairing"
+
+    fun show(context: Context, r: Pairing.Request) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Glasses app requests", NotificationManager.IMPORTANCE_HIGH))
+        val n = r.id.hashCode()
+        fun action(allow: Boolean) =
+            PendingIntent.getBroadcast(
+                context,
+                n * 2 + if (allow) 1 else 0,
+                Intent(context, PairingReceiver::class.java).putExtra("id", r.id).putExtra("allow", allow).putExtra("n", n),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val from = r.origin ?: "unverified app"
+        nm.notify(
+            n,
+            Notification.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Allow ${r.name}?")
+                .setContentText("Wants to use: ${r.modules.sorted().joinToString()}")
+                .setStyle(Notification.BigTextStyle().bigText("Wants to use: ${r.modules.sorted().joinToString()}\nFrom: $from"))
+                .setContentIntent(PendingIntent.getActivity(context, n, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                .setTimeoutAfter(Pairing.WAIT_MS)
+                .setAutoCancel(true)
+                .addAction(Notification.Action.Builder(null, "Deny", action(false)).build())
+                .addAction(Notification.Action.Builder(null, "Allow", action(true)).build())
+                .build(),
+        )
+    }
+
+    fun dismiss(context: Context, n: Int) = context.getSystemService(NotificationManager::class.java).cancel(n)
+}
+
+/** The notification's Allow/Deny buttons (not exported: only our own PendingIntents reach it). */
+class PairingReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getStringExtra("id") ?: return
+        val pairing = Bridge.hub(context).pairing
+        if (intent.getBooleanExtra("allow", false)) pairing.approve(id) else pairing.deny(id)
+        PairingPrompt.dismiss(context, intent.getIntExtra("n", 0))
     }
 }

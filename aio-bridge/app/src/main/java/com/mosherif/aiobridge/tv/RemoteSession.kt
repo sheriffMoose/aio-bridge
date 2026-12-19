@@ -19,9 +19,16 @@ class RemoteSession(
     private val keys: KeyStore,
     private val connect: (String, Int, KeyStore) -> Socket = Tls::socket,
 ) : TvLink {
+    /** Called after every state change (the hub turns it into a `tv.state` event). */
+    @Volatile var onState: (() -> Unit)? = null
+
     @Volatile
     override var state = TvState.CONNECTING
-        private set
+        private set(v) {
+            val changed = field != v
+            field = v
+            if (changed) onState?.invoke()
+        }
 
     @Volatile
     override var info = TvInfo()
