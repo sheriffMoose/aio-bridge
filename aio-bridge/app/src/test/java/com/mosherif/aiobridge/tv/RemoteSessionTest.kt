@@ -10,6 +10,9 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.security.KeyStore
 import java.util.concurrent.atomic.AtomicInteger
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLHandshakeException
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -132,5 +135,26 @@ class RemoteSessionTest {
         handshake().close()
         handshake()
         waitFor(TvState.CONNECTED, s)
+    }
+
+    @Test
+    fun tlsErrorMidStreamRetriesInsteadOfUnpairing() {
+        // A TV rebooting resets the connection; on Android that arrives as an SSLException, here from our ping reply.
+        val attempts = AtomicInteger()
+        val ping = ByteArrayOutputStream().also { Framing.write(it, msg { setRemotePingRequest(RemotePingRequest.newBuilder().setVal1(1)) }) }
+        val s = start { _, _, _ ->
+            attempts.incrementAndGet()
+            object : Socket() {
+                override fun getInputStream() = ping.toByteArray().inputStream()
+
+                override fun getOutputStream() =
+                    object : OutputStream() {
+                        override fun write(b: Int): Unit = throw SSLException("Write error: Connection reset by peer")
+                    }
+            }
+        }
+        val end = System.currentTimeMillis() + 3000
+        while (attempts.get() < 2 && System.currentTimeMillis() < end) Thread.sleep(10)
+        assertTrue("reconnects after a mid-stream TLS error", attempts.get() >= 2)
     }
 }

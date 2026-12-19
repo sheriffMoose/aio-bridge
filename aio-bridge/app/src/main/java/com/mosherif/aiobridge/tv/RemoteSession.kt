@@ -6,7 +6,10 @@ import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteMessage
 import java.io.IOException
 import java.net.Socket
 import java.security.KeyStore
-import javax.net.ssl.SSLException
+import java.net.SocketException
+import javax.net.ssl.SSLHandshakeException
+
+private class Unpaired(cause: Throwable) : Exception(cause)
 
 enum class TvState { NOT_PAIRED, CONNECTING, CONNECTED, UNREACHABLE }
 
@@ -61,7 +64,13 @@ class RemoteSession(
         while (running) {
             state = TvState.CONNECTING
             try {
-                val s = connect(host, PORT, keys)
+                val s =
+                    try {
+                        connect(host, PORT, keys)
+                    } catch (e: SSLHandshakeException) {
+                        // Only a rejected handshake means unpaired; a reset mid-handshake is just the network.
+                        if (e.cause is SocketException) throw e else throw Unpaired(e)
+                    }
                 s.soTimeout = IDLE_TIMEOUT_MS // the TV pings every ~5 s; silence means the link is dead
                 socket = s
                 val input = s.getInputStream()
@@ -74,7 +83,7 @@ class RemoteSession(
                         backoff.reset()
                     }
                 }
-            } catch (e: SSLException) {
+            } catch (e: Unpaired) {
                 // The TV no longer accepts our certificate: retrying won't help until we pair again.
                 if (running) Log.w(TAG, "TLS rejected, pair again", e)
                 state = TvState.NOT_PAIRED
