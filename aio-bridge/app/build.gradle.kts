@@ -17,10 +17,16 @@ android {
     buildFeatures {
         buildConfig = true
     }
+
+    // BouncyCastle jars each ship the same license/version files.
+    packaging {
+        resources.excludes += listOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+    }
 }
 
 dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in JVM unit tests.

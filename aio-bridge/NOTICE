@@ -1,0 +1,9 @@
+AIO Bridge
+Copyright 2026 Mostafa Sherif
+
+The Google TV remote protocol code in app/src/main/java/com/mosherif/aiobridge/tv/
+(PairingSecret.kt, CertStore.kt, and later protocol files) and the .proto files in
+app/src/main/proto/ are ported from androidtvremote2 by tronikos
+(https://github.com/tronikos/androidtvremote2), licensed under the Apache License,
+Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Ported files are marked
+"Ported from tronikos/androidtvremote2" and were modified (translated to Kotlin).
