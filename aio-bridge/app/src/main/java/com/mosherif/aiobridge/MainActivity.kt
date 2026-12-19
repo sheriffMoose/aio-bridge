@@ -178,14 +178,18 @@ class MainActivity : Activity() {
             })
         }
 
+    /** The thin rounded outline used around lists and text fields. */
+    private fun outline() =
+        GradientDrawable().apply {
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), attr(android.R.attr.textColorSecondary) and 0x00FFFFFF or 0x40000000)
+        }
+
     /** Rows inside a thin rounded outline, with dividers between them. */
     private fun listBox(rows: List<View>) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), attr(android.R.attr.textColorSecondary) and 0x00FFFFFF or 0x40000000)
-            }
+            background = outline()
             rows.forEachIndexed { i, row ->
                 if (i > 0) addView(View(context).apply { setBackgroundColor(attr(android.R.attr.textColorSecondary) and 0x00FFFFFF or 0x30000000) }, LinearLayout.LayoutParams(-1, 1).apply { leftMargin = dp(16) })
                 addView(row)
@@ -381,6 +385,9 @@ class MainActivity : Activity() {
             views += listBox(rows)
             val ip = EditText(this).apply {
                 hint = "Or type the TV's IP address"
+                background = outline()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 imeOptions = EditorInfo.IME_ACTION_GO
                 setOnEditorActionListener { v, _, _ ->
@@ -448,6 +455,8 @@ class MainActivity : Activity() {
     private fun codeField() =
         EditText(this).apply {
             hint = "Code"
+            background = outline()
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_DONE
             setOnEditorActionListener { _, _, _ -> finishPairing().let { true } }
