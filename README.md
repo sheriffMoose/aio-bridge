@@ -4,8 +4,6 @@ Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 
 | Part                          | What it is                                                                                                                                                              |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Part                          | What it is                                                                                                                                                              |
-| -------------------------     | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in module: Google TV.     |
 | `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                    |
 | `aio-bridge/samples/battery/` | A sample module app: `battery.level` and the `battery.changed` event.                                                                                                   |
