@@ -18,13 +18,13 @@ function canvas(w: number, h: number) {
   return g;
 }
 
-async function png(g: CanvasRenderingContext2D, y = 0): Promise<number[]> {
-  const d = g.getImageData(0, y, W, H).data;
+async function png(g: CanvasRenderingContext2D, y = 0, h = H): Promise<number[]> {
+  const d = g.getImageData(0, y, W, h).data;
   // luminance, snapped to the display's 16 levels
-  const grey = new Uint8Array(W * H).map(
+  const grey = new Uint8Array(W * h).map(
     (_, i) => Math.round((d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 17) * 17,
   );
-  return Array.from(await greyPng(grey, W, H));
+  return Array.from(await greyPng(grey, W, h));
 }
 
 /** Draws a Material Symbol centred on (x, y). */
@@ -146,4 +146,17 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);
+}
+
+export const HINTS_H = 64;
+
+/** The gesture hints as an image: a text box here scrolled on every swipe. */
+export async function hintsImage(text: string): Promise<number[]> {
+  const g = canvas(W, HINTS_H);
+  g.fillStyle = "#bbb";
+  g.font = "14px sans-serif";
+  text
+    .split("\n")
+    .forEach((line, i, all) => g.fillText(line, W / 2, HINTS_H / 2 + (i - (all.length - 1) / 2) * 22));
+  return png(g, 0, HINTS_H);
 }

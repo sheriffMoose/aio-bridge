@@ -13,7 +13,7 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
 } from "@evenrealities/even_hub_sdk";
-import { buttons, dpad, H, W } from "./art";
+import { buttons, dpad, H, hintsImage, HINTS_H, W } from "./art";
 import { disconnect, tvStatus } from "./bridge";
 import { KeyClient } from "./client";
 import { act, MENU, type Gesture, type Mode } from "./keymap";
@@ -43,14 +43,6 @@ const TEXTS = {
     borderRadius: 20,
     paddingLength: 6,
   },
-  hints: {
-    containerID: 2,
-    xPosition: 248,
-    yPosition: 54,
-    width: 312,
-    height: 64,
-    textColor: 3,
-  },
   // Gestures go to a tiny blank box: a capture box whose text overflows scrolls on every swipe.
   capture: { containerID: 8, xPosition: 556, yPosition: 268, width: 20, height: 20, isEventCapture: 1 },
   status: {
@@ -68,12 +60,13 @@ const TEXTS = {
 const IMAGES = {
   padTop: { containerID: 4, xPosition: 24, yPosition: 44, width: W, height: H },
   padBottom: { containerID: 5, xPosition: 24, yPosition: 44 + H, width: W, height: H },
+  hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
   buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
 };
 
 function texts() {
   const r = render(s);
-  return { header: r.header, hints: hints(mode), status: r.status + imageError, capture: " " };
+  return { header: r.header, status: r.status + imageError, capture: " " };
 }
 
 function remotePage() {
@@ -98,7 +91,7 @@ function remotePage() {
 function show() {
   if (inMenu) return;
   const t = texts();
-  for (const name of ["header", "hints", "status"] as const) {
+  for (const name of ["header", "status"] as const) {
     bridge.textContainerUpgrade(
       new TextContainerUpgrade({
         containerID: TEXTS[name].containerID,
@@ -110,9 +103,9 @@ function show() {
 }
 
 // One image send at a time (parallel sends lock the bridge); only redraw the parts that changed.
-const dirty = new Set<"pad" | "buttons">();
+const dirty = new Set<"pad" | "buttons" | "hints">();
 let drawing = false;
-function redraw(...parts: ("pad" | "buttons")[]) {
+function redraw(...parts: ("pad" | "buttons" | "hints")[]) {
   parts.forEach((p) => dirty.add(p));
   if (!drawing) void drain();
 }
@@ -139,7 +132,8 @@ async function drain() {
         const [top, bottom] = await dpad(lit, mode);
         await send("padTop", top);
         await send("padBottom", bottom);
-      } else await send("buttons", await buttons(lit, mode, sel));
+      } else if (part === "hints") await send("hints", await hintsImage(hints(mode)));
+      else await send("buttons", await buttons(lit, mode, sel));
     }
   } finally {
     drawing = false;
@@ -149,7 +143,7 @@ async function drain() {
 function light(key: string | null) {
   const onPad = (k: string | null) =>
     k === "up" || k === "down" || k === "left" || k === "right" || k === "ok";
-  const parts = new Set<"pad" | "buttons">();
+  const parts = new Set<"pad" | "buttons" | "hints">();
   for (const k of [lit, key]) {
     if (k && onPad(k)) parts.add("pad");
     if (k && !onPad(k)) parts.add("buttons");
@@ -187,7 +181,7 @@ function openMenu() {
 async function closeMenu() {
   inMenu = false;
   await bridge.rebuildPageContainer(new RebuildPageContainer(remotePage()));
-  redraw("pad", "buttons");
+  redraw("pad", "buttons", "hints");
 }
 
 /** Writes a one-off message on the status line. */
@@ -267,7 +261,7 @@ function run(g: Gesture) {
   if ("mode" in a) {
     mode = a.mode;
     show();
-    return redraw("pad", "buttons");
+    return redraw("pad", "buttons", "hints");
   }
   sel = a.select;
   redraw("buttons");
@@ -295,7 +289,7 @@ function doubleTap() {
 async function main() {
   bridge = await waitForEvenAppBridge();
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
-  redraw("pad", "buttons");
+  redraw("pad", "buttons", "hints");
   bridge.onEvenHubEvent((e) => (inMenu ? onMenu(e) : onRemote(e)));
   await refresh();
 }
