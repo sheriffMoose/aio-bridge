@@ -1,9 +1,9 @@
-"""Cuts the glasses out of a product render on black and writes the app's art.
+"""Turns Even Realities' store images (transparent PNGs or renders on black) into the app's art.
 
-  python tools/glasses.py <glasses.jpg> <ring.jpg>      (from aio-bridge/)
+  python tools/glasses.py <icon-render.jpg> <ring.jpg> g2_a_grey1=<front.jpg|png> ...      (from aio-bridge/)
 
-Writes into drawable-nodpi/: device_glasses.png and device_ring.png (gauge pictures), glasses.png (header art, with
-a soft floor shadow) and ic_launcher_glasses.png
+Writes into drawable-nodpi/: device_ring.png (gauge picture), one <style>_<colour>.png per glasses variant (header
+art with a soft floor shadow, also used in the gauge) and ic_launcher_glasses.png
 (launcher foreground art, 432 px = 108 dp at xxxhdpi, kept inside the 66 dp safe zone).
 The render is Even Realities' own: fine for a personal build, ask them before publishing the app with it.
 """
@@ -58,18 +58,27 @@ def small(img: Image.Image, box: int) -> Image.Image:
     return out
 
 
-def main(path: str, ring_path: str):
-    (RES / "drawable-nodpi").mkdir(exist_ok=True)
-    pair = cutout(Image.open(path))
-    small(pair, 240).save(RES / "drawable-nodpi/device_glasses.png", optimize=True)
-    small(cutout(Image.open(ring_path)), 240).save(RES / "drawable-nodpi/device_ring.png", optimize=True)
-    staged(pair, 900, 70).save(RES / "drawable-nodpi/glasses.png", optimize=True)
+def load(path: str) -> Image.Image:
+    """A store image: transparent PNGs as they are, renders on black cut out."""
+    img = Image.open(path).convert("RGBA")
+    if img.getpixel((2, 2))[3] == 0:
+        return img.crop(img.getchannel("A").getbbox())
+    return cutout(img)
+
+
+def main(icon_render: str, ring: str, variants: list[str]):
+    out = RES / "drawable-nodpi"
+    out.mkdir(exist_ok=True)
+    small(load(ring), 240).save(out / "device_ring.png", optimize=True)
+    for v in variants:  # name=path, e.g. g2_b_grey1=front.jpg
+        name, path = v.split("=", 1)
+        staged(load(path), 900, 70).save(out / f"{name}.png", optimize=True)
     icon = Image.new("RGBA", (432, 432))
-    art = staged(pair, 300, 0)
+    art = staged(load(icon_render), 300, 0)
     icon.alpha_composite(art, ((432 - art.width) // 2 + 6, (432 - art.height) // 2 - 10))
-    icon.save(RES / "drawable-nodpi/ic_launcher_glasses.png", optimize=True)
-    print("wrote the gauge pictures, glasses.png and ic_launcher_glasses.png")
+    icon.save(out / "ic_launcher_glasses.png", optimize=True)
+    print(f"wrote device_ring.png, {len(variants)} glasses pictures and ic_launcher_glasses.png")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3:])

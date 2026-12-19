@@ -12,6 +12,10 @@ import android.view.View
  */
 class BatteryRing(context: Context) : View(context) {
     var picture: android.graphics.drawable.Drawable? = null
+        set(v) {
+            field = v
+            invalidate()
+        }
     var level: Int? = null // null: not known
         set(v) {
             field = v
@@ -41,7 +45,10 @@ class BatteryRing(context: Context) : View(context) {
         }
         picture?.apply {
             val p = (width * 0.22f).toInt()
-            setBounds(p, p - (height * 0.04f).toInt(), width - p, height - p - (height * 0.04f).toInt())
+            val w = width - 2 * p
+            val h = (w * intrinsicHeight / intrinsicWidth.coerceAtLeast(1)).coerceAtMost(w)
+            val top = (height - h) / 2 - (height * 0.04f).toInt()
+            setBounds(p, top, p + w, top + h)
             alpha = if (level == null) 110 else 255 // dimmed while not known
             draw(c)
         }

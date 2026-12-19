@@ -72,7 +72,6 @@ class MainActivity : Activity() {
             layoutTransition = LayoutTransition()
         }
         setContentView(ScrollView(this).apply {
-            clipToPadding = false
             // Android 15+ draws edge to edge: keep the content clear of the status and navigation bars.
             setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
@@ -86,11 +85,7 @@ class MainActivity : Activity() {
                 addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
                     setPadding(dp(8), 0, dp(8), dp(16))
                 })
-                addView(ImageView(context).apply {
-                    setImageResource(R.drawable.glasses)
-                    adjustViewBounds = true
-                    contentDescription = "Even G2 glasses"
-                }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
+                addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
                 addView(LinearLayout(context).apply {
                     gravity = Gravity.CENTER
                     setPadding(0, dp(8), 0, dp(24))
@@ -214,7 +209,46 @@ class MainActivity : Activity() {
             }
     }
 
-    private val glassesCell by lazy { Cell("Glasses", R.drawable.device_glasses) }
+    private val glassesCell by lazy { Cell("Glasses", picture()) }
+
+    /** Store frames and colours; Android and the Even SDK don't say which pair this is, so the user picks it once. */
+    private val frames =
+        listOf(
+            Triple("g2_b_grey1", R.drawable.g2_b_grey1, "G2 B, Grey"), Triple("g2_b_brown1", R.drawable.g2_b_brown1, "G2 B, Brown"), Triple("g2_b_brown2", R.drawable.g2_b_brown2, "G2 B, Tortoise"), Triple("g2_b_green1", R.drawable.g2_b_green1, "G2 B, Green"),
+            Triple("g2_a_grey1", R.drawable.g2_a_grey1, "G2 A, Grey"), Triple("g2_a_brown1", R.drawable.g2_a_brown1, "G2 A, Brown"), Triple("g2_a_brown2", R.drawable.g2_a_brown2, "G2 A, Tortoise"), Triple("g2_a_green1", R.drawable.g2_a_green1, "G2 A, Green"),
+        )
+    private val prefs by lazy { getSharedPreferences("look", MODE_PRIVATE) }
+
+    private fun frame() = prefs.getString("frame", null)?.takeIf { f -> frames.any { it.first == f } } ?: "g2_b_grey1"
+
+    private fun picture() = frames.first { it.first == frame() }.second
+
+    private val header by lazy {
+        ImageView(this).apply {
+            adjustViewBounds = true
+            setOnClickListener { pickFrame() }
+            showFrame()
+        }
+    }
+
+    private fun ImageView.showFrame() {
+        setImageResource(picture())
+        contentDescription = "Your glasses: Even ${frames.first { it.first == frame() }.third}. Tap to change"
+    }
+
+    private fun pickFrame() {
+        val current = frames.indexOfFirst { it.first == frame() }
+        AlertDialog.Builder(this)
+            .setTitle("Which glasses do you have?")
+            .setSingleChoiceItems(frames.map { it.third }.toTypedArray(), current) { d, i ->
+                prefs.edit().putString("frame", frames[i].first).apply()
+                header.showFrame()
+                glassesCell.ring.picture = getDrawable(picture())
+                d.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
     private val ringCell by lazy { Cell("Ring", R.drawable.device_ring) }
 
     /** Connection from Android's Bluetooth list; battery from what glasses apps last reported (hub.device). */
