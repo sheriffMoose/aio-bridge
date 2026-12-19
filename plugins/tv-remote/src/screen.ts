@@ -26,10 +26,10 @@ export type ScreenState = {
 };
 
 const MODE_HINTS = {
-  vertical: "↕ Navigate · hold ↔ · 2×tap+hold Volume",
-  horizontal: "↔ Navigate · hold ↕ · 2×tap+hold Volume",
-  volume: "Volume · hold Buttons · 2×tap+hold Nav",
-  buttons: "Buttons · swipe pick · tap press · hold Vol",
+  vertical: "↕ Navigate   ·   hold: ↔",
+  horizontal: "↔ Navigate   ·   hold: Volume",
+  volume: "Volume   ·   hold: Buttons",
+  buttons: "Buttons · swipe pick, tap press · hold: ↕",
 } as const;
 
 /** The gesture cheat sheet for the current mode. */

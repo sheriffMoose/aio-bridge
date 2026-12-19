@@ -1,4 +1,4 @@
-export type Gesture = "tap" | "double" | "up" | "down" | "long" | "doublehold";
+export type Gesture = "tap" | "double" | "up" | "down" | "long";
 export type Mode = "vertical" | "horizontal" | "volume" | "buttons";
 
 /** The buttons row, left to right; in buttons mode swipes move the selection along it. */
@@ -8,19 +8,17 @@ export const MENU = ["Exit", "Disconnect"] as const;
 
 export type Action = { key: string } | { mode: Mode } | { select: number } | null;
 
-// Hold switches within a pair (↕/↔, volume/buttons); double tap + hold jumps between the pairs (tap + hold is the system menu).
+// Hold cycles through every mode (tap + hold and double tap + hold belong to the glasses' system menu).
 const NEXT: Record<Mode, Mode> = {
   vertical: "horizontal",
-  horizontal: "vertical",
+  horizontal: "volume",
   volume: "buttons",
-  buttons: "volume",
+  buttons: "vertical",
 };
 
 /** What a gesture does in a mode (`sel` is the selected button in buttons mode). Double tap is always Back. */
 export function act(g: Gesture, mode: Mode, sel: number): Action {
   if (g === "double") return { key: "back" };
-  if (g === "doublehold")
-    return { mode: mode === "vertical" || mode === "horizontal" ? "volume" : "vertical" };
   if (g === "long") return { mode: NEXT[mode] };
   if (g === "tap") return { key: mode === "buttons" ? BUTTON_KEYS[sel] : "ok" };
   // shortcut: SCROLL_TOP_EVENT ("up") is assumed to be the swipe that means up; swap here if it feels reversed.

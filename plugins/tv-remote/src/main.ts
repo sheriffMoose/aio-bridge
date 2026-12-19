@@ -256,10 +256,6 @@ function onRemote(e: EvenHubEvent) {
   const g = gesture(ev.eventType);
   if (!g) return;
   if (g === "double" || (g === "tap" && pendingBack)) return doubleTap(); // 3 quick taps arrive as double+tap or double+double
-  if (g === "long" && pendingBack) {
-    pendingBack = void clearTimeout(pendingBack); // double tap + hold: switch mode instead of Back
-    return run("doublehold");
-  }
   return run(g);
 }
 
@@ -276,7 +272,7 @@ function run(g: Gesture) {
   redraw("buttons");
 }
 
-/** Double tap = Back, unless something follows within 500 ms: a tap opens the menu (3 taps), a hold switches mode. */
+/** Double tap = Back, unless a tap follows within 500 ms: three quick taps open the menu. */
 function doubleTap() {
   if (!pendingBack) {
     pendingBack = setTimeout(() => {
