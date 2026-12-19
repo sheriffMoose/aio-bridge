@@ -19,6 +19,9 @@ android {
         buildConfig = true
     }
 
+    // android.util.Log is a stub in JVM unit tests.
+    testOptions.unitTests.isReturnDefaultValues = true
+
     // BouncyCastle jars each ship the same license/version files.
     packaging {
         resources.excludes += listOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/versions/9/OSGI-INF/MANIFEST.MF")

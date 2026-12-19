@@ -1,0 +1,97 @@
+// Ported from tronikos/androidtvremote2 (Apache-2.0), remote.py and androidtv_remote.py. Modified: Kotlin, threads.
+package com.mosherif.aiobridge.tv
+
+import android.util.Log
+import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteMessage
+import java.io.IOException
+import java.net.Socket
+import java.security.KeyStore
+import javax.net.ssl.SSLException
+
+enum class TvState { NOT_PAIRED, CONNECTING, CONNECTED, UNREACHABLE }
+
+/** One long-lived remote connection to the paired TV (port 6466), reconnecting on its own until stopped. */
+class RemoteSession(
+    private val host: String,
+    private val keys: KeyStore,
+    private val connect: (String, Int, KeyStore) -> Socket = Tls::socket,
+) {
+    @Volatile
+    var state = TvState.CONNECTING
+        private set
+
+    @Volatile private var running = false
+    @Volatile private var socket: Socket? = null
+    private val writeLock = Any()
+    private val backoff = Backoff()
+    private var thread: Thread? = null
+
+    fun start() {
+        running = true
+        thread = Thread(::loop, "tv-remote").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    fun stop() {
+        running = false
+        socket?.close()
+        thread?.interrupt()
+    }
+
+    /** Sends one key press; false when the TV isn't connected or the write fails. */
+    fun send(keyCode: Int): Boolean {
+        val s = socket ?: return false
+        if (state != TvState.CONNECTED) return false
+        return try {
+            synchronized(writeLock) { Framing.write(s.getOutputStream(), Messages.key(keyCode)) }
+            true
+        } catch (e: IOException) {
+            s.close() // the reader notices and reconnects
+            false
+        }
+    }
+
+    private fun loop() {
+        while (running) {
+            state = TvState.CONNECTING
+            try {
+                val s = connect(host, PORT, keys)
+                s.soTimeout = IDLE_TIMEOUT_MS // the TV pings every ~5 s; silence means the link is dead
+                socket = s
+                val input = s.getInputStream()
+                while (running) {
+                    val msg = Framing.read(input, RemoteMessage.parser())
+                    Messages.reply(msg)?.let { r -> synchronized(writeLock) { Framing.write(s.getOutputStream(), r) } }
+                    if (msg.hasRemoteStart()) {
+                        state = TvState.CONNECTED
+                        backoff.reset()
+                    }
+                }
+            } catch (e: SSLException) {
+                // The TV no longer accepts our certificate: retrying won't help until we pair again.
+                if (running) Log.w(TAG, "TLS rejected, pair again", e)
+                state = TvState.NOT_PAIRED
+                running = false
+            } catch (e: IOException) {
+                if (!running) break
+                state = TvState.UNREACHABLE
+                try {
+                    Thread.sleep(backoff.next())
+                } catch (_: InterruptedException) {
+                    break
+                }
+            } finally {
+                socket?.close()
+                socket = null
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "AioBridgeTv"
+        const val PORT = 6466
+        const val IDLE_TIMEOUT_MS = 16_000
+    }
+}
