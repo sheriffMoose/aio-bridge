@@ -52,8 +52,14 @@ const TEXTS = {
   },
 };
 const IMAGES = {
-  padTop: { containerID: 4, xPosition: 24, yPosition: 8, width: W, height: H },
-  padBottom: { containerID: 5, xPosition: 24, yPosition: 8 + H, width: W, height: H },
+  padTop: {
+    containerID: 4,
+    xPosition: 24,
+    yPosition: 44, // (288 − 200) / 2: centred vertically
+    width: W,
+    height: H,
+  },
+  padBottom: { containerID: 5, xPosition: 24, yPosition: 44 + H, width: W, height: H },
   hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
   buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
 };
