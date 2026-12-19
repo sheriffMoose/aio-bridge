@@ -34,6 +34,6 @@ class HttpFront(private val rpc: RpcHandler, private val tokens: TokenStore) {
     }
 
     private companion object {
-        val HOSTS = setOf("127.0.0.1:8770", "localhost:8770")
+        val HOSTS = setOf("127.0.0.1:8770", "localhost:8770", "127.0.0.1:8771", "localhost:8771") // 8771: HTTPS, for widgets
     }
 }

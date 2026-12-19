@@ -1,95 +1,75 @@
 {
   "card": {
-    "containerTotalNum": 5,
-    "textObject": [
-      {
-        "containerID": 1,
-        "containerName": "summary",
-        "xPosition": 16,
-        "yPosition": 244,
-        "width": 320,
-        "height": 40,
-        "content": ""
-      }
-    ],
+    "containerTotalNum": 4,
+    "textObject": [],
     "imageObject": [
       {
-        "containerID": 2,
+        "containerID": 1,
         "containerName": "g0",
         "xPosition": 66,
-        "yPosition": 16,
+        "yPosition": 34,
+        "width": 100,
+        "height": 100
+      },
+      {
+        "containerID": 2,
+        "containerName": "g1",
+        "xPosition": 186,
+        "yPosition": 34,
         "width": 100,
         "height": 100
       },
       {
         "containerID": 3,
-        "containerName": "g1",
-        "xPosition": 186,
-        "yPosition": 16,
+        "containerName": "g2",
+        "xPosition": 66,
+        "yPosition": 154,
         "width": 100,
         "height": 100
       },
       {
         "containerID": 4,
-        "containerName": "g2",
-        "xPosition": 66,
-        "yPosition": 130,
-        "width": 100,
-        "height": 100
-      },
-      {
-        "containerID": 5,
         "containerName": "g3",
         "xPosition": 186,
-        "yPosition": 130,
+        "yPosition": 154,
         "width": 100,
         "height": 100
       }
     ]
   },
   "expanded": {
-    "containerTotalNum": 5,
-    "textObject": [
-      {
-        "containerID": 1,
-        "containerName": "summary",
-        "xPosition": 24,
-        "yPosition": 200,
-        "width": 528,
-        "height": 72,
-        "content": ""
-      }
-    ],
+    "containerTotalNum": 4,
+    "textObject": [],
     "imageObject": [
       {
-        "containerID": 2,
+        "containerID": 1,
         "containerName": "g0",
         "xPosition": 43,
-        "yPosition": 60,
+        "yPosition": 94,
+        "width": 100,
+        "height": 100
+      },
+      {
+        "containerID": 2,
+        "containerName": "g1",
+        "xPosition": 173,
+        "yPosition": 94,
         "width": 100,
         "height": 100
       },
       {
         "containerID": 3,
-        "containerName": "g1",
-        "xPosition": 173,
-        "yPosition": 60,
+        "containerName": "g2",
+        "xPosition": 303,
+        "yPosition": 94,
         "width": 100,
         "height": 100
       },
       {
         "containerID": 4,
-        "containerName": "g2",
-        "xPosition": 303,
-        "yPosition": 60,
-        "width": 100,
-        "height": 100
-      },
-      {
-        "containerID": 5,
         "containerName": "g3",
         "xPosition": 433,
-        "yPosition": 60,
+        "yPosition": 94,
         "width": 100,
         "height": 100
       }

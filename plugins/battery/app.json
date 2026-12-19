@@ -10,7 +10,7 @@
     {
       "name": "network",
       "desc": "Reads battery levels from AIO Bridge on this phone",
-      "whitelist": ["http://127.0.0.1:8770"]
+      "whitelist": ["http://127.0.0.1:8770", "https://127.0.0.1:8771"]
     }
   ],
   "supported_languages": ["en"]

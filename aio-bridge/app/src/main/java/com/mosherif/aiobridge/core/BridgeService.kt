@@ -66,11 +66,24 @@ object Bridge {
 /** Keeps the localhost server alive while the phone is on (foreground service, started from the app or at boot). */
 class BridgeService : Service() {
     private var server: BridgeServer? = null
+    private var secure: BridgeServer? = null
+
+    /** The same front door over HTTPS on 8771, with a self-signed certificate for 127.0.0.1: Even Hub widgets need HTTPS. */
+    private fun secureServer(hub: com.mosherif.aiobridge.hub.Hub): BridgeServer {
+        val keys = com.mosherif.aiobridge.tv.CertStore(filesDir, "server.p12", "localhost", ip = "127.0.0.1").loadOrCreate()
+        val kmf = javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm())
+        kmf.init(keys, com.mosherif.aiobridge.tv.CertStore.PASSWORD)
+        return BridgeServer(hub.front, port = 8771).apply {
+            makeSecure(fi.iki.elonen.NanoHTTPD.makeSSLSocketFactory(keys, kmf.keyManagers), null)
+            start(SOCKET_TIMEOUT_MS, false)
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification(), foregroundType())
         val hub = Bridge.hub(this)
         if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
+        if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
         if (server == null) {
             val s = BridgeServer(hub.front)
             try {
@@ -86,6 +99,8 @@ class BridgeService : Service() {
     override fun onDestroy() {
         server?.stop()
         server = null
+        secure?.stop()
+        secure = null
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

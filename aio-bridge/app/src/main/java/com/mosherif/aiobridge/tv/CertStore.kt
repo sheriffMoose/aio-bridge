@@ -16,9 +16,12 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 
-/** The client certificate the TV remembers after pairing. Kept in app-private storage. */
-class CertStore(dir: File) {
-    private val file = File(dir, "client.p12")
+/**
+ * A self-signed certificate kept in app-private storage: by default the client certificate the TV remembers after
+ * pairing; with [ip], the bridge's own HTTPS certificate for that address.
+ */
+class CertStore(dir: File, fileName: String = "client.p12", private val name: String = NAME, private val ip: String? = null) {
+    private val file = File(dir, fileName)
 
     fun loadOrCreate(): KeyStore {
         val ks = KeyStore.getInstance("PKCS12")
@@ -31,22 +34,22 @@ class CertStore(dir: File) {
             KeyPairGenerator.getInstance("RSA")
                 .apply { initialize(RSAKeyGenParameterSpec(2048, RSAKeyGenParameterSpec.F4)) }
                 .generateKeyPair()
-        val name = X500Name("CN=$NAME")
+        val subject = X500Name("CN=$name")
         val now = System.currentTimeMillis()
         val holder =
             JcaX509v3CertificateBuilder(
-                    name,
+                    subject,
                     BigInteger.valueOf(1000),
                     Date(now),
                     Date(now + TEN_YEARS_MS),
-                    name,
+                    subject,
                     keys.public,
                 )
                 .addExtension(Extension.basicConstraints, true, BasicConstraints(0))
                 .addExtension(
                     Extension.subjectAlternativeName,
                     false,
-                    GeneralNames(GeneralName(GeneralName.dNSName, NAME)),
+                    GeneralNames(listOfNotNull(GeneralName(GeneralName.dNSName, name), ip?.let { GeneralName(GeneralName.iPAddress, it) }).toTypedArray()),
                 )
                 .build(JcaContentSignerBuilder("SHA256withRSA").build(keys.private))
         val cert = JcaX509CertificateConverter().getCertificate(holder)

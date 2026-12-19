@@ -108,7 +108,7 @@ class BatteryStatusModule(private val context: Context) : Module {
     /** The dashboard widget's data; the glasses' level comes from the Even notification or a glasses app's report. */
     fun widget(reports: com.mosherif.aiobridge.hub.Devices): String {
         val phone = runCatching { call("level", JSONObject()) as JSONObject }.getOrNull()
-            ?.let { BatteryWidget.Entry(it.optString("name", "Phone"), it.getInt("percent"), it.getBoolean("charging")) }
+            ?.let { BatteryWidget.Entry(it.optString("name", "Phone"), it.getInt("percent"), "phone", it.getBoolean("charging")) }
         val glasses = EvenNotification.levels["g2"] ?: reports.latest("g2")?.battery
         val devices = runCatching { devices().getJSONArray("devices") }.getOrDefault(JSONArray())
         return BatteryWidget.json(BatteryWidget.entries(phone, glasses, devices))
