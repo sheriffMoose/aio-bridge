@@ -1,5 +1,5 @@
-// shortcut: borrows TV Remote's PNG encoder; move png.ts to a shared folder if a third plugin needs it.
-import { greyPng } from "../../tv-remote/src/png";
+// png.ts is a copy of TV Remote's: each plugin is packaged on its own, so it can't import across plugins.
+import { greyPng } from "./png";
 import type { Gauge, Kind } from "./gauges";
 
 // The glasses drop images bigger than ~200x100, so the 400 px row of gauges goes as two halves.
