@@ -12,7 +12,7 @@ import {
 } from "@evenrealities/even_hub_sdk";
 import { AioClient } from "../../aio-client/aio-client";
 import { buttons, dpad, H, top, W } from "./art";
-import { problem, tvAction, type Problem, type TvStatus } from "./bridge";
+import { deviceReport, problem, tvAction, type Problem, type TvStatus } from "./bridge";
 import { KeyClient } from "./client";
 import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
@@ -323,6 +323,19 @@ async function main() {
     },
   });
   client = new KeyClient((m, p) => aio.call(m, p));
+  // The phone app shows the glasses' battery; only glasses apps can read it (the Even app owns that link).
+  const report = (st?: Parameters<typeof deviceReport>[0]) => {
+    const r = deviceReport(st);
+    if (r) void aio.call("hub.device", r).catch(() => {});
+  };
+  void bridge.getDeviceInfo().then(
+    (d) => {
+      if (!d?.isGlasses()) return;
+      report(d.status);
+      bridge.onDeviceStatusChanged((st) => st.sn === d.sn && report(st)); // a ring has its own sn
+    },
+    () => {},
+  );
   // Events, not polling: the bridge tells the plugin when the TV connects or drops.
   if (await aio.paired()) void follow();
   else pair();

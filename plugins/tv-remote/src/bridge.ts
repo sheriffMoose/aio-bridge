@@ -25,3 +25,10 @@ export async function tvAction(call: Call, action: "connect" | "disconnect"): Pr
     return problem(e);
   }
 }
+
+/** The glasses' battery as a `hub.device` report for the phone app, or null while the SDK doesn't know it yet. */
+export function deviceReport(status?: { batteryLevel?: number; isCharging?: boolean }) {
+  const battery = status?.batteryLevel;
+  if (battery === undefined || battery < 0 || battery > 100) return null;
+  return { model: "g2", battery, charging: status?.isCharging ?? false };
+}

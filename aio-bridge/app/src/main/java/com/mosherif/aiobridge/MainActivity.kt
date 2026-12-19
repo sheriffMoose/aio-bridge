@@ -204,8 +204,11 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(ring, LinearLayout.LayoutParams(dp(96), dp(96)))
-                addView(text(name).apply { setPadding(0, dp(4), 0, 0) })
-                addView(state)
+                addView(text(name).apply {
+                    setPadding(0, dp(4), 0, 0)
+                    gravity = Gravity.CENTER_HORIZONTAL
+                })
+                addView(state.apply { gravity = Gravity.CENTER_HORIZONTAL })
             }
     }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { AioRpcError } from "../../aio-client/aio-client";
-import { problem, tvAction } from "./bridge";
+import { deviceReport, problem, tvAction } from "./bridge";
 
 describe("problem", () => {
   it("anything that is not an aio error counts as the bridge being down", () => {
@@ -23,5 +23,21 @@ describe("tvAction", () => {
     expect(await tvAction(() => Promise.reject(new AioRpcError(0, "bridge_down")), "connect")).toBe(
       "bridge_down",
     );
+  });
+});
+
+describe("deviceReport", () => {
+  it("turns the SDK's glasses status into a hub.device report", () => {
+    expect(deviceReport({ batteryLevel: 82, isCharging: true })).toEqual({
+      model: "g2",
+      battery: 82,
+      charging: true,
+    });
+    expect(deviceReport({ batteryLevel: 5 })).toEqual({ model: "g2", battery: 5, charging: false });
+  });
+  it("sends nothing until the level is known", () => {
+    expect(deviceReport({})).toBeNull();
+    expect(deviceReport(undefined)).toBeNull();
+    expect(deviceReport({ batteryLevel: -1 })).toBeNull();
   });
 });
