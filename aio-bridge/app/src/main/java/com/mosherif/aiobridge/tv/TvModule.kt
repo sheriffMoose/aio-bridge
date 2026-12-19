@@ -4,9 +4,18 @@ import com.mosherif.aiobridge.core.BridgeModule
 import com.mosherif.aiobridge.core.BridgeResponse
 import org.json.JSONObject
 
+/** What the TV last reported: volume and the app on screen (null until it says). */
+data class TvInfo(
+    val volume: Int? = null,
+    val volumeMax: Int? = null,
+    val muted: Boolean = false,
+    val app: String? = null,
+)
+
 /** What the module needs from a TV connection ([RemoteSession] in the app, a fake in tests). */
 interface TvLink {
     val state: TvState
+    val info: TvInfo get() = TvInfo()
 
     fun send(keyCode: Int): Boolean
 }
@@ -35,6 +44,10 @@ class TvModule(
                     .put("paired", tv != null && tv.state != TvState.NOT_PAIRED)
                     .put("connected", tv?.state == TvState.CONNECTED)
                     .put("name", tvName() ?: JSONObject.NULL)
+                    .put("volume", tv?.info?.volume ?: JSONObject.NULL)
+                    .put("volumeMax", tv?.info?.volumeMax ?: JSONObject.NULL)
+                    .put("muted", tv?.info?.muted ?: false)
+                    .put("app", tv?.info?.app ?: JSONObject.NULL)
             return BridgeResponse(200, body.toString())
         }
         if (method == "POST" && path == "/disconnect") {

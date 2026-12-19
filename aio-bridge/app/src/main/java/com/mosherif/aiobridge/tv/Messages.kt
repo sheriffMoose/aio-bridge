@@ -48,6 +48,20 @@ object Messages {
     fun secret(bytes: ByteArray): OuterMessage =
         outer().setSecret(Secret.newBuilder().setSecret(ByteString.copyFrom(bytes))).build()
 
+    /** Folds what the TV tells us (volume changes, the app on screen) into [prev]. */
+    fun info(prev: TvInfo, msg: RemoteMessage): TvInfo =
+        when {
+            // Max 0 means the TV's own volume (over HDMI) isn't visible to us: leave it unknown.
+            msg.hasRemoteSetVolumeLevel() && msg.remoteSetVolumeLevel.volumeMax == 0 -> prev
+            msg.hasRemoteSetVolumeLevel() ->
+                msg.remoteSetVolumeLevel.let {
+                    prev.copy(volume = it.volumeLevel, volumeMax = it.volumeMax, muted = it.volumeMuted)
+                }
+            msg.hasRemoteImeKeyInject() && msg.remoteImeKeyInject.appInfo.appPackage.isNotEmpty() ->
+                prev.copy(app = msg.remoteImeKeyInject.appInfo.appPackage)
+            else -> prev
+        }
+
     /** The TV drives the remote session; this is our answer to each message that needs one. */
     fun reply(msg: RemoteMessage): RemoteMessage? =
         when {

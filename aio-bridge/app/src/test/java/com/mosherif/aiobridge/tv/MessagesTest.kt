@@ -2,10 +2,13 @@ package com.mosherif.aiobridge.tv
 
 import com.mosherif.aiobridge.tv.proto.PoloProto.OuterMessage
 import com.mosherif.aiobridge.tv.proto.PoloProto.Options
+import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteAppInfo
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteConfigure
+import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteImeKeyInject
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteMessage
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemotePingRequest
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteSetActive
+import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteSetVolumeLevel
 import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteStart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,5 +63,35 @@ class MessagesTest {
         assertEquals(6, enc.symbolLength)
         assertEquals(Options.RoleType.ROLE_TYPE_INPUT, Messages.options().options.preferredRole)
         assertEquals(Options.RoleType.ROLE_TYPE_INPUT, Messages.configuration().configuration.clientRole)
+    }
+
+    @Test
+    fun volumeMessageUpdatesInfo() {
+        val tv = RemoteMessage.newBuilder()
+            .setRemoteSetVolumeLevel(RemoteSetVolumeLevel.newBuilder().setVolumeLevel(12).setVolumeMax(100).setVolumeMuted(true))
+            .build()
+        assertEquals(TvInfo(volume = 12, volumeMax = 100, muted = true, app = "x"), Messages.info(TvInfo(app = "x"), tv))
+    }
+
+    @Test
+    fun imeInjectUpdatesApp() {
+        val tv = RemoteMessage.newBuilder()
+            .setRemoteImeKeyInject(
+                RemoteImeKeyInject.newBuilder().setAppInfo(RemoteAppInfo.newBuilder().setAppPackage("com.google.android.youtube.tv")),
+            ).build()
+        assertEquals(TvInfo(volume = 5, app = "com.google.android.youtube.tv"), Messages.info(TvInfo(volume = 5), tv))
+    }
+
+    @Test
+    fun otherMessagesKeepInfo() {
+        val ping = RemoteMessage.newBuilder().setRemotePingRequest(RemotePingRequest.newBuilder().setVal1(1)).build()
+        assertEquals(TvInfo(volume = 5), Messages.info(TvInfo(volume = 5), ping))
+    }
+
+    @Test
+    fun volumeWithoutMaxIsUnknown() {
+        // A Chromecast passing volume to the TV over HDMI reports 0 of 0.
+        val tv = RemoteMessage.newBuilder().setRemoteSetVolumeLevel(RemoteSetVolumeLevel.newBuilder().setVolumeLevel(0).setVolumeMax(0)).build()
+        assertEquals(TvInfo(), Messages.info(TvInfo(), tv))
     }
 }

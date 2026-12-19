@@ -20,7 +20,7 @@ const client = new KeyClient();
 const s: ScreenState = { tvName: null, last: null, error: null };
 let bridge: EvenAppBridge;
 let poll: ReturnType<typeof setInterval> | undefined;
-let mode: Mode = "vertical";
+let mode: Mode = "horizontal";
 let sel = 0; // the selected button in buttons mode
 let imageError = ""; // shown on the status line if the glasses reject an image
 
@@ -100,9 +100,12 @@ function remotePage() {
   };
 }
 
+const sent: Record<string, string> = {};
 function show() {
   const t = texts();
   for (const name of ["header", "status"] as const) {
+    if (sent[name] === t[name]) continue; // only text that changed goes over Bluetooth
+    sent[name] = t[name];
     bridge.textContainerUpgrade(
       new TextContainerUpgrade({
         containerID: TEXTS[name].containerID,
@@ -171,22 +174,21 @@ async function drain() {
 
 /** Writes a one-off message on the status line. */
 function status(content: string) {
+  sent.status = content; // keep the cache in step so the next real status is sent
   bridge.textContainerUpgrade(
     new TextContainerUpgrade({ containerID: TEXTS.status.containerID, containerName: "status", content }),
   );
 }
 
-/** Sets or clears the error; polls the bridge while an error shows, so it clears on its own. */
+/** Sets or clears the error. */
 function setError(error: string | null) {
   s.error = error;
-  if (error && !poll) poll = setInterval(refresh, 3000);
-  if (!error && poll) poll = void clearInterval(poll);
   show();
 }
 
 async function refresh() {
   const st = await tvStatus();
-  if (st) s.tvName = st.name;
+  if (st) Object.assign(s, { tvName: st.name, app: st.app, volume: st.volume, muted: st.muted });
   setError(
     !st ? ERRORS.bridge_down : !st.paired ? ERRORS.not_paired : !st.connected ? ERRORS.tv_unreachable : null,
   );
@@ -251,6 +253,8 @@ async function main() {
   redraw("pad", "buttons", "hints");
   bridge.onEvenHubEvent(onRemote);
   await refresh();
+  // The TV reports volume and the app on screen; poll the bridge (local, cheap) to keep the header current.
+  poll = setInterval(refresh, 2000);
 }
 
 main();

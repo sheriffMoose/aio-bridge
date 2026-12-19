@@ -22,7 +22,14 @@ export async function health(
 export async function tvStatus(
   fetchFn: FetchFn = fetch,
   timeoutMs = 2000,
-): Promise<{ paired: boolean; connected: boolean; name: string | null } | null> {
+): Promise<{
+  paired: boolean;
+  connected: boolean;
+  name: string | null;
+  volume?: number | null;
+  muted?: boolean;
+  app?: string | null;
+} | null> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {

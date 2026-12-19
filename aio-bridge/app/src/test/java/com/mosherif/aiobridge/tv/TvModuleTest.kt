@@ -7,7 +7,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TvModuleTest {
-    private class FakeTv(@Volatile override var state: TvState, private val ok: Boolean = true) : TvLink {
+    private class FakeTv(
+        @Volatile override var state: TvState,
+        private val ok: Boolean = true,
+        override val info: TvInfo = TvInfo(),
+    ) : TvLink {
         val sent = mutableListOf<Int>()
 
         override fun send(keyCode: Int): Boolean {
@@ -114,5 +118,22 @@ class TvModuleTest {
         }.start()
         assertEquals(204, module(tv).handle("POST", "/key/ok")!!.status)
         assertEquals(listOf(23), tv.sent)
+    }
+
+    @Test
+    fun statusIncludesTvInfo() {
+        val tv = FakeTv(TvState.CONNECTED, info = TvInfo(volume = 12, volumeMax = 100, muted = false, app = "com.netflix.ninja"))
+        val j = JSONObject(module(tv).handle("GET", "/status")!!.json!!)
+        assertEquals(12, j.getInt("volume"))
+        assertEquals(100, j.getInt("volumeMax"))
+        assertEquals(false, j.getBoolean("muted"))
+        assertEquals("com.netflix.ninja", j.getString("app"))
+    }
+
+    @Test
+    fun statusWithoutInfoHasNulls() {
+        val j = JSONObject(module(FakeTv(TvState.CONNECTED)).handle("GET", "/status")!!.json!!)
+        assertEquals(true, j.isNull("volume"))
+        assertEquals(true, j.isNull("app"))
     }
 }

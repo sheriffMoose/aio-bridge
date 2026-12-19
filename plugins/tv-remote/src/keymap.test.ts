@@ -10,8 +10,8 @@ describe("act", () => {
     ]);
     expect(act("tap", "vertical", 0)).toEqual({ key: "ok" });
     expect(act("tap", "horizontal", 0)).toEqual({ key: "ok" });
-    expect(act("long", "vertical", 0)).toEqual({ mode: "horizontal" });
-    expect(act("long", "horizontal", 0)).toEqual({ mode: "volume" });
+    expect(act("long", "horizontal", 0)).toEqual({ mode: "vertical" }); // ↔ comes first
+    expect(act("long", "vertical", 0)).toEqual({ mode: "volume" });
   });
 
   it("volume: swipes change volume, tap is Home, hold goes to buttons", () => {
@@ -19,7 +19,7 @@ describe("act", () => {
       { key: "volup" },
       { key: "voldown" },
     ]);
-    expect(act("tap", "volume", 0)).toEqual({ key: "home", mode: "vertical" }); // back to navigating after Home
+    expect(act("tap", "volume", 0)).toEqual({ key: "home", mode: "horizontal" }); // back to navigating after Home
     expect(act("long", "volume", 0)).toEqual({ mode: "buttons" });
   });
 
@@ -28,11 +28,11 @@ describe("act", () => {
     expect(act("down", "buttons", 2)).toEqual({ select: 0 });
     expect(act("up", "buttons", 0)).toEqual({ select: 2 });
     expect([0, 1, 2].map((i) => act("tap", "buttons", i))).toEqual([
-      { key: "disconnect", mode: "vertical" },
-      { key: "power", mode: "vertical" },
+      { key: "disconnect", mode: "horizontal" },
+      { key: "power", mode: "horizontal" },
       { key: "mute" }, // mute stays: you often unmute right after
     ]);
-    expect(act("long", "buttons", 1)).toEqual({ mode: "vertical" });
+    expect(act("long", "buttons", 1)).toEqual({ mode: "horizontal" });
   });
 
   it.each(["vertical", "horizontal", "volume", "buttons"] as const)("double tap is Back in %s", (mode) => {

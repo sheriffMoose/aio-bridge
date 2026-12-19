@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render } from "./screen";
+import { appLabel, render } from "./screen";
 
 describe("render", () => {
   it("connected with a last key", () => {
@@ -25,4 +25,22 @@ describe("render", () => {
       expect(r.status).toBe(error);
     },
   );
+
+  it("shows the app on screen in the header and the volume on the status line", () => {
+    const tv = { tvName: "Bedroom TV 2", error: null, app: "com.google.android.youtube.tv", volume: 13 };
+    expect(render({ ...tv, last: { key: "volup", ok: true } })).toEqual({
+      header: "Bedroom TV 2  ●  YouTube",
+      status: "Vol +  ✓   ·   Vol 13",
+    });
+    expect(render({ ...tv, last: null, muted: true }).status).toBe("Ready   ·   Muted");
+  });
+});
+
+describe("appLabel", () => {
+  it.each([
+    ["com.google.android.youtube.tv", "YouTube"],
+    ["com.netflix.ninja", "Netflix"],
+    ["com.google.android.apps.tv.launcherx", "Home"],
+    ["com.example.coolplayer", "Coolplayer"],
+  ])("%s → %s", (pkg, label) => expect(appLabel(pkg)).toBe(label));
 });

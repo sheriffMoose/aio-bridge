@@ -20,6 +20,10 @@ class RemoteSession(
     override var state = TvState.CONNECTING
         private set
 
+    @Volatile
+    override var info = TvInfo()
+        private set
+
     @Volatile private var running = false
     @Volatile private var socket: Socket? = null
     private val writeLock = Any()
@@ -63,6 +67,7 @@ class RemoteSession(
                 val input = s.getInputStream()
                 while (running) {
                     val msg = Framing.read(input, RemoteMessage.parser())
+                    info = Messages.info(info, msg)
                     Messages.reply(msg)?.let { r -> synchronized(writeLock) { Framing.write(s.getOutputStream(), r) } }
                     if (msg.hasRemoteStart()) {
                         state = TvState.CONNECTED
