@@ -14,24 +14,23 @@ describe("act", () => {
     expect(act("long", "horizontal", 0)).toEqual({ mode: "volume" });
   });
 
-  it("volume: swipes change volume, tap does nothing, hold goes to buttons", () => {
+  it("volume: swipes change volume, tap is Home, hold goes to buttons", () => {
     expect([act("up", "volume", 0), act("down", "volume", 0)]).toEqual([
       { key: "volup" },
       { key: "voldown" },
     ]);
-    expect(act("tap", "volume", 0)).toBeNull();
+    expect(act("tap", "volume", 0)).toEqual({ key: "home" });
     expect(act("long", "volume", 0)).toEqual({ mode: "buttons" });
   });
 
   it("buttons: swipes move the selection (wrapping), tap presses it, hold goes back to navigation", () => {
     expect(act("down", "buttons", 0)).toEqual({ select: 1 });
-    expect(act("down", "buttons", 3)).toEqual({ select: 0 });
-    expect(act("up", "buttons", 0)).toEqual({ select: 3 });
-    expect([0, 1, 2, 3].map((i) => act("tap", "buttons", i))).toEqual([
+    expect(act("down", "buttons", 2)).toEqual({ select: 0 });
+    expect(act("up", "buttons", 0)).toEqual({ select: 2 });
+    expect([0, 1, 2].map((i) => act("tap", "buttons", i))).toEqual([
       { key: "disconnect" },
       { key: "power" },
       { key: "mute" },
-      { key: "home" },
     ]);
     expect(act("long", "buttons", 1)).toEqual({ mode: "vertical" });
   });

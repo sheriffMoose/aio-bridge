@@ -2,7 +2,7 @@ export type Gesture = "tap" | "double" | "up" | "down" | "long";
 export type Mode = "vertical" | "horizontal" | "volume" | "buttons";
 
 /** The buttons row, left to right; in buttons mode swipes move the selection along it. */
-export const BUTTON_KEYS = ["disconnect", "power", "mute", "home"] as const; // disconnect is handled by the plugin
+export const BUTTON_KEYS = ["disconnect", "power", "mute"] as const; // disconnect is handled by the plugin
 
 export type Action = { key: string } | { mode: Mode } | { select: number } | null;
 
@@ -19,7 +19,7 @@ export function act(g: Gesture, mode: Mode, sel: number): Action {
   if (g === "double") return { key: "back" };
   if (g === "long") return { mode: NEXT[mode] };
   if (g === "tap") {
-    if (mode === "volume") return null;
+    if (mode === "volume") return { key: "home" }; // Home sits between Vol − and Vol +
     return { key: mode === "buttons" ? BUTTON_KEYS[sel] : "ok" };
   }
   // shortcut: SCROLL_TOP_EVENT ("up") is assumed to be the swipe that means up; swap here if it feels reversed.

@@ -127,16 +127,15 @@ const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   home: "home",
   volup: "volume_up",
 };
-const isVol = (k: string) => k === "voldown" || k === "volup";
 
 /** Volume mode outlines the bottom row; buttons mode outlines the block and rings the selected button. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
-  if (mode === "buttons") outline(g, 1, 4, W - 2, 92); // 7 px above and below the pills
+  if (mode === "buttons") outline(g, 1, 4, W - 2, 44);
   if (mode === "volume") outline(g, 1, 52, W - 2, 44);
   for (const b of BUTTONS) {
     const on = b.key === lit;
-    const active = mode === "volume" ? isVol(b.key) : mode === "buttons" && !isVol(b.key);
+    const active = mode === "volume" ? b.y > 50 : mode === "buttons" && b.y < 50;
     const selected = mode === "buttons" && BUTTON_KEYS[sel] === b.key;
     g.fillStyle = on ? "#fff" : "#333";
     g.beginPath();
