@@ -23,6 +23,7 @@ export type ScreenState = {
   tvName: string | null;
   last: { key: string; ok: boolean } | null;
   error: string | null;
+  disconnected?: boolean; // the user pressed Disconnect; the next key reconnects
 };
 
 const MODE_HINTS = {
@@ -39,7 +40,10 @@ export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2�
 
 export function render(s: ScreenState): { header: string; status: string } {
   return {
-    header: `${s.tvName ?? "No TV"}  ${s.error ? "○" : "●"}`,
-    status: s.error ?? (s.last ? `${LABELS[s.last.key] ?? s.last.key}  ${s.last.ok ? "✓" : "✗"}` : "Ready"),
+    header: `${s.tvName ?? "No TV"}  ${s.error || s.disconnected ? "○" : "●"}`,
+    status:
+      s.error ??
+      (s.disconnected ? "Disconnected" : null) ??
+      (s.last ? `${LABELS[s.last.key] ?? s.last.key}  ${s.last.ok ? "✓" : "✗"}` : "Ready"),
   };
 }

@@ -42,7 +42,7 @@ class TvModule(
             val tv = link()
             val body =
                 JSONObject()
-                    .put("paired", tv != null && tv.state != TvState.NOT_PAIRED)
+                    .put("paired", tvName() != null && tv?.state != TvState.NOT_PAIRED) // a saved TV stays paired while disconnected
                     .put("connected", tv?.state == TvState.CONNECTED)
                     .put("name", tvName() ?: JSONObject.NULL)
                     .put("volume", tv?.info?.volume ?: JSONObject.NULL)

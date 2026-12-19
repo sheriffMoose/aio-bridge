@@ -17,6 +17,13 @@ describe("render", () => {
     expect(render({ tvName: "TV", last: { key: "ok", ok: false }, error: null }).status).toBe("OK  ✗");
   });
 
+  it("disconnected on purpose: says so and empties the dot", () => {
+    expect(render({ tvName: "TV", last: { key: "ok", ok: true }, error: null, disconnected: true })).toEqual({
+      header: "TV  ○",
+      status: "Disconnected",
+    });
+  });
+
   it.each(["Open AIO Bridge", "Pair TV in AIO Bridge", "TV offline"])(
     "error %s replaces the status and empties the dot",
     (error) => {

@@ -191,11 +191,18 @@ async function refresh() {
   const st = await tvStatus();
   if (st) s.tvName = st.name;
   setError(
-    !st ? ERRORS.bridge_down : !st.paired ? ERRORS.not_paired : !st.connected ? ERRORS.tv_unreachable : null,
+    !st
+      ? ERRORS.bridge_down
+      : !st.paired
+        ? ERRORS.not_paired
+        : !st.connected && !s.disconnected
+          ? ERRORS.tv_unreachable
+          : null,
   );
 }
 
 async function press(key: string) {
+  s.disconnected = false; // any key reconnects
   const r = await client.send(key);
   s.last = { key, ok: r === "ok" };
   if (r === "ok") setError(null);
@@ -234,7 +241,11 @@ function run(g: Gesture) {
   if (!a) return;
   if ("key" in a) {
     if (a.key === "disconnect")
-      void disconnect().then((ok) => status(ok ? "Disconnected" : ERRORS.bridge_down));
+      void disconnect().then((ok) => {
+        if (!ok) return setError(ERRORS.bridge_down);
+        s.disconnected = true;
+        show();
+      });
     else void press(a.key);
   }
   if ("mode" in a && a.mode) {

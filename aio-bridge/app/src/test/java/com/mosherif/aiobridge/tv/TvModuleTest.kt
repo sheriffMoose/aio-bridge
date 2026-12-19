@@ -123,6 +123,14 @@ class TvModuleTest {
     }
 
     @Test
+    fun disconnectedTvStaysPaired() {
+        // After Disconnect there is no session, but the TV is still paired: the plugin must not ask to pair again.
+        val j = JSONObject(module(null, "Bedroom TV 2").handle("GET", "/status")!!.json!!)
+        assertEquals(true, j.getBoolean("paired"))
+        assertEquals(false, j.getBoolean("connected"))
+    }
+
+    @Test
     fun onlyKeysReconnect() {
         // The plugin polls /status every 2 s; that must not undo a Disconnect.
         val m = module(FakeTv(TvState.CONNECTED))
