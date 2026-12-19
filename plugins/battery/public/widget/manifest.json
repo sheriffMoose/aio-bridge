@@ -14,10 +14,10 @@
   },
   "data": {
     "interval": 60,
-    "endpoint": "https://127.0.0.1:8771/widget/battery",
+    "endpoint": "http://127.0.0.1:8770/widget/battery",
     "request": {
       "method": "GET",
-      "url": "https://127.0.0.1:8771/widget/battery",
+      "url": "http://127.0.0.1:8770/widget/battery",
       "query": {
         "token": {
           "from": "config.token"
