@@ -2,14 +2,15 @@
 
 Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 
-| Part                          | What it is                                                                                                                                                              |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in module: Google TV.     |
-| `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                    |
-| `aio-bridge/samples/battery/` | A sample module app: `battery.level` and the `battery.changed` event.                                                                                                   |
-| `protocol/`                   | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                                             |
-| `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                               |
-| `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                    |
+| Part                          | What it is                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in modules: Google TV, Battery Status. |
+| `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                                 |
+| `aio-bridge/samples/battery/` | An example module app for other developers: `sample.level` and the `sample.changed` event.                                                                                           |
+| `protocol/`                   | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                                                          |
+| `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                                            |
+| `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                                 |
+| `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                            |
 
 ## Build and install
 
@@ -58,7 +59,7 @@ The first time TV Remote (or any plugin) opens, the glasses say **Tap Allow on y
 
 ## Add a module
 
-Any Android app can add features to the hub (see [protocol/aio-1.md](protocol/aio-1.md) and the battery sample):
+Any Android app can add features to the hub (see [protocol/aio-1.md](protocol/aio-1.md) and the example module app). Your own modules ship built into AIO Bridge; separate module apps are for other developers:
 
 ```powershell
 cd aio-bridge
@@ -66,7 +67,7 @@ cd aio-bridge
 adb install -r samples\battery\build\outputs\apk\debug\battery-debug.apk
 ```
 
-It appears under **Modules** in AIO Bridge; switch it on. A module app signed with a different key than AIO Bridge
+It appears as a panel in AIO Bridge; switch it on. A module app signed with a different key than AIO Bridge
 can't be bound (the permission is signature-level), so third-party modules need the hub's release signing policy
 first (see the design doc's open questions).
 

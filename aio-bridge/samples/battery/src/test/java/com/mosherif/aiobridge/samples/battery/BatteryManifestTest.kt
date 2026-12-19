@@ -11,7 +11,7 @@ class BatteryManifestTest {
 
     @Test
     fun idAndProtocol() {
-        assertEquals("battery", manifest.getString("x-aio-id"))
+        assertEquals("sample", manifest.getString("x-aio-id"))
         assertEquals("aio/1", manifest.getString("x-aio-protocol"))
     }
 

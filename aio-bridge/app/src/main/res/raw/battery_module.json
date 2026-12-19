@@ -1,0 +1,112 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "Battery Status",
+    "version": "1.1.0",
+    "description": "Battery of this phone and of connected Bluetooth devices, shared with the glasses."
+  },
+  "x-aio-id": "battery",
+  "x-aio-protocol": "aio/1",
+  "methods": [
+    {
+      "name": "level",
+      "summary": "Current battery level",
+      "params": [],
+      "result": {
+        "name": "reading",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "charging": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "percent",
+            "charging"
+          ]
+        }
+      }
+    },
+    {
+      "name": "devices",
+      "summary": "Connected Bluetooth devices that report a battery level",
+      "params": [],
+      "result": {
+        "name": "devices",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "devices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "audio",
+                      "watch",
+                      "phone",
+                      "other"
+                    ]
+                  },
+                  "percent": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "name",
+                  "kind",
+                  "percent"
+                ]
+              }
+            }
+          },
+          "required": [
+            "devices"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "code": 2,
+          "message": "open AIO Bridge and allow Nearby devices"
+        }
+      ]
+    }
+  ],
+  "x-aio-events": {
+    "changed": {
+      "type": "object",
+      "properties": {
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "charging": {
+          "type": "boolean"
+        }
+      }
+    },
+    "devices_changed": {
+      "type": "object",
+      "properties": {
+        "devices": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

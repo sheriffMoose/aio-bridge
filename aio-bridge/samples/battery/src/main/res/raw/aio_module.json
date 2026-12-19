@@ -1,7 +1,11 @@
 {
   "openrpc": "1.3.2",
-  "info": { "title": "Phone battery", "version": "1.0.0", "description": "Battery level and charging state of this phone." },
-  "x-aio-id": "battery",
+  "info": {
+    "title": "Sample battery",
+    "version": "1.0.0",
+    "description": "Example module app: this phone's battery level. Copy it to start your own module."
+  },
+  "x-aio-id": "sample",
   "x-aio-protocol": "aio/1",
   "methods": [
     {
@@ -13,10 +17,19 @@
         "schema": {
           "type": "object",
           "properties": {
-            "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
-            "charging": { "type": "boolean" }
+            "percent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "charging": {
+              "type": "boolean"
+            }
           },
-          "required": ["percent", "charging"]
+          "required": [
+            "percent",
+            "charging"
+          ]
         }
       }
     }
@@ -25,8 +38,14 @@
     "changed": {
       "type": "object",
       "properties": {
-        "percent": { "type": "integer", "minimum": 0, "maximum": 100 },
-        "charging": { "type": "boolean" }
+        "percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "charging": {
+          "type": "boolean"
+        }
       }
     }
   }

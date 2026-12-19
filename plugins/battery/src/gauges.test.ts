@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { gauges, shortName } from "./gauges";
+
+describe("gauges", () => {
+  it("puts phone, glasses and ring first, then Bluetooth devices, at most four", () => {
+    const g = gauges({
+      phone: { percent: 80, charging: true },
+      glasses: { percent: 50, charging: false },
+      ring: { percent: 30, charging: false },
+      devices: [
+        { name: "Mostafa's Buds3", kind: "audio", percent: 60 },
+        { name: "Galaxy Watch7", kind: "watch", percent: 40 },
+      ],
+    });
+    expect(g.map((x) => [x.name, x.kind, x.percent])).toEqual([
+      ["Phone", "phone", 80],
+      ["Glasses", "glasses", 50],
+      ["Ring", "ring", 30],
+      ["Buds3", "audio", 60],
+    ]);
+    expect(g[0].charging).toBe(true);
+  });
+
+  it("keeps phone and glasses slots while their level is unknown, drops an unknown ring", () => {
+    const g = gauges({ devices: [] });
+    expect(g.map((x) => [x.name, x.percent])).toEqual([
+      ["Phone", null],
+      ["Glasses", null],
+    ]);
+  });
+});
+
+describe("shortName", () => {
+  it("drops the owner's name and keeps it short", () => {
+    expect(shortName("Mostafa's Buds3")).toBe("Buds3");
+    expect(shortName("Mostafa’s Galaxy Watch7 (4AB2)")).toBe("Galaxy Watc…");
+    expect(shortName("Pixel Buds")).toBe("Pixel Buds");
+  });
+});

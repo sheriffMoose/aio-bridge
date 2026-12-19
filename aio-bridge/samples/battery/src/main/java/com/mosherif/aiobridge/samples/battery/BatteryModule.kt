@@ -29,7 +29,7 @@ data class Reading(val percent: Int, val charging: Boolean) {
     }
 }
 
-/** The sample aio/1 module: `battery.level`, and `battery.changed` whenever the percent or charging state changes. */
+/** The sample aio/1 module: `sample.level`, and `sample.changed` whenever the percent or charging state changes. */
 class BatteryModule : AioModuleService() {
     private var last: Reading? = null
 

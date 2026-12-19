@@ -283,12 +283,14 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), found, pairingHost, asking, tvError,
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"),
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
         shown = key
         panels.removeAllViews()
         panels.addView(tvPanel(state))
+        panels.addView(batteryPanel())
         for (m in features) {
             val switch =
                 if (m.problem != null) null
@@ -305,6 +307,10 @@ class MainActivity : Activity() {
                     m.description.takeIf { it.isNotEmpty() }?.let { text(it, android.R.style.TextAppearance_DeviceDefault_Small) },
                     m.problem?.let { secondary("Why: $it.").apply { setTextColor(getColor(android.R.color.holo_red_dark)) } },
                     secondary("Added by the ${m.label} app, version ${m.version}.").apply { setPadding(0, dp(8), 0, 0) },
+                    // A module app with its own screen (settings, permissions) gets a way in from here.
+                    packageManager.getLaunchIntentForPackage(m.pkg)?.let { open ->
+                        button("Open ${m.label}") { startActivity(open) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+                    },
                 )
             })
         }
@@ -370,6 +376,20 @@ class MainActivity : Activity() {
             }
             tvError?.let { views += secondary(it).apply { setTextColor(getColor(android.R.color.holo_red_dark)) } }
             views
+        }
+    }
+
+    private fun batteryPanel(): View {
+        val on = registry.builtinOn("battery")
+        val nearby = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
+        return panel("battery", "Battery Status", if (on) "On" else "Off", switch) {
+            listOfNotNull(
+                text("Shares this phone's battery, and your earbuds' and watch's, with the glasses. The glasses and ring report theirs back here.", android.R.style.TextAppearance_DeviceDefault_Small),
+                if (nearby) null
+                else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) }
+                    .apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+            )
         }
     }
 

@@ -1,0 +1,123 @@
+package com.mosherif.aiobridge.battery
+
+import android.Manifest
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.BatteryManager
+import com.mosherif.aiobridge.R
+import com.mosherif.aiobridge.hub.Module
+import com.mosherif.aiobridge.sdk.AioError
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One battery reading. */
+data class Reading(val percent: Int, val charging: Boolean) {
+    fun json(): JSONObject = JSONObject().put("percent", percent).put("charging", charging)
+
+    companion object {
+        /** From ACTION_BATTERY_CHANGED extras; null when the system has no level yet. */
+        fun of(level: Int, scale: Int, plugged: Int): Reading? =
+            if (level < 0 || scale <= 0) null else Reading(level * 100 / scale, plugged != 0)
+
+        fun of(intent: Intent?): Reading? =
+            intent?.let {
+                of(
+                    it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1),
+                    it.getIntExtra(BatteryManager.EXTRA_SCALE, -1),
+                    it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
+                )
+            }
+    }
+}
+
+/** A connected Bluetooth device that reports its battery (earbuds, headphones, some watches). */
+data class Gadget(val name: String, val kind: String, val percent: Int) {
+    fun json(): JSONObject = JSONObject().put("name", name).put("kind", kind).put("percent", percent)
+
+    companion object {
+        /** From BluetoothClass.Device.Major: what the glasses draw for it. */
+        fun kind(major: Int) =
+            when (major) {
+                0x0400 -> "audio"
+                0x0700 -> "watch"
+                0x0200 -> "phone"
+                else -> "other"
+            }
+
+        fun of(name: String, major: Int, level: Int): Gadget? = if (level !in 0..100) null else Gadget(name, kind(major), level)
+    }
+}
+
+/**
+ * The built-in `battery` module (Battery Status): `level` and `changed` for this phone; `devices` and
+ * `devices_changed` for connected Bluetooth devices that report a level (needs AIO Bridge's Nearby devices
+ * permission). The glasses' and ring's own levels come from glasses apps instead (`hub.device`).
+ */
+class BatteryStatusModule(private val context: Context) : Module {
+    override val id = "battery"
+    override val manifest = JSONObject(context.resources.openRawResource(R.raw.battery_module).bufferedReader().readText())
+
+    @Volatile private var sink: ((String, JSONObject) -> Unit)? = null
+    private var last: Reading? = null
+
+    private val phone =
+        object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                val r = Reading.of(intent) ?: return
+                if (r == last) return // the broadcast also fires for temperature and voltage
+                last = r
+                sink?.invoke("changed", r.json())
+            }
+        }
+
+    private val bluetooth =
+        object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                runCatching { devices() }.onSuccess { sink?.invoke("devices_changed", it) } // permission may be revoked
+            }
+        }
+
+    init {
+        context.registerReceiver(phone, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val f = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+        }
+        context.registerReceiver(bluetooth, f, Context.RECEIVER_EXPORTED) // system broadcasts
+    }
+
+    override fun call(method: String, params: JSONObject): Any? =
+        when (method) {
+            "level" ->
+                (Reading.of(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))) ?: throw AioError(1, "battery level unknown")).json()
+            "devices" -> devices()
+            else -> throw IllegalArgumentException(method) // the hub only forwards methods in the manifest
+        }
+
+    override fun setEventSink(sink: ((String, JSONObject) -> Unit)?) {
+        this.sink = sink
+    }
+
+    private fun allowed() = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+
+    /** {devices: [...]}, or error 2 until Nearby devices is allowed. */
+    private fun devices(): JSONObject {
+        if (!allowed()) throw AioError(2, "open AIO Bridge and allow Nearby devices")
+        val list =
+            context.getSystemService(BluetoothManager::class.java).adapter?.bondedDevices.orEmpty().mapNotNull { d ->
+                // getBatteryLevel is hidden API (stable since Android 8.1): -1 when not connected or not reported.
+                val level = runCatching { d.javaClass.getMethod("getBatteryLevel").invoke(d) as Int }.getOrDefault(-1)
+                Gadget.of(d.name ?: return@mapNotNull null, d.bluetoothClass?.majorDeviceClass ?: 0, level)
+            }
+        return JSONObject().put("devices", JSONArray(list.sortedByDescending { it.kind == "audio" }.map { it.json() }))
+    }
+
+    private companion object {
+        const val BATTERY_LEVEL_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
+    }
+}

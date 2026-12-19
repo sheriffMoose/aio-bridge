@@ -15,6 +15,7 @@ import android.util.Log
 import com.mosherif.aiobridge.BuildConfig
 import com.mosherif.aiobridge.MainActivity
 import android.content.IntentFilter
+import com.mosherif.aiobridge.battery.BatteryStatusModule
 import com.mosherif.aiobridge.hub.Approvals
 import com.mosherif.aiobridge.hub.Hub
 import com.mosherif.aiobridge.hub.ModuleRegistry
@@ -36,11 +37,11 @@ object Bridge {
         if (hub != null) return
         val app = context.applicationContext
         val kv = PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))
-        val tv = TvController.get(app).module
+        val builtins = listOf(TvController.get(app).module, BatteryStatusModule(app))
         var reg: ModuleRegistry? = null
-        val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: listOf(tv) }, kv) { PairingPrompt.show(app, it) }
-        h.attach(tv)
-        reg = ModuleRegistry(app, Approvals(kv), listOf(tv), h.events, h::attach)
+        val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
+        builtins.forEach(h::attach)
+        reg = ModuleRegistry(app, Approvals(kv), builtins, h.events, h::attach)
         registry = reg
         hub = h
         reg.rescan()
