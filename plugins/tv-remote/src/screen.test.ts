@@ -6,6 +6,7 @@ describe("render", () => {
     expect(render({ tvName: "Bedroom TV 2", last: { key: "right", ok: true }, error: null })).toEqual({
       header: "Bedroom TV 2  ●",
       status: "Right  ✓",
+      info: "–",
     });
   });
 
@@ -26,13 +27,16 @@ describe("render", () => {
     },
   );
 
-  it("shows the app on screen in the header and the volume on the status line", () => {
+  it("puts the app on screen and the volume in the info card", () => {
     const tv = { tvName: "Bedroom TV 2", error: null, app: "com.google.android.youtube.tv", volume: 13 };
     expect(render({ ...tv, last: { key: "volup", ok: true } })).toEqual({
-      header: "Bedroom TV 2  ●  YouTube",
-      status: "Vol +  ✓   ·   Vol 13",
+      header: "Bedroom TV 2  ●",
+      status: "Vol +  ✓",
+      info: "YouTube  ·  Vol 13",
     });
-    expect(render({ ...tv, last: null, muted: true }).status).toBe("Ready   ·   Muted");
+    expect(render({ ...tv, last: null, muted: true }).info).toBe("YouTube  ·  Muted");
+    // never blank: the glasses drop a text box with nothing in it
+    expect(render({ tvName: "TV", error: null, last: null }).info).toBe("–");
   });
 });
 

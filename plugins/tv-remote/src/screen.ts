@@ -54,14 +54,18 @@ const MODE_HINTS = {
 export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back · ⋯ in Buttons`;
 
 /** Text for the TV-name pill and the status line. */
-const volume = (s: ScreenState) =>
-  s.muted ? "   ·   Muted" : s.volume != null ? `   ·   Vol ${s.volume}` : "";
+/** The info card: the app on screen and the volume. Never blank: the glasses drop an empty text box. */
+function info(s: ScreenState) {
+  const parts = [s.app && appLabel(s.app), s.muted ? "Muted" : s.volume != null && `Vol ${s.volume}`].filter(
+    Boolean,
+  );
+  return parts.join("  ·  ") || "–";
+}
 
-export function render(s: ScreenState): { header: string; status: string } {
+export function render(s: ScreenState): { header: string; status: string; info: string } {
   return {
-    header: `${s.tvName ?? "No TV"}  ${s.error ? "○" : "●"}${s.app && !s.error ? `  ${appLabel(s.app)}` : ""}`,
-    status:
-      s.error ??
-      `${s.last ? `${LABELS[s.last.key] ?? s.last.key}  ${s.last.ok ? "✓" : "✗"}` : "Ready"}${volume(s)}`,
+    header: `${s.tvName ?? "No TV"}  ${s.error ? "○" : "●"}`,
+    status: s.error ?? (s.last ? `${LABELS[s.last.key] ?? s.last.key}  ${s.last.ok ? "✓" : "✗"}` : "Ready"),
+    info: info(s),
   };
 }
