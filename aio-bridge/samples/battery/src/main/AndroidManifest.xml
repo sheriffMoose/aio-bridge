@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:label="AIO Battery">
+        <!-- The aio/1 contract: this action, BIND_MODULE (only the hub can bind), and the manifest meta-data. -->
+        <service
+            android:name=".BatteryModule"
+            android:exported="true"
+            android:permission="com.mosherif.aiobridge.permission.BIND_MODULE">
+            <intent-filter>
+                <action android:name="com.mosherif.aiobridge.MODULE" />
+            </intent-filter>
+            <meta-data
+                android:name="com.mosherif.aiobridge.module"
+                android:resource="@raw/aio_module" />
+        </service>
+    </application>
+</manifest>
