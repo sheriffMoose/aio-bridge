@@ -23,8 +23,9 @@ class TvModuleTest {
     }
 
     private var disconnects = 0
+    private var connects = 0
 
-    private fun module(tv: FakeTv?, name: String? = "Living Room TV") = TvModule({ tv }, { name }, { disconnects++ })
+    private fun module(tv: FakeTv?, name: String? = "Living Room TV") = TvModule({ tv }, { name }, { disconnects++ }, { connects++ })
 
     private fun error(r: BridgeResponse) = JSONObject(r.json!!).getString("error")
 
@@ -119,6 +120,16 @@ class TvModuleTest {
         }.start()
         assertEquals(204, module(tv).handle("POST", "/key/ok")!!.status)
         assertEquals(listOf(23), tv.sent)
+    }
+
+    @Test
+    fun onlyKeysReconnect() {
+        // The plugin polls /status every 2 s; that must not undo a Disconnect.
+        val m = module(FakeTv(TvState.CONNECTED))
+        m.handle("GET", "/status")
+        assertEquals(0, connects)
+        m.handle("POST", "/key/ok")
+        assertEquals(1, connects)
     }
 
     @Test

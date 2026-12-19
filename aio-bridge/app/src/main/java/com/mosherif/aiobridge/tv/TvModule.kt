@@ -33,6 +33,7 @@ class TvModule(
     private val link: () -> TvLink?,
     private val tvName: () -> String?,
     private val disconnect: () -> Unit = {},
+    private val connect: () -> Unit = {}, // only key presses reconnect, so a Disconnect survives status polls
 ) : BridgeModule {
     override val name = "tv"
 
@@ -56,6 +57,7 @@ class TvModule(
         }
         if (method != "POST" || !path.startsWith("/key/")) return null
         val code = TvKeys.codes[path.removePrefix("/key/")] ?: return error(404, "unknown_key")
+        connect()
         val tv = link()
         // After a disconnect or a TV wake-up the link is still handshaking: give it a moment rather than fail.
         val until = System.currentTimeMillis() + CONNECT_WAIT_MS

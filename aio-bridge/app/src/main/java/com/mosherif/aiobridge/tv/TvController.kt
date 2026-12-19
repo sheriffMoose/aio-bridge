@@ -24,8 +24,8 @@ class TvController private constructor(context: Context) {
 
     val tvHost: String? get() = prefs.getString(HOST, null)
 
-    /** Every plugin request reconnects if needed, so a disconnect lasts until the next key press. */
-    val module = TvModule({ connect().let { session } }, { tvName }, ::disconnect)
+    /** A key press reconnects if needed, so a disconnect lasts until the next key press. */
+    val module = TvModule({ session }, { tvName }, ::disconnect, ::connect)
 
     /** Connects to the paired TV if there is no session yet (first start, or after [disconnect]). Safe to call repeatedly. */
     @Synchronized
