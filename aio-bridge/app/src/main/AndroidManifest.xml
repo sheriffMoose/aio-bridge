@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Module apps protect their aio/1 service with this; only apps signed like the hub hold it, so only the hub binds. -->
+    <permission
+        android:name="com.mosherif.aiobridge.permission.BIND_MODULE"
+        android:label="Serve AIO Bridge modules"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.mosherif.aiobridge.permission.BIND_MODULE" />
+
+    <queries>
+        <intent>
+            <action android:name="com.mosherif.aiobridge.MODULE" />
+        </intent>
+    </queries>
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

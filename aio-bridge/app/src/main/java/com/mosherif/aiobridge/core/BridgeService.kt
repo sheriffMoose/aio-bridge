@@ -14,7 +14,10 @@ import android.os.IBinder
 import android.util.Log
 import com.mosherif.aiobridge.BuildConfig
 import com.mosherif.aiobridge.MainActivity
+import android.content.IntentFilter
+import com.mosherif.aiobridge.hub.Approvals
 import com.mosherif.aiobridge.hub.Hub
+import com.mosherif.aiobridge.hub.ModuleRegistry
 import com.mosherif.aiobridge.hub.Pairing
 import com.mosherif.aiobridge.hub.PrefsKeyValue
 import com.mosherif.aiobridge.tv.TvController
@@ -22,20 +25,38 @@ import com.mosherif.aiobridge.tv.TvController
 /** The process-wide hub: built-in modules plus approved module apps, behind `POST /rpc`. */
 object Bridge {
     @Volatile private var hub: Hub? = null
+    @Volatile private var registry: ModuleRegistry? = null
 
-    fun hub(context: Context): Hub =
-        hub ?: synchronized(this) {
-            hub ?: run {
-                val app = context.applicationContext
-                val tv = TvController.get(app).module
-                Hub(BuildConfig.VERSION_NAME, { listOf(tv) }, PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))) {
-                    PairingPrompt.show(app, it)
-                }.also {
-                    it.attach(tv)
-                    hub = it
-                }
-            }
-        }
+    fun hub(context: Context): Hub = hub ?: init(context).let { hub!! }
+
+    fun registry(context: Context): ModuleRegistry = registry ?: init(context).let { registry!! }
+
+    @Synchronized
+    private fun init(context: Context) {
+        if (hub != null) return
+        val app = context.applicationContext
+        val kv = PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))
+        val tv = TvController.get(app).module
+        var reg: ModuleRegistry? = null
+        val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: listOf(tv) }, kv) { PairingPrompt.show(app, it) }
+        h.attach(tv)
+        reg = ModuleRegistry(app, Approvals(kv), listOf(tv), h.events, h::attach)
+        registry = reg
+        hub = h
+        reg.rescan()
+        // Module apps installed, updated or removed: look again.
+        app.registerReceiver(
+            object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) = reg.rescan()
+            },
+            IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addDataScheme("package")
+            },
+        )
+    }
 }
 
 /** Keeps the localhost server alive while the phone is on (foreground service, started from the app or at boot). */

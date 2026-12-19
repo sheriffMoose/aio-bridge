@@ -99,4 +99,12 @@ class EventHubTest {
         val body = """{"jsonrpc":"2.0","id":1,"method":"hub.events","params":{"topics":"tv.state"}}"""
         assertEquals(Rpc.INVALID_PARAMS, JSONObject(h.handle(body, RpcHandler.Caller(setOf("tv")))!!).getJSONObject("error").getInt("code"))
     }
+
+    @Test
+    fun pollWakesTheModule() {
+        val woken = mutableListOf<String>()
+        hub.onWait = { woken += it }
+        hub.poll(setOf("battery.changed", "tv.state"), 0, 0)
+        assertEquals(setOf("battery", "tv"), woken.toSet())
+    }
 }

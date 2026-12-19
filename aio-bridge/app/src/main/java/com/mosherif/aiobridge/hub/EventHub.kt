@@ -16,6 +16,9 @@ class EventHub(private val clock: () -> Long = System::currentTimeMillis) {
     private var seq = 0L
     private val waiting = HashMap<String, Int>() // module id -> polls waiting on its topics
 
+    /** Told which modules a poll waits on, so a module app can be bound before its events are due. */
+    @Volatile var onWait: ((moduleId: String) -> Unit)? = null
+
     fun publish(topic: String, params: JSONObject) =
         synchronized(lock) {
             events += Event(++seq, clock(), topic, params)
@@ -30,6 +33,7 @@ class EventHub(private val clock: () -> Long = System::currentTimeMillis) {
     /** Events on [topics] after [after], waiting up to [waitMs] for one; returns the new cursor too. */
     fun poll(topics: Set<String>, after: Long, waitMs: Long): Pair<Long, List<JSONObject>> {
         val modules = topics.map { it.substringBefore('.') }.toSet()
+        onWait?.let { wake -> modules.forEach { runCatching { wake(it) } } }
         synchronized(lock) {
             modules.forEach { waiting[it] = (waiting[it] ?: 0) + 1 }
             try {
