@@ -1,0 +1,62 @@
+{
+  "layout": "layout.json",
+  "config": {
+    "token": {
+      "type": "string",
+      "required": true,
+      "source": {
+        "localStorage": "aio.token"
+      }
+    }
+  },
+  "interval": {
+    "seconds": 60
+  },
+  "data": {
+    "interval": 60,
+    "endpoint": "http://127.0.0.1:8770/widget/battery",
+    "request": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8770/widget/battery",
+      "query": {
+        "token": {
+          "from": "config.token"
+        }
+      }
+    },
+    "responseMap": {
+      "summary": "$.summary",
+      "g0": "$.g0",
+      "g1": "$.g1",
+      "g2": "$.g2",
+      "g3": "$.g3"
+    }
+  },
+  "defaultData": {
+    "config": {},
+    "response": {
+      "summary": "Battery Status",
+      "g0": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "g1": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "g2": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "g3": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC"
+    }
+  },
+  "bindings": {
+    "summary": {
+      "from": "data.summary"
+    },
+    "g0": {
+      "from": "data.g0"
+    },
+    "g1": {
+      "from": "data.g1"
+    },
+    "g2": {
+      "from": "data.g2"
+    },
+    "g3": {
+      "from": "data.g3"
+    }
+  }
+}
