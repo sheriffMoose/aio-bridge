@@ -2,10 +2,16 @@
 
 Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 
-| Part                 | What it is                                                                                                                                                                                                                      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aio-bridge/`        | **AIO Bridge**, an Android app (Kotlin). A local HTTP server on the phone at `127.0.0.1:8770` that plugins call for things a web plugin can't do. Its first module controls a Google TV over the Android TV Remote v2 protocol. |
-| `plugins/tv-remote/` | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                                                                            |
+| Part                          | What it is                                                                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part                          | What it is                                                                                                                                                              |
+| -------------------------     | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in module: Google TV.     |
+| `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                    |
+| `aio-bridge/samples/battery/` | A sample module app: `battery.level` and the `battery.changed` event.                                                                                                   |
+| `protocol/`                   | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                                             |
+| `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                               |
+| `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                    |
 
 ## Build and install
 
@@ -44,7 +50,27 @@ To package: `npm run build`, then `evenhub pack app.json dist -o tv-remote.ehpk`
 1. Phone and TV on the same Wi-Fi.
 2. Open AIO Bridge. Tap your TV in the list, or type its IP address.
 3. Type the code the TV shows and tap **Pair**.
-4. The status line shows **Connected**. **Forget TV** removes the pairing.
+4. The status line shows **Connected**. **Forget** removes the pairing.
+
+## Allow a glasses app (once per app)
+
+The first time TV Remote (or any plugin) opens, the glasses say **Tap Allow on your phone** and AIO Bridge shows
+"Allow TV Remote?" with the modules it wants. Tap **Allow**. **Glasses apps** in AIO Bridge lists every allowed app;
+**Revoke** takes access back. If you tap Deny, the glasses say **Not allowed · tap to ask**: any tap asks again.
+
+## Add a module
+
+Any Android app can add features to the hub (see [protocol/aio-1.md](protocol/aio-1.md) and the battery sample):
+
+```powershell
+cd aio-bridge
+.\gradlew.bat :samples:battery:assembleDebug
+adb install -r samples\battery\build\outputs\apk\debug\battery-debug.apk
+```
+
+It appears under **Modules** in AIO Bridge; switch it on. A module app signed with a different key than AIO Bridge
+can't be bound (the permission is signature-level), so third-party modules need the hub's release signing policy
+first (see the design doc's open questions).
 
 ## Using TV Remote
 
@@ -61,17 +87,24 @@ Hold cycles the mode. The outline on the glasses shows which one is active.
 - Power, Connection, Disconnect and Home return to ↔; Back and Mute stay in Buttons.
 - Connection shows the TV name; pressing it reconnects.
 
-## Bridge API
+## Bridge API (aio/1)
 
-All on `http://127.0.0.1:8770`, phone-local only.
+One endpoint on the phone: `POST http://127.0.0.1:8770/rpc`, JSON-RPC 2.0, `Authorization: Bearer <token>` from
+`hub.pair`. Full spec: [protocol/aio-1.md](protocol/aio-1.md).
 
-| Method | Path             | Answer                                                                                                                                              |
-| ------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`        | `{ok, version, modules}`                                                                                                                            |
-| GET    | `/tv/status`     | `{paired, connected, name, volume, volumeMax, muted, app}`. `volume` and `app` are null when the TV doesn't report them.                            |
-| POST   | `/tv/key/{key}`  | 204. Keys: `up down left right ok back home playpause volup voldown mute power`. Errors: 404 `unknown_key`, 503 `not_paired`, 503 `tv_unreachable`. |
-| POST   | `/tv/disconnect` | 204. The next key reconnects.                                                                                                                       |
-| POST   | `/tv/connect`    | 204. Reconnects without sending a key.                                                                                                              |
+| Method                         | What it does                                                                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `hub.health`                   | Protocol, version and modules (no token needed)                                                                 |
+| `hub.pair {name, modules}`     | Asks the user on the phone; returns `{token}`                                                                   |
+| `hub.events {topics, after}`   | Long-poll for events, e.g. `tv.state`, `battery.changed`                                                        |
+| `rpc.discover`                 | OpenRPC document of every enabled module                                                                        |
+| `tv.key {key}`                 | `up down left right ok back home playpause volup voldown mute power`. Errors 1 `tv_unreachable`, 2 `not_paired` |
+| `tv.status`                    | `{paired, connected, name}`                                                                                     |
+| `tv.connect` / `tv.disconnect` | Re-open or drop the TV link (the next key also reconnects)                                                      |
+
+Debug builds only, for tests without touching the phone:
+`adb shell am broadcast -n com.mosherif.aiobridge/.DebugApproveReceiver --es pair all` allows waiting pairings;
+`--es enable <package>` switches a module on.
 
 ## Credits
 

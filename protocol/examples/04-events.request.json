@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "hub.events",
+  "params": {
+    "topics": ["battery.changed", "tv.state"],
+    "after": 0
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "hub.pair",
+  "params": {
+    "name": "Night test",
+    "modules": ["battery", "tv"]
+  }
+}

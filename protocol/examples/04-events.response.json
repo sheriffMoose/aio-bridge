@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "cursor": 3,
+    "events": [
+      {
+        "method": "battery.changed",
+        "params": {
+          "percent": 60,
+          "charging": true
+        }
+      }
+    ]
+  }
+}

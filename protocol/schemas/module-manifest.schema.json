@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mosherif/even-labs/protocol/schemas/module-manifest.schema.json",
+  "title": "aio/1 module manifest",
+  "description": "res/raw/aio_module.json: an OpenRPC 1.3 document with the x-aio-* keys.",
+  "type": "object",
+  "required": ["openrpc", "info", "x-aio-id", "x-aio-protocol", "methods"],
+  "properties": {
+    "openrpc": { "type": "string", "pattern": "^1\\.3\\." },
+    "info": {
+      "type": "object",
+      "required": ["title", "version"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
+        "description": { "type": "string" }
+      }
+    },
+    "x-aio-id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "not": { "enum": ["rpc", "hub", "tv"] }
+    },
+    "x-aio-protocol": { "const": "aio/1" },
+    "methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "params", "result"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+          "summary": { "type": "string" },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "schema"],
+              "properties": {
+                "name": { "type": "string" },
+                "required": { "type": "boolean" },
+                "schema": { "type": "object" }
+              }
+            }
+          },
+          "result": { "type": "object", "required": ["name", "schema"] },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["code", "message"],
+              "properties": {
+                "code": { "type": "integer", "minimum": 1, "maximum": 9999 },
+                "message": { "type": "string" }
+              }
+            }
+          },
+          "x-aio-timeout-ms": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60000
+          }
+        }
+      }
+    },
+    "x-aio-events": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z][A-Za-z0-9_]*$" },
+      "additionalProperties": { "type": "object" }
+    }
+  }
+}
