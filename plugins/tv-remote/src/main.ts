@@ -27,8 +27,10 @@ let imageError = ""; // shown on the status line if the glasses reject an image
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
 const PILL = { borderWidth: 1, borderColor: 10, borderRadius: 20, paddingLength: 6 };
 const TEXTS = {
+  // The header takes the gestures: one short line, so it can't scroll. IDs run 1–8; higher ones were ignored.
   header: {
     containerID: 1,
+    isEventCapture: 1,
     xPosition: 248,
     yPosition: 8,
     width: 312,
@@ -38,11 +40,9 @@ const TEXTS = {
     borderRadius: 20,
     paddingLength: 6,
   },
-  // Gestures go to a tiny blank box: a capture box whose text overflows scrolls on every swipe.
-  capture: { containerID: 8, xPosition: 556, yPosition: 268, width: 20, height: 20, isEventCapture: 1 },
   // Vol − / Vol + as text pills under the D-pad, level with the status card; they brighten in volume mode.
-  voldown: { containerID: 9, xPosition: 24, yPosition: 236, width: 96, height: 44, ...PILL },
-  volup: { containerID: 10, xPosition: 128, yPosition: 236, width: 96, height: 44, ...PILL },
+  voldown: { containerID: 7, xPosition: 24, yPosition: 236, width: 96, height: 44, ...PILL },
+  volup: { containerID: 8, xPosition: 128, yPosition: 236, width: 96, height: 44, ...PILL },
   status: {
     containerID: 3,
     xPosition: 248,
@@ -56,8 +56,8 @@ const TEXTS = {
   },
 };
 const IMAGES = {
-  padTop: { containerID: 4, xPosition: 24, yPosition: 30, width: W, height: H },
-  padBottom: { containerID: 5, xPosition: 24, yPosition: 30 + H, width: W, height: H },
+  padTop: { containerID: 4, xPosition: 24, yPosition: 8, width: W, height: H },
+  padBottom: { containerID: 5, xPosition: 24, yPosition: 8 + H, width: W, height: H },
   hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
   buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
 };
@@ -67,7 +67,6 @@ function texts() {
   return {
     header: r.header,
     status: r.status + imageError,
-    capture: " ",
     voldown: "  Vol −",
     volup: "  Vol +",
   };
@@ -76,7 +75,7 @@ function texts() {
 function remotePage() {
   const t = texts();
   return {
-    containerTotalNum: 9,
+    containerTotalNum: 8,
     textObject: Object.entries(TEXTS).map(
       ([name, p]) =>
         new TextContainerProperty({
