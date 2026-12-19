@@ -25,9 +25,8 @@ let sel = 0; // the selected button in buttons mode
 let imageError = ""; // shown on the status line if the glasses reject an image
 
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
-const PILL = { borderWidth: 1, borderColor: 10, borderRadius: 20, paddingLength: 6 };
 const TEXTS = {
-  // The header takes the gestures: one short line, so it can't scroll. IDs run 1–8; higher ones were ignored.
+  // The header takes the gestures: one short line, so it can't scroll. IDs run 1–6; higher ones were ignored.
   header: {
     containerID: 1,
     isEventCapture: 1,
@@ -40,9 +39,6 @@ const TEXTS = {
     borderRadius: 20,
     paddingLength: 6,
   },
-  // Vol − / Vol + as text pills under the D-pad, level with the status card; they brighten in volume mode.
-  voldown: { containerID: 7, xPosition: 24, yPosition: 236, width: 96, height: 44, ...PILL },
-  volup: { containerID: 8, xPosition: 128, yPosition: 236, width: 96, height: 44, ...PILL },
   status: {
     containerID: 3,
     xPosition: 248,
@@ -67,21 +63,18 @@ function texts() {
   return {
     header: r.header,
     status: r.status + imageError,
-    voldown: "  Vol −",
-    volup: "  Vol +",
   };
 }
 
 function remotePage() {
   const t = texts();
   return {
-    containerTotalNum: 8,
+    containerTotalNum: 6,
     textObject: Object.entries(TEXTS).map(
       ([name, p]) =>
         new TextContainerProperty({
           isEventCapture: 0,
           ...p,
-          ...(name.startsWith("vol") && { textColor: volColor() }),
           containerName: name,
           content: t[name as keyof typeof t],
         }),
@@ -103,18 +96,7 @@ function show() {
       }),
     );
   }
-  for (const name of ["voldown", "volup"] as const)
-    bridge.textContainerUpgrade(
-      new TextContainerUpgrade({
-        containerID: TEXTS[name].containerID,
-        containerName: name,
-        content: t[name],
-        textColor: volColor(),
-      }),
-    );
 }
-
-const volColor = () => (mode === "volume" ? 4 : 1);
 
 // One image send at a time (parallel sends lock the bridge); only redraw the parts that changed.
 const dirty = new Set<"pad" | "buttons" | "hints">();

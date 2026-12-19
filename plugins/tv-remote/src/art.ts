@@ -111,30 +111,36 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   return [await png(g, 0), await png(g, H)];
 }
 
-// Power · Home · Mute on top, Disconnect below; buttons mode outlines the block and rings the selection.
-const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
-  { key: "power", x: 36, y: 26, w: 60 },
-  { key: "home", x: 100, y: 26, w: 60 },
-  { key: "mute", x: 164, y: 26, w: 60 },
-  { key: "disconnect", x: 100, y: 74, w: 60 }, // under Home
+// Disconnect · Power · Mute on top, Vol− · Home · Vol+ below.
+const BUTTONS: { key: string; x: number; y: number }[] = [
+  { key: "disconnect", x: 36, y: 26 },
+  { key: "power", x: 100, y: 26 },
+  { key: "mute", x: 164, y: 26 },
+  { key: "voldown", x: 36, y: 74 },
+  { key: "home", x: 100, y: 74 },
+  { key: "volup", x: 164, y: 74 },
 ];
 const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
-  home: "home",
-  mute: "volume_off",
   disconnect: "tv_off",
+  mute: "volume_off",
+  voldown: "volume_down",
+  home: "home",
+  volup: "volume_up",
 };
+const isVol = (k: string) => k === "voldown" || k === "volup";
 
-/** Power / Home / Mute and Disconnect. */
+/** Volume mode outlines the bottom row; buttons mode outlines the block and rings the selected button. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
-  if (mode === "buttons") outline(g, 1, 4, W - 2, 92);
+  if (mode === "buttons") outline(g, 1, 4, W - 2, 92); // 7 px above and below the pills
+  if (mode === "volume") outline(g, 1, 52, W - 2, 44);
   for (const b of BUTTONS) {
     const on = b.key === lit;
-    const active = mode === "buttons";
+    const active = mode === "volume" ? isVol(b.key) : mode === "buttons" && !isVol(b.key);
     const selected = mode === "buttons" && BUTTON_KEYS[sel] === b.key;
     g.fillStyle = on ? "#fff" : "#333";
     g.beginPath();
-    g.roundRect(b.x - b.w / 2, b.y - 15, b.w, 30, 15);
+    g.roundRect(b.x - 30, b.y - 15, 60, 30, 15);
     g.fill();
     if (selected) {
       g.strokeStyle = "#fff";

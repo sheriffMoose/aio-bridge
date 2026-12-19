@@ -28,10 +28,10 @@ describe("act", () => {
     expect(act("down", "buttons", 3)).toEqual({ select: 0 });
     expect(act("up", "buttons", 0)).toEqual({ select: 3 });
     expect([0, 1, 2, 3].map((i) => act("tap", "buttons", i))).toEqual([
-      { key: "power" },
-      { key: "home" },
-      { key: "mute" },
       { key: "disconnect" },
+      { key: "power" },
+      { key: "mute" },
+      { key: "home" },
     ]);
     expect(act("long", "buttons", 1)).toEqual({ mode: "vertical" });
   });
