@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge
 
+import android.animation.LayoutTransition
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable
@@ -9,9 +10,13 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -20,40 +25,31 @@ import com.mosherif.aiobridge.core.Bridge
 import com.mosherif.aiobridge.core.BridgeService
 import com.mosherif.aiobridge.hub.Approvals
 import com.mosherif.aiobridge.hub.Grant
-import com.mosherif.aiobridge.hub.ModuleRegistry
 import com.mosherif.aiobridge.tv.InvalidCodeException
 import com.mosherif.aiobridge.tv.TvController
 import com.mosherif.aiobridge.tv.TvState
 import kotlin.concurrent.thread
 
-/** One settings-style screen: what's ready, the TV, phone features (modules), and the glasses apps allowed to use them. */
+/**
+ * An accordion in the phone's own style: one panel per module (name and an on/off switch in the header; Google TV's
+ * panel holds the pairing), then Access, where allowed glasses apps can be removed. One panel open at a time.
+ */
 class MainActivity : Activity() {
     private val tv by lazy { TvController.get(this) }
     private val hub by lazy { Bridge.hub(this) }
     private val registry by lazy { Bridge.registry(this) }
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var ui: Ui
 
-    private lateinit var statusBar: View
-    private lateinit var statusTitle: TextView
-    private lateinit var statusDetail: TextView
-    private val tvRows by lazy { LinearLayout(this) }
-    private val finderRows by lazy { LinearLayout(this) }
-    private val featureRows by lazy { LinearLayout(this) }
-    private val appRows by lazy { LinearLayout(this) }
-    private lateinit var finder: View
-    private lateinit var codeBox: LinearLayout
-    private lateinit var codeHint: TextView
-    private lateinit var code: EditText
-    private lateinit var tvMessage: TextView
-
-    private val found = LinkedHashMap<String, String>() // host to name, as discovery finds them
+    private lateinit var panels: LinearLayout
+    private var open: String? = null // the expanded panel's key
+    private val found = LinkedHashMap<String, String>() // TVs on the Wi-Fi: host to name
     private var discovery: NsdManager.DiscoveryListener? = null
-    private var pairingHost: Pair<String, String>? = null // host to name
-    private var findingOther = false // "Pair a different TV" opened the finder while a TV is paired
-    private var typingIp = false
+    private var pairingHost: Pair<String, String>? = null // host to name, while a code is expected
+    private var asking: String? = null // "Asking <TV> for a code…"
+    private var tvError: String? = null
     private var shown = "" // what the screen last showed, so it only rebuilds on change
     private val asked = HashSet<String>() // pairing requests already shown as a dialog
+    private val code by lazy { codeField() }
 
     private val refresh =
         object : Runnable {
@@ -68,70 +64,22 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         BridgeService.start(this)
-        ui = Ui(this)
+        if (tv.tvName == null) open = "tv"
 
-        statusBar = View(this).apply { background = GradientDrawable().apply { cornerRadius = ui.dp(2).toFloat() } }
-        statusTitle = ui.text(size = 22f, medium = true)
-        statusDetail = ui.text(size = 15f, color = ui.muted).apply { setPadding(0, ui.dp(4), 0, 0) }
-        val status =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, ui.dp(20), 0, 0)
-                addView(statusBar, LinearLayout.LayoutParams(ui.dp(4), -1).apply { rightMargin = ui.dp(14) })
-                addView(
-                    LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        addView(statusTitle)
-                        addView(statusDetail)
-                    },
-                    LinearLayout.LayoutParams(0, -2, 1f),
-                )
-            }
-
-        code = field("Code", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS).apply {
-            imeOptions = EditorInfo.IME_ACTION_DONE
-            setOnEditorActionListener { _, _, _ -> finishPairing().let { true } }
+        panels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutTransition = LayoutTransition()
         }
-        codeHint = ui.text(size = 15f)
-        codeBox =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16))
-                background = GradientDrawable().apply {
-                    setColor(ui.surface)
-                    cornerRadius = ui.dp(14).toFloat()
-                }
-                visibility = View.GONE
-                addView(codeHint)
-                addView(code)
-                addView(ui.primary("Pair") { finishPairing() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
-            }
-        tvMessage = ui.text(size = 14f, color = ui.bad).apply {
-            setPadding(ui.dp(4), ui.dp(10), ui.dp(4), 0)
-            visibility = View.GONE
-        }
-        finder = ui.section("TVs on this Wi-Fi", finderRows)
-
-        val page =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(ui.dp(20), ui.dp(32), ui.dp(20), ui.dp(40))
-                addView(ui.text("AIO Bridge", 30f, medium = true))
-                addView(status)
-                addView(ui.section("TV", tvRows))
-                addView(codeBox, LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(12) })
-                addView(tvMessage)
-                addView(finder)
-                addView(ui.section("Phone features", featureRows))
-                addView(ui.section("Glasses apps", appRows))
-                addView(
-                    ui.text("Glasses apps reach AIO Bridge only on this phone, and only after you allow them. Nothing is sent to the internet.", 13f, ui.muted)
-                        .apply { setPadding(ui.dp(4), ui.dp(28), ui.dp(4), 0) },
-                )
-            }
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(ui.bg)
-            addView(page)
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(24), dp(16), dp(32))
+                addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply { setPadding(dp(8), 0, 0, dp(4)) })
+                addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
+                    setPadding(dp(8), 0, dp(8), dp(16))
+                })
+                addView(panels)
+            })
         })
     }
 
@@ -140,12 +88,7 @@ class MainActivity : Activity() {
         shown = ""
         registry.rescan()
         main.post(refresh)
-        discovery = tv.discover { name, host ->
-            main.post {
-                found[host] = name
-                shown = ""
-            }
-        }
+        discovery = tv.discover { name, host -> main.post { found[host] = name } }
     }
 
     override fun onPause() {
@@ -156,136 +99,229 @@ class MainActivity : Activity() {
         found.clear()
     }
 
-    private fun field(hint: String, type: Int) =
-        EditText(this).apply {
-            this.hint = hint
-            inputType = type
-            textSize = 18f
-            setTextColor(ui.ink)
-            setHintTextColor(ui.muted)
+    // --- building blocks -------------------------------------------------------------------------------------------
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun attr(id: Int) = TypedValue().also { theme.resolveAttribute(id, it, true) }.data
+
+    private fun text(t: CharSequence, style: Int = android.R.style.TextAppearance_DeviceDefault_Medium) =
+        TextView(this).apply {
+            text = t
+            setTextAppearance(style)
         }
 
-    /** A row whose title is an action (accent colour), e.g. "Pair a different TV". */
-    private fun linkRow(title: String, onClick: () -> Unit) =
-        ui.row(title, null, onClick = onClick).apply { ((getChildAt(0) as LinearLayout).getChildAt(0) as TextView).setTextColor(ui.accent) }
+    private fun secondary(t: CharSequence) =
+        text(t, android.R.style.TextAppearance_DeviceDefault_Small).apply { setTextColor(attr(android.R.attr.textColorSecondary)) }
+
+    private fun button(label: String, onClick: () -> Unit) =
+        Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { onClick() }
+        }
+
+    /** A panel: a header (title, one line of state, optional switch, chevron) that opens [body] below it. */
+    private fun panel(key: String, title: String, state: String, switch: Switch?, body: () -> List<View>) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(attr(android.R.attr.colorBackgroundFloating))
+                cornerRadius = dp(20).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            val expanded = open == key
+            val header =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = dp(72)
+                    setPadding(dp(20), dp(12), dp(12), dp(12))
+                    isClickable = true
+                    background = getDrawable(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+                    contentDescription = "$title, ${if (expanded) "collapse" else "expand"}"
+                    setOnClickListener {
+                        open = if (expanded) null else key
+                        shown = ""
+                        render()
+                    }
+                    addView(ImageView(context).apply {
+                        setImageResource(R.drawable.ic_chevron)
+                        rotation = if (expanded) 0f else -90f
+                    }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(12) })
+                    addView(LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        addView(text(title))
+                        if (state.isNotEmpty()) addView(secondary(state))
+                    }, LinearLayout.LayoutParams(0, -2, 1f))
+                    if (switch != null) addView(switch)
+                }
+            addView(header)
+            if (expanded) addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(20), 0, dp(20), dp(16))
+                body().forEach { addView(it) }
+            })
+        }
+
+    private fun toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) =
+        Switch(this).apply {
+            // Samsung's DeviceDefault switch draws dark-on-dark here; paint it from the phone's accent instead.
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            val accent = attr(android.R.attr.colorAccent)
+            thumbTintList = android.content.res.ColorStateList(states, intArrayOf(accent, 0xFFF1F1F1.toInt()))
+            trackTintList = android.content.res.ColorStateList(states, intArrayOf(accent and 0x00FFFFFF or 0x80000000.toInt(), 0x60888888))
+            isChecked = on
+            contentDescription = label
+            setOnCheckedChangeListener { _, checked ->
+                onChange(checked)
+                shown = ""
+            }
+        }
+
+    // --- the screen ------------------------------------------------------------------------------------------------
 
     private fun render() {
         val state = tv.session?.state
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(state, tv.tvName, findingOther, typingIp, found, pairingHost,
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
         shown = key
-        renderStatus(state, grants.isNotEmpty())
-        renderTv(state)
-        renderFeatures(features)
-        renderApps(grants)
-    }
-
-    private fun renderStatus(state: TvState?, anyApps: Boolean) {
-        val name = tv.tvName
-        val (title, detail, color) =
-            when {
-                name == null -> Triple("Pair your TV to get started", "Pick your TV below. It will show a code to type here.", ui.caution)
-                state == TvState.NOT_PAIRED -> Triple("Pair $name again", "The TV no longer recognises this phone. Forget it, then pair it again.", ui.bad)
-                state == TvState.UNREACHABLE -> Triple("$name is offline", "Turn the TV on, or check it's on the same Wi-Fi. AIO Bridge keeps trying.", ui.caution)
-                !anyApps -> Triple("Ready for your glasses", "Open TV Remote on your glasses. You'll be asked here to allow it.", ui.good)
-                else -> Triple("Ready for your glasses", "Your glasses can control $name.", ui.good)
-            }
-        statusTitle.text = title
-        statusDetail.text = detail
-        (statusBar.background as GradientDrawable).setColor(color)
-    }
-
-    private fun renderTv(state: TvState?) {
-        val name = tv.tvName
-        val rows = mutableListOf<View>()
-        if (name == null) {
-            rows += ui.row("No TV paired yet", "Your TV and this phone need to be on the same Wi-Fi.")
-        } else {
-            val (label, color) =
-                when (state) {
-                    TvState.CONNECTED -> "Connected" to ui.good
-                    TvState.CONNECTING -> "Connecting…" to ui.muted
-                    TvState.UNREACHABLE -> "Offline, trying again" to ui.caution
-                    TvState.NOT_PAIRED -> "Needs pairing again" to ui.bad
-                    null -> "Not connected. The next button press reconnects." to ui.muted
-                }
-            rows += ui.row(name, label, ui.action("Forget", destructive = true) { confirmForget(name) }, detailColor = color)
-            if (!findingOther) rows += linkRow("Pair a different TV") {
-                findingOther = true
-                shown = ""
-            }
-        }
-        with(ui) { tvRows.rows(rows) }
-
-        finder.visibility = if (name == null || findingOther) View.VISIBLE else View.GONE
-        val list = mutableListOf<View>()
-        for ((host, tvName) in found) list += ui.row(tvName, host, onClick = { startPairing(host, tvName) })
-        if (found.isEmpty()) list += ui.row("Looking for TVs…", "Make sure the TV is on. This can take a few seconds.")
-        list +=
-            if (typingIp) {
-                LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(16))
-                    val ip = field("TV's IP address, e.g. 192.168.1.20", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-                    addView(ip)
-                    addView(
-                        ui.primary("Ask the TV for a code") { ip.text.toString().trim().takeIf { it.isNotEmpty() }?.let { startPairing(it, it) } },
-                        LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dp(8) },
-                    )
-                }
-            } else {
-                linkRow("Type an IP address instead") {
-                    typingIp = true
-                    shown = ""
-                }
-            }
-        with(ui) { finderRows.rows(list) }
-    }
-
-    private fun renderFeatures(features: List<ModuleRegistry.Found>) {
-        val rows = mutableListOf<View>()
-        rows += ui.row("Google TV", "Built into AIO Bridge", ui.text("Always on", 14f, ui.muted))
+        panels.removeAllViews()
+        panels.addView(tvPanel(state))
         for (m in features) {
-            rows +=
-                if (m.problem != null) {
-                    ui.row(m.title, "Can't be used: ${m.problem}.", detailColor = ui.bad)
-                } else {
-                    val detail = if (m.state == Approvals.State.PENDING) "New from ${m.label}. Turn on to let glasses apps ask for it." else "From ${m.label}"
-                    ui.row(m.title, detail, Switch(this).apply {
-                        isChecked = m.state == Approvals.State.ENABLED
-                        contentDescription = "Let glasses apps use ${m.title}"
-                        setOnCheckedChangeListener { _, on ->
-                            registry.setEnabled(m.pkg, on)
-                            shown = ""
-                        }
-                    })
+            val switch =
+                if (m.problem != null) null
+                else toggle(m.state == Approvals.State.ENABLED, "Let glasses apps use ${m.title}") { registry.setEnabled(m.pkg, it) }
+            val line =
+                when {
+                    m.problem != null -> "Can't be used"
+                    m.state == Approvals.State.PENDING -> "New, off until you turn it on"
+                    m.state == Approvals.State.ENABLED -> "On"
+                    else -> "Off"
                 }
+            panels.addView(panel("module:${m.pkg}", m.title, line, switch) {
+                listOfNotNull(
+                    m.description.takeIf { it.isNotEmpty() }?.let { text(it, android.R.style.TextAppearance_DeviceDefault_Small) },
+                    m.problem?.let { secondary("Why: $it.").apply { setTextColor(getColor(android.R.color.holo_red_dark)) } },
+                    secondary("Added by the ${m.label} app, version ${m.version}.").apply { setPadding(0, dp(8), 0, 0) },
+                )
+            })
         }
-        if (features.isEmpty()) rows += ui.row("Add more", "Apps made for AIO Bridge add features here once installed.")
-        with(ui) { featureRows.rows(rows) }
+        panels.addView(accessPanel(grants))
     }
 
-    private fun renderApps(grants: List<Grant>) {
-        val rows =
-            grants.map { g -> ui.row(g.name, "Can use ${names(g.modules)}", ui.action("Remove access", destructive = true) { confirmRevoke(g) }) }
-                .ifEmpty { listOf(ui.row("No glasses apps yet", "When an app on your glasses asks to use a feature, you decide here.")) }
-        with(ui) { appRows.rows(rows) }
+    private fun tvPanel(state: TvState?): View {
+        val on = registry.builtinOn("tv")
+        val name = tv.tvName
+        val line =
+            when {
+                !on -> "Off"
+                name == null -> "No TV paired"
+                else ->
+                    "$name, " +
+                        when (state) {
+                            TvState.CONNECTED -> "connected"
+                            TvState.CONNECTING -> "connecting"
+                            TvState.UNREACHABLE -> "offline"
+                            TvState.NOT_PAIRED -> "needs pairing again"
+                            null -> "not connected"
+                        }
+            }
+        val switch =
+            toggle(on, "Let glasses apps use Google TV") {
+                registry.setBuiltinOn("tv", it)
+                if (it) tv.connect() else tv.disconnect()
+            }
+        return panel("tv", "Google TV", line, switch) {
+            val views = mutableListOf<View>()
+            if (name != null) {
+                views += LinearLayout(this).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(secondary("Paired with $name. Glasses apps send its remote keys through this phone."), LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(button("Forget") { confirmForget(name) })
+                }
+                views += secondary("Pair a different TV:").apply { setPadding(0, dp(12), 0, 0) }
+            } else {
+                views += secondary("Pick your TV. It shows a code to type here. The TV and this phone need to be on the same Wi-Fi.")
+            }
+            for ((host, tvName) in found) views += button("$tvName  ($host)") { startPairing(host, tvName) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+            if (found.isEmpty()) views += secondary("Looking for TVs on this Wi-Fi…").apply { setPadding(0, dp(8), 0, dp(4)) }
+            val ip = EditText(this).apply {
+                hint = "Or type the TV's IP address"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+                imeOptions = EditorInfo.IME_ACTION_GO
+                setOnEditorActionListener { v, _, _ ->
+                    v.text.toString().trim().takeIf { it.isNotEmpty() }?.let { startPairing(it, it) }
+                    true
+                }
+            }
+            views += ip
+            asking?.let { views += secondary(it).apply { setPadding(0, dp(8), 0, 0) } }
+            pairingHost?.let { (_, tvName) ->
+                views += text("Type the code shown on $tvName").apply { setPadding(0, dp(12), 0, 0) }
+                (code.parent as? LinearLayout)?.removeView(code)
+                views += code
+                views += Button(this).apply {
+                    text = "Pair"
+                    isAllCaps = false
+                    setOnClickListener { finishPairing() }
+                }
+            }
+            tvError?.let { views += secondary(it).apply { setTextColor(getColor(android.R.color.holo_red_dark)) } }
+            views
+        }
     }
+
+    private fun accessPanel(grants: List<Grant>): View {
+        val line = when (grants.size) {
+            0 -> "No glasses apps yet"
+            1 -> "1 glasses app allowed"
+            else -> "${grants.size} glasses apps allowed"
+        }
+        return panel("access", "Access", line, null) {
+            if (grants.isEmpty()) {
+                listOf(secondary("When an app on your glasses asks to use a feature, you'll be asked to allow it. Allowed apps are listed here."))
+            } else {
+                grants.map { g ->
+                    LinearLayout(this).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(4), 0, dp(4))
+                        addView(LinearLayout(context).apply {
+                            orientation = LinearLayout.VERTICAL
+                            addView(text(g.name))
+                            addView(secondary("Can use ${names(g.modules)}"))
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        addView(button("Remove") { confirmRevoke(g) })
+                    }
+                }
+            }
+        }
+    }
+
+    private fun codeField() =
+        EditText(this).apply {
+            hint = "Code"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setOnEditorActionListener { _, _, _ -> finishPairing().let { true } }
+        }
 
     /** "Google TV", "Google TV and Phone battery", "A, B and C". */
     private fun names(ids: Set<String>): String {
-        val n = ids.sorted().map { hub.title(it) }
+        val n = ids.sorted().map { registry.title(it) }
         return if (n.size <= 1) n.joinToString() else n.dropLast(1).joinToString(", ") + " and " + n.last()
     }
+
+    // --- dialogs and pairing ---------------------------------------------------------------------------------------
 
     private fun confirmForget(name: String) =
         AlertDialog.Builder(this)
             .setTitle("Forget $name?")
-            .setMessage("Your glasses won't be able to control it until you pair it again with a code on the TV.")
+            .setMessage("Glasses apps won't be able to control it until you pair it again with a code on the TV.")
             .setPositiveButton("Forget") { _, _ ->
                 tv.forget()
                 shown = ""
@@ -295,8 +331,8 @@ class MainActivity : Activity() {
 
     private fun confirmRevoke(g: Grant) =
         AlertDialog.Builder(this)
-            .setTitle("Remove access for ${g.name}?")
-            .setMessage("It will ask again the next time you open it on your glasses.")
+            .setTitle("Remove ${g.name}?")
+            .setMessage("It loses access now and asks again the next time you open it on your glasses.")
             .setPositiveButton("Remove") { _, _ ->
                 hub.tokens.revoke(g.id)
                 shown = ""
@@ -322,29 +358,22 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showError(text: String?) {
-        tvMessage.text = text
-        tvMessage.visibility = if (text == null) View.GONE else View.VISIBLE
-    }
-
     private fun startPairing(host: String, name: String) {
-        showError(null)
-        codeHint.text = "Asking $name for a code…"
-        code.visibility = View.GONE
-        codeBox.visibility = View.VISIBLE
+        tvError = null
+        pairingHost = null
+        asking = "Asking $name for a code…"
         thread {
             val error = runCatching { tv.startPairing(host) }.exceptionOrNull()
             main.post {
+                asking = null
                 if (error != null) {
-                    codeBox.visibility = View.GONE
-                    showError("Couldn't reach $name. Check it's on and on the same Wi-Fi, then try again.")
+                    tvError = "Couldn't reach $name. Check it's on and on the same Wi-Fi, then try again."
                 } else {
                     pairingHost = host to name
-                    codeHint.text = "Type the code shown on $name"
                     code.text.clear()
-                    code.visibility = View.VISIBLE
-                    code.requestFocus()
+                    main.post { code.requestFocus() }
                 }
+                render()
             }
         }
     }
@@ -358,21 +387,17 @@ class MainActivity : Activity() {
             main.post {
                 when (error) {
                     null -> {
-                        codeBox.visibility = View.GONE
                         pairingHost = null
-                        findingOther = false
-                        typingIp = false
-                        showError(null)
-                        shown = ""
+                        tvError = null
                     }
                     // Keep the code field: the TV still shows the same code, so a typo can be retyped.
-                    is InvalidCodeException -> showError("That code doesn't match. Check the TV and type it again.")
+                    is InvalidCodeException -> tvError = "That code doesn't match. Check the TV and type it again."
                     else -> {
-                        codeBox.visibility = View.GONE
                         pairingHost = null
-                        showError("Pairing didn't finish. Tap the TV again to get a new code.")
+                        tvError = "Pairing didn't finish. Pick the TV again to get a new code."
                     }
                 }
+                render()
             }
         }
     }

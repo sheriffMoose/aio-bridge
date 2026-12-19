@@ -66,7 +66,7 @@ class BridgeService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification(), foregroundType())
         val hub = Bridge.hub(this)
-        TvController.get(this).connect()
+        if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
         if (server == null) {
             val s = BridgeServer(hub.front)
             try {
@@ -127,7 +127,7 @@ object PairingPrompt {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val from = r.origin?.substringAfter("://") ?: "an app that didn't say where it's from"
-        val what = Bridge.hub(context).let { h -> r.modules.sorted().map { h.title(it) } }.let { n ->
+        val what = Bridge.registry(context).let { h -> r.modules.sorted().map { h.title(it) } }.let { n ->
             if (n.size <= 1) n.joinToString() else n.dropLast(1).joinToString(", ") + " and " + n.last()
         }
         nm.notify(

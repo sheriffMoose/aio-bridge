@@ -27,6 +27,7 @@ class ModuleRegistry(
         val pkg: String,
         val label: String,
         val title: String, // the manifest's info.title, what users read
+        val description: String,
         val version: String,
         val cert: String,
         val state: Approvals.State,
@@ -43,7 +44,17 @@ class ModuleRegistry(
 
     fun discovered(): List<Found> = found
 
-    fun modules(): List<Module> = builtins + synchronized(live) { live.values.toList() }
+    /** What users call a module, even while it's switched off. */
+    fun title(id: String): String =
+        builtins.firstOrNull { it.id == id }?.manifest?.optJSONObject("info")?.optString("title")?.takeIf { it.isNotBlank() }
+            ?: found.firstOrNull { it.id == id }?.title ?: id
+
+    /** What glasses apps can use: built-ins the user left on, plus enabled module apps. */
+    fun modules(): List<Module> = builtins.filter { approvals.builtinOn(it.id) } + synchronized(live) { live.values.toList() }
+
+    fun builtinOn(id: String) = approvals.builtinOn(id)
+
+    fun setBuiltinOn(id: String, on: Boolean) = approvals.setBuiltin(id, on)
 
     fun setEnabled(pkg: String, enabled: Boolean) {
         found.firstOrNull { it.pkg == pkg }?.let { approvals.set(it.pkg, it.cert, enabled) }
@@ -76,7 +87,7 @@ class ModuleRegistry(
                 val id = manifest?.optString("x-aio-id").orEmpty()
                 val methods = manifest?.optJSONArray("methods")?.let { a -> (0 until a.length()).map { "$id." + a.getJSONObject(it).optString("name") } }.orEmpty()
                 val info = manifest?.optJSONObject("info")
-                val f = Found(id, pkg, label, info?.optString("title")?.takeIf { it.isNotBlank() } ?: label, info?.optString("version").orEmpty(), cert, approvals.state(pkg, cert), problem, methods)
+                val f = Found(id, pkg, label, info?.optString("title")?.takeIf { it.isNotBlank() } ?: label, info?.optString("description").orEmpty(), info?.optString("version").orEmpty(), cert, approvals.state(pkg, cert), problem, methods)
                 list += f
                 if (problem == null) {
                     taken += id

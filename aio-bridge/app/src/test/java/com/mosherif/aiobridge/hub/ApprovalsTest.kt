@@ -4,7 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ApprovalsTest {
-    private val approvals = Approvals(MemoryKeyValue())
+    private val kv = MemoryKeyValue()
+    private val approvals = Approvals(kv)
 
     @Test
     fun newIsPending() {
@@ -17,6 +18,14 @@ class ApprovalsTest {
         assertEquals(Approvals.State.ENABLED, approvals.state("com.a", "cert1"))
         approvals.set("com.a", "cert1", false)
         assertEquals(Approvals.State.DISABLED, approvals.state("com.a", "cert1"))
+    }
+
+    @Test
+    fun builtinsStartOnAndCanBeSwitchedOff() {
+        assertEquals(true, approvals.builtinOn("tv"))
+        approvals.setBuiltin("tv", false)
+        assertEquals(false, approvals.builtinOn("tv"))
+        assertEquals(false, Approvals(kv).builtinOn("tv")) // remembered
     }
 
     @Test

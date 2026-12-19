@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AioTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#2C6E8E</item>
-        <item name="android:colorPrimary">#2C6E8E</item>
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">true</item>
-    </style>
+    <!-- The phone's own look (One UI on Samsung): its font, accent, switches and dialogs. -->
+    <style name="AioTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
 </resources>

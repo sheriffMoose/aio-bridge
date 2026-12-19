@@ -33,9 +33,6 @@ class Hub(
 
     val front = HttpFront(rpc, tokens)
 
-    /** What users call module [id]: its manifest title, or the id when it is gone. */
-    fun title(id: String) = modules().firstOrNull { it.id == id }?.manifest?.optJSONObject("info")?.optString("title")?.takeIf { it.isNotBlank() } ?: id
-
     /** Connects a module's events to the event hub (call for every module the hub serves). */
     fun attach(module: Module) = module.setEventSink(events.sinkFor(module.id))
 
