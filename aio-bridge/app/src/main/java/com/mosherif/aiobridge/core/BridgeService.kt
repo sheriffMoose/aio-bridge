@@ -11,10 +11,11 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import com.mosherif.aiobridge.BuildConfig
+import com.mosherif.aiobridge.tv.TvController
 
 /** The modules plugins can use. Add a module here to expose it. */
 object Modules {
-    fun all(context: Context): List<BridgeModule> = listOf()
+    fun all(context: Context): List<BridgeModule> = listOf(TvController.get(context).module)
 }
 
 /** Keeps the localhost server alive while the phone is on (foreground service, started from the app or at boot). */
@@ -23,6 +24,7 @@ class BridgeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(NOTIFICATION_ID, notification(), foregroundType())
+        TvController.get(this).connect()
         if (server == null) {
             server =
                 BridgeServer(Router(Modules.all(this), BuildConfig.VERSION_NAME)).also {

@@ -15,9 +15,9 @@ class RemoteSession(
     private val host: String,
     private val keys: KeyStore,
     private val connect: (String, Int, KeyStore) -> Socket = Tls::socket,
-) {
+) : TvLink {
     @Volatile
-    var state = TvState.CONNECTING
+    override var state = TvState.CONNECTING
         private set
 
     @Volatile private var running = false
@@ -41,7 +41,7 @@ class RemoteSession(
     }
 
     /** Sends one key press; false when the TV isn't connected or the write fails. */
-    fun send(keyCode: Int): Boolean {
+    override fun send(keyCode: Int): Boolean {
         val s = socket ?: return false
         if (state != TvState.CONNECTED) return false
         return try {

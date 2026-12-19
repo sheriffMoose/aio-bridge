@@ -1,0 +1,115 @@
+package com.mosherif.aiobridge.tv
+
+import android.content.Context
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.os.Build
+import android.util.Log
+import java.io.File
+
+/**
+ * Owns the TV side of the app: the paired TV (host + name, in prefs), the client certificate, the live [RemoteSession],
+ * pairing, and Wi-Fi discovery. One instance per process ([get]).
+ */
+class TvController private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("tv", Context.MODE_PRIVATE)
+    private val certs = CertStore(File(context.filesDir, "tv"))
+    private val nsd = context.getSystemService(NsdManager::class.java)
+    private var pairing: PairingClient? = null
+
+    @Volatile var session: RemoteSession? = null
+        private set
+
+    val tvName: String? get() = prefs.getString(NAME, null)
+
+    val tvHost: String? get() = prefs.getString(HOST, null)
+
+    val module = TvModule({ session }, { tvName })
+
+    /** Reconnects to the paired TV, if any. Safe to call repeatedly. */
+    @Synchronized
+    fun connect() {
+        val host = tvHost ?: return
+        if (session?.state.let { it != null && it != TvState.NOT_PAIRED }) return
+        session?.stop()
+        session = RemoteSession(host, certs.loadOrCreate()).also { it.start() }
+    }
+
+    /** Blocking (call off the main thread). The TV then shows a code. */
+    fun startPairing(host: String) {
+        pairing = PairingClient(certs.loadOrCreate()).also { it.start(host) }
+    }
+
+    /** Blocking. On success remembers the TV and connects to it; throws [InvalidCodeException] / [PairingFailed]. */
+    fun finishPairing(host: String, name: String, code: String) {
+        val p = pairing ?: throw PairingFailed("Pairing not started")
+        p.finish(code)
+        pairing = null
+        prefs.edit().putString(HOST, host).putString(NAME, name).apply()
+        synchronized(this) {
+            session?.stop()
+            session = null
+        }
+        connect()
+    }
+
+    @Synchronized
+    fun forget() {
+        session?.stop()
+        session = null
+        certs.clear()
+        prefs.edit().clear().apply()
+    }
+
+    /** Finds Google TVs on the Wi-Fi; [found] gets (name, host) for each one, on a background thread. */
+    fun discover(found: (String, String) -> Unit): NsdManager.DiscoveryListener {
+        val listener =
+            object : NsdManager.DiscoveryListener {
+                override fun onServiceFound(info: NsdServiceInfo) = resolve(info, found)
+
+                override fun onDiscoveryStarted(type: String) = Unit
+
+                override fun onDiscoveryStopped(type: String) = Unit
+
+                override fun onServiceLost(info: NsdServiceInfo) = Unit
+
+                override fun onStartDiscoveryFailed(type: String, code: Int) = Log.w(TAG, "discovery failed $code").let {}
+
+                override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
+            }
+        nsd.discoverServices(SERVICE, NsdManager.PROTOCOL_DNS_SD, listener)
+        return listener
+    }
+
+    fun stopDiscovery(listener: NsdManager.DiscoveryListener) {
+        runCatching { nsd.stopServiceDiscovery(listener) }
+    }
+
+    @Suppress("DEPRECATION") // resolveService is deprecated on 34+, but its replacement doesn't exist below 34.
+    private fun resolve(info: NsdServiceInfo, found: (String, String) -> Unit) {
+        nsd.resolveService(
+            info,
+            object : NsdManager.ResolveListener {
+                override fun onServiceResolved(r: NsdServiceInfo) {
+                    val host =
+                        if (Build.VERSION.SDK_INT >= 34) r.hostAddresses.firstOrNull()?.hostAddress else r.host?.hostAddress
+                    if (host != null) found(r.serviceName, host)
+                }
+
+                override fun onResolveFailed(i: NsdServiceInfo, code: Int) = Unit
+            },
+        )
+    }
+
+    companion object {
+        private const val TAG = "AioBridgeTv"
+        private const val SERVICE = "_androidtvremote2._tcp"
+        private const val HOST = "host"
+        private const val NAME = "name"
+
+        @Volatile private var instance: TvController? = null
+
+        fun get(context: Context): TvController =
+            instance ?: synchronized(this) { instance ?: TvController(context.applicationContext).also { instance = it } }
+    }
+}
