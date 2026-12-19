@@ -74,20 +74,6 @@ const VOL = [
 ] as const;
 const VOL_Y = 170; // with the pad image at y 88 this lines up with the status card (236–280)
 
-/** Disconnect (not among the copied icons): a TV outline with a slash through it. */
-function tvOff(g: CanvasRenderingContext2D, x: number, y: number, color: string) {
-  g.strokeStyle = color;
-  g.lineWidth = 2.5;
-  g.lineCap = "round";
-  g.beginPath();
-  g.roundRect(x - 10, y - 8, 20, 14, 2);
-  g.moveTo(x - 5, y + 10);
-  g.lineTo(x + 5, y + 10);
-  g.moveTo(x - 12, y - 11);
-  g.lineTo(x + 12, y + 11);
-  g.stroke();
-}
-
 /** The round D-pad with Vol− / Vol+ under it; the active mode's line or row is outlined. */
 export async function dpad(lit: string | null, mode: Mode): Promise<[number[], number[]]> {
   const g = canvas(W, 2 * H);
@@ -145,7 +131,11 @@ const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
   { key: "mute", x: 164, y: 26, w: 60 },
   { key: "disconnect", x: 100, y: 74, w: 60 }, // under Home
 ];
-const BUTTON_ICONS: Record<string, keyof typeof ICONS> = { home: "home", mute: "volume_off" };
+const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
+  home: "home",
+  mute: "volume_off",
+  disconnect: "tv_off",
+};
 
 /** Power / Home / Mute and Disconnect. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
@@ -166,7 +156,6 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     }
     const color = on ? "#000" : active ? "#fff" : "#999";
     if (b.key === "power") power(g, b.x, b.y, color);
-    else if (b.key === "disconnect") tvOff(g, b.x, b.y, color);
     else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);
