@@ -26,8 +26,16 @@ let imageError = ""; // shown on the status line if the glasses reject an image
 
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
 const TEXTS = {
-  // Gestures go to a blank box: a capture box with text scrolls it on every swipe. IDs stay 1–7 (higher ones were ignored).
-  capture: { containerID: 7, xPosition: 566, yPosition: 278, width: 10, height: 10, isEventCapture: 1 },
+  // Gestures go to a box holding one black dot: a capture box with real text scrolls it; a blank one is dropped. IDs stay 1–7 (higher ones were ignored).
+  capture: {
+    containerID: 7,
+    xPosition: 24,
+    yPosition: 252,
+    width: 200,
+    height: 30,
+    textColor: 0,
+    isEventCapture: 1,
+  },
   header: {
     containerID: 1,
     xPosition: 248,
@@ -67,7 +75,7 @@ const IMAGES = {
 function texts() {
   const r = render(s);
   return {
-    capture: " ",
+    capture: ".",
     header: r.header,
     status: r.status + imageError,
   };
