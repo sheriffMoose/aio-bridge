@@ -232,12 +232,13 @@ class MainActivity : Activity() {
     private inner class Cell(name: String, picture: Int) {
         val ring = BatteryRing(this@MainActivity).apply { this.picture = getDrawable(picture) }
         val state = secondary("")
+        val name = text(name)
         val root =
             LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 addView(ring, LinearLayout.LayoutParams(dp(96), dp(96)))
-                addView(text(name).apply {
+                addView(this@Cell.name.apply {
                     setPadding(0, dp(4), 0, 0)
                     gravity = Gravity.CENTER_HORIZONTAL
                 })
@@ -298,6 +299,13 @@ class MainActivity : Activity() {
         for ((cell, prefix, model) in listOf(Triple(glassesCell, "Even G2", "g2"), Triple(ringCell, "Even R1", "ring1"))) {
             val report = hub.devices.latest(model)
             val on = connected(prefix)
+            // "Even G2_32_L_C4B8BA" → "Even G2": the Bluetooth name up to the serial; the user's own rename wins.
+            bonded?.firstOrNull { it.name?.startsWith(prefix, ignoreCase = true) == true }?.let { d ->
+                val alias = runCatching { d.alias }.getOrNull()
+                cell.name.text = alias?.takeIf { it != d.name } ?: d.name.substringBefore('_').split(' ').joinToString(" ") { w ->
+                    if (w.equals("even", true)) "Even" else w
+                }
+            }
             cell.ring.level = report?.battery?.takeIf { on != false }
             cell.state.text =
                 when {
