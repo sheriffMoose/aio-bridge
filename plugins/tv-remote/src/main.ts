@@ -50,8 +50,9 @@ const TEXTS = {
     width: 312,
     height: 64,
     textColor: 3,
-    isEventCapture: 1,
   },
+  // Gestures go to a tiny blank box: a capture box whose text overflows scrolls on every swipe.
+  capture: { containerID: 8, xPosition: 556, yPosition: 268, width: 20, height: 20, isEventCapture: 1 },
   status: {
     containerID: 3,
     xPosition: 248,
@@ -72,13 +73,13 @@ const IMAGES = {
 
 function texts() {
   const r = render(s);
-  return { header: r.header, hints: hints(mode), status: r.status + imageError };
+  return { header: r.header, hints: hints(mode), status: r.status + imageError, capture: " " };
 }
 
 function remotePage() {
   const t = texts();
   return {
-    containerTotalNum: 6,
+    containerTotalNum: 7,
     textObject: Object.entries(TEXTS).map(
       ([name, p]) =>
         new TextContainerProperty({
