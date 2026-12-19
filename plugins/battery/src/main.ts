@@ -27,7 +27,9 @@ const state: {
   ring?: Level;
   devices: Gadget[];
 } = { devices: [] };
-let note = ""; // the line under the gauges: what to do, or empty
+// The line under the gauges: what to do. Never blank: the glasses ignore an empty text update, so the old note would stay.
+const IDLE = "Double tap to exit";
+let note = "";
 let denied = false;
 
 // 576x288: four gauges across the middle (two 200 px halves), names under them, one line of help at the bottom.
@@ -75,7 +77,7 @@ const TEXTS = {
     width: 480,
     height: 40,
     isEventCapture: 0,
-    content: "",
+    content: IDLE,
   },
 };
 
@@ -118,7 +120,7 @@ async function draw() {
   if (JSON.stringify(gauges(state)) !== drawn) void draw();
 }
 
-let shownNote = "";
+let shownNote = IDLE;
 function setNote(text: string) {
   note = text;
   if (note === shownNote) return;
@@ -142,7 +144,7 @@ async function follow() {
       state.phone = await aio.call<Level>("battery.level");
       await devices();
       void draw();
-      setNote(note.startsWith("Allow") ? note : "");
+      setNote(note.startsWith("Allow") ? note : IDLE);
       await aio.events(
         ["battery.changed", "battery.devices_changed"],
         (topic, p) => {
@@ -178,7 +180,7 @@ async function devices() {
 async function pair() {
   try {
     await aio.pair(() => setNote("Tap Allow on your phone"));
-    setNote("");
+    setNote(IDLE);
     void follow();
   } catch (e) {
     if (code(e) === BRIDGE_DOWN) {
