@@ -26,9 +26,9 @@ export type ScreenState = {
 };
 
 const MODE_HINTS = {
-  vertical: "↕ Navigate · hold ↔ · tap+hold Volume",
-  horizontal: "↔ Navigate · hold ↕ · tap+hold Volume",
-  volume: "Volume · hold Buttons · tap+hold Nav",
+  vertical: "↕ Navigate · hold ↔ · 2×tap+hold Volume",
+  horizontal: "↔ Navigate · hold ↕ · 2×tap+hold Volume",
+  volume: "Volume · hold Buttons · 2×tap+hold Nav",
   buttons: "Buttons · swipe pick · tap press · hold Vol",
 } as const;
 

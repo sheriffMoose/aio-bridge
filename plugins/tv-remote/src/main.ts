@@ -27,7 +27,6 @@ let poll: ReturnType<typeof setInterval> | undefined;
 let lit: string | null = null;
 let mode: Mode = "vertical";
 let sel = 0; // the selected button in buttons mode
-let pendingTap: ReturnType<typeof setTimeout> | undefined; // a tap waits to see if a hold follows (tap+hold)
 let pendingBack: ReturnType<typeof setTimeout> | undefined; // a double tap waits to see if a second one opens the menu
 let imageError = ""; // shown on the status line if the glasses reject an image
 
@@ -256,20 +255,10 @@ function onRemote(e: EvenHubEvent) {
   if (!ev) return;
   const g = gesture(ev.eventType);
   if (!g) return;
-  if (g === "double" || (g === "tap" && pendingBack)) {
-    pendingTap = void clearTimeout(pendingTap);
-    return doubleTap(); // 3 quick taps arrive as double+tap or double+double
-  }
-  if (g === "tap") {
-    pendingTap = setTimeout(() => {
-      pendingTap = undefined;
-      run("tap");
-    }, 400);
-    return;
-  }
-  if (g === "long" && pendingTap) {
-    pendingTap = void clearTimeout(pendingTap);
-    return run("taphold");
+  if (g === "double" || (g === "tap" && pendingBack)) return doubleTap(); // 3 quick taps arrive as double+tap or double+double
+  if (g === "long" && pendingBack) {
+    pendingBack = void clearTimeout(pendingBack); // double tap + hold: switch mode instead of Back
+    return run("doublehold");
   }
   return run(g);
 }
@@ -287,7 +276,7 @@ function run(g: Gesture) {
   redraw("buttons");
 }
 
-/** Double tap = Back, unless more taps follow within 500 ms: three quick taps open the menu. */
+/** Double tap = Back, unless something follows within 500 ms: a tap opens the menu (3 taps), a hold switches mode. */
 function doubleTap() {
   if (!pendingBack) {
     pendingBack = setTimeout(() => {
