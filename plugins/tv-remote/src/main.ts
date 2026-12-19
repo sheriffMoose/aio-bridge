@@ -3,10 +3,7 @@ import {
   ImageContainerProperty,
   ImageRawDataUpdate,
   ImageRawDataUpdateResult,
-  ListContainerProperty,
-  ListItemContainerProperty,
   OsEventTypeList,
-  RebuildPageContainer,
   TextContainerProperty,
   TextContainerUpgrade,
   waitForEvenAppBridge,
@@ -16,13 +13,12 @@ import {
 import { buttons, dpad, H, hintsImage, HINTS_H, W } from "./art";
 import { disconnect, tvStatus } from "./bridge";
 import { KeyClient } from "./client";
-import { act, MENU, type Gesture, type Mode } from "./keymap";
+import { act, type Gesture, type Mode } from "./keymap";
 import { ERRORS, hints, render, type ScreenState } from "./screen";
 
 const client = new KeyClient();
 const s: ScreenState = { tvName: null, last: null, error: null };
 let bridge: EvenAppBridge;
-let inMenu = false;
 let poll: ReturnType<typeof setInterval> | undefined;
 let mode: Mode = "vertical";
 let sel = 0; // the selected button in buttons mode
@@ -87,7 +83,6 @@ function remotePage() {
 }
 
 function show() {
-  if (inMenu) return;
   const t = texts();
   for (const name of ["header", "status"] as const) {
     bridge.textContainerUpgrade(
@@ -123,7 +118,7 @@ async function drain() {
   drawing = true;
   await new Promise((r) => setTimeout(r, 100)); // the containers must be registered first
   try {
-    while (dirty.size && !inMenu) {
+    while (dirty.size) {
       const part = [...dirty][0];
       dirty.delete(part);
       if (part === "pad") {
@@ -136,38 +131,6 @@ async function drain() {
   } finally {
     drawing = false;
   }
-}
-
-function openMenu() {
-  inMenu = true;
-  return bridge.rebuildPageContainer(
-    new RebuildPageContainer({
-      containerTotalNum: 1,
-      listObject: [
-        new ListContainerProperty({
-          xPosition: 0,
-          yPosition: 0,
-          width: 576,
-          height: 288,
-          containerID: 7,
-          containerName: "menu",
-          isEventCapture: 1,
-          itemContainer: new ListItemContainerProperty({
-            itemCount: MENU.length,
-            itemWidth: 560,
-            isItemSelectBorderEn: 1,
-            itemName: [...MENU],
-          }),
-        }),
-      ],
-    }),
-  );
-}
-
-async function closeMenu() {
-  inMenu = false;
-  await bridge.rebuildPageContainer(new RebuildPageContainer(remotePage()));
-  redraw("pad", "buttons", "hints");
 }
 
 /** Writes a one-off message on the status line. */
@@ -219,26 +182,6 @@ function gesture(type: OsEventTypeList | undefined): Gesture | null {
   }
 }
 
-function openMore() {
-  status("Opening menu…");
-  return openMenu().then((ok) => {
-    if (ok) return;
-    inMenu = false; // the glasses refused the menu page: stay on the remote and say so
-    status("Menu failed");
-  });
-}
-
-async function onMenu(e: EvenHubEvent) {
-  const g = gesture((e.listEvent ?? e.sysEvent)?.eventType);
-  if (g === "double") return closeMenu();
-  if (g !== "tap") return; // swipes move the list highlight natively
-  const item = MENU[e.listEvent?.currentSelectItemIndex ?? 0];
-  if (item === "Exit") return bridge.shutDownPageContainer(0);
-  await closeMenu();
-  const ok = await disconnect();
-  status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down);
-}
-
 function onRemote(e: EvenHubEvent) {
   const ev = e.textEvent ?? e.sysEvent;
   if (!ev) return;
@@ -250,7 +193,12 @@ function onRemote(e: EvenHubEvent) {
 function run(g: Gesture) {
   const a = act(g, mode, sel);
   if (!a) return;
-  if ("key" in a) return a.key === "more" ? openMore() : press(a.key);
+  if ("key" in a) {
+    if (a.key === "exit") return bridge.shutDownPageContainer(0);
+    if (a.key === "disconnect")
+      return disconnect().then((ok) => status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down));
+    return press(a.key);
+  }
   if ("mode" in a) {
     mode = a.mode;
     show();
@@ -264,7 +212,7 @@ async function main() {
   bridge = await waitForEvenAppBridge();
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
   redraw("pad", "buttons", "hints");
-  bridge.onEvenHubEvent((e) => (inMenu ? onMenu(e) : onRemote(e)));
+  bridge.onEvenHubEvent(onRemote);
   await refresh();
 }
 

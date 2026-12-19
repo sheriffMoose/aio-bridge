@@ -66,23 +66,32 @@ function power(g: CanvasRenderingContext2D, x: number, y: number, color: string)
   g.stroke();
 }
 
-/** The round D-pad; navigation modes outline the line the swipes drive. */
+const R = 72; // D-pad radius: the volume row sits under it in the same 200x200 image
+const CY = 76; // D-pad centre height
+const VOL = [
+  { key: "voldown", x: 50, icon: "volume_down" },
+  { key: "volup", x: 150, icon: "volume_up" },
+] as const;
+const VOL_Y = 172;
+
+/** The round D-pad with Vol− / Vol+ under it; the active mode's line or row is outlined. */
 export async function dpad(lit: string | null, mode: Mode): Promise<[number[], number[]]> {
   const g = canvas(W, 2 * H);
   const c = W / 2;
   const nav = mode === "vertical" || mode === "horizontal";
   g.fillStyle = "#333";
   g.beginPath();
-  g.arc(c, c, 97, 0, Math.PI * 2);
+  g.arc(c, CY, R, 0, Math.PI * 2);
   g.fill();
   g.strokeStyle = "#777";
   g.lineWidth = 2;
   g.stroke();
+  const d = R - 22;
   const arrows = [
-    ["up", c, 30],
-    ["right", W - 30, c],
-    ["down", c, W - 30],
-    ["left", 30, c],
+    ["up", c, CY - d],
+    ["right", c + d, CY],
+    ["down", c, CY + d],
+    ["left", c - d, CY],
   ] as const;
   for (const [key, x, y] of arrows) {
     const active = key === "up" || key === "down" ? mode === "vertical" : mode === "horizontal";
@@ -91,47 +100,48 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
       `keyboard_arrow_${key}`,
       x,
       y,
-      key === lit ? 40 : 34,
+      key === lit ? 34 : 28,
       key === lit ? "#fff" : active ? "#ccc" : "#555",
     );
   }
   g.beginPath();
-  g.arc(c, c, 40, 0, Math.PI * 2);
+  g.arc(c, CY, 28, 0, Math.PI * 2);
   g.fillStyle = lit === "ok" ? "#fff" : nav ? "#777" : "#555";
   g.fill();
   g.fillStyle = lit === "ok" ? "#000" : nav ? "#fff" : "#999";
-  g.font = "bold 18px sans-serif";
-  g.fillText("OK", c, c + 1);
-  if (mode === "vertical") outline(g, c - 30, 5, 60, W - 10);
-  if (mode === "horizontal") outline(g, 5, c - 30, W - 10, 60);
+  g.font = "bold 15px sans-serif";
+  g.fillText("OK", c, CY + 1);
+  if (mode === "vertical") outline(g, c - 24, CY - R + 2, 48, 2 * R - 4);
+  if (mode === "horizontal") outline(g, c - R + 2, CY - 24, 2 * R - 4, 48);
+  for (const v of VOL) {
+    g.fillStyle = v.key === lit ? "#fff" : "#333";
+    g.beginPath();
+    g.roundRect(v.x - 36, VOL_Y - 15, 72, 30, 15);
+    g.fill();
+    icon(g, v.icon, v.x, VOL_Y, 22, v.key === lit ? "#000" : mode === "volume" ? "#fff" : "#999");
+  }
+  if (mode === "volume") outline(g, 8, VOL_Y - 20, W - 16, 40);
   return [await png(g, 0), await png(g, H)];
 }
 
-// Symmetric grid: the buttons row on top (Power, Home, Mute, More), the volume row below (Vol−, gap, Vol+).
+// Power · Home · Mute on top, Disconnect · Exit below; buttons mode outlines the block and rings the selection.
 const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
-  { key: "power", x: 25, y: 24, w: 42 },
-  { key: "home", x: 75, y: 24, w: 42 },
-  { key: "mute", x: 125, y: 24, w: 42 },
-  { key: "more", x: 175, y: 24, w: 42 },
-  { key: "voldown", x: 25, y: 74, w: 42 }, // under Power
-  { key: "volup", x: 175, y: 74, w: 42 }, // under More; the middle stays empty
+  { key: "power", x: 36, y: 26, w: 60 },
+  { key: "home", x: 100, y: 26, w: 60 },
+  { key: "mute", x: 164, y: 26, w: 60 },
+  { key: "disconnect", x: 60, y: 72, w: 92 },
+  { key: "exit", x: 148, y: 72, w: 68 },
 ];
-const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
-  home: "home",
-  mute: "volume_off",
-  voldown: "volume_down",
-  volup: "volume_up",
-};
+const BUTTON_ICONS: Record<string, keyof typeof ICONS> = { home: "home", mute: "volume_off" };
+const BUTTON_TEXT: Record<string, string> = { disconnect: "Disconnect", exit: "Exit" };
 
-/** Power / Home / Mute / More and Vol− / Vol+. The active row is outlined; in buttons mode the selected button gets a ring. */
+/** Power / Home / Mute and Disconnect / Exit. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
-  if (mode === "buttons") outline(g, 1, 4, W - 2, 40); // 5 px around the pills on every side
-  if (mode === "volume") outline(g, 1, 54, W - 2, 40);
+  if (mode === "buttons") outline(g, 1, 4, W - 2, 92);
   for (const b of BUTTONS) {
     const on = b.key === lit;
-    const row = b.y < 50 ? "buttons" : "volume";
-    const active = row === mode;
+    const active = mode === "buttons";
     const selected = mode === "buttons" && BUTTON_KEYS[sel] === b.key;
     g.fillStyle = on ? "#fff" : "#333";
     g.beginPath();
@@ -144,13 +154,10 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     }
     const color = on ? "#000" : active ? "#fff" : "#999";
     if (b.key === "power") power(g, b.x, b.y, color);
-    else if (b.key === "more") {
+    else if (b.key in BUTTON_TEXT) {
       g.fillStyle = color;
-      for (const dx of [-7, 0, 7]) {
-        g.beginPath();
-        g.arc(b.x + dx, b.y, 2.2, 0, Math.PI * 2);
-        g.fill();
-      }
+      g.font = "bold 13px sans-serif";
+      g.fillText(BUTTON_TEXT[b.key], b.x, b.y + 1);
     } else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);

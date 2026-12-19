@@ -2,9 +2,7 @@ export type Gesture = "tap" | "double" | "up" | "down" | "long";
 export type Mode = "vertical" | "horizontal" | "volume" | "buttons";
 
 /** The buttons row, left to right; in buttons mode swipes move the selection along it. */
-export const BUTTON_KEYS = ["power", "home", "mute", "more"] as const; // "more" opens Exit / Disconnect
-
-export const MENU = ["Exit", "Disconnect"] as const;
+export const BUTTON_KEYS = ["power", "home", "mute", "disconnect", "exit"] as const; // the last two are handled by the plugin
 
 export type Action = { key: string } | { mode: Mode } | { select: number } | null;
 
