@@ -14,8 +14,8 @@ class RpcHandler(
     private val builtins: Map<String, Builtin>,
     private val executor: ExecutorService,
 ) {
-    /** Who is calling: the module ids their token grants, or null without a valid token. */
-    data class Caller(val grant: Set<String>?)
+    /** Who is calling: the module ids their token grants (null without a valid token) and the request's Origin. */
+    data class Caller(val grant: Set<String>?, val origin: String? = null)
 
     /** A hub method (`rpc.*`, `hub.*`); [public] ones work without a token. */
     class Builtin(val public: Boolean = false, val run: (params: JSONObject, caller: Caller) -> Any?)
