@@ -13,7 +13,7 @@ class HttpFrontTest {
         HttpFront(
             RpcHandler({ listOf(module) }, mapOf("hub.health" to RpcHandler.Builtin(public = true) { _, _ -> "ok" }), Executors.newCachedThreadPool()),
             tokens,
-        )
+        ).apply { widgets["battery"] = { "{\"summary\":\"ok\"}" } }
     private val call = """{"jsonrpc":"2.0","id":1,"method":"fake.m","params":{"x":1}}"""
 
     @Test
@@ -61,5 +61,18 @@ class HttpFrontTest {
         assertEquals(204, front.respond("OPTIONS", "/rpc", "127.0.0.1:8770", "http://a", null, "").status)
         assertEquals(404, front.respond("GET", "/tv/status", "127.0.0.1:8770", null, null, "").status)
         assertEquals(404, front.respond("GET", "/rpc", "127.0.0.1:8770", null, null, "").status)
+    }
+
+    @Test
+    fun widgetNeedsATokenAllowedForItsModule() {
+        val ok = tokens.issue("Battery Status", "http://glasses.app", setOf("battery"))
+        val other = tokens.issue("TV Remote", "http://glasses.app", setOf("tv"))
+        val get = { q: String? -> front.respond("GET", "/widget/battery", "127.0.0.1:8770", null, null, "", q).status }
+        assertEquals(200, get("token=$ok")) // the Even app sends no Origin: any origin's token is fine here
+        assertEquals(401, get(null))
+        assertEquals(401, get("token=nope"))
+        assertEquals(403, get("token=$other"))
+        assertEquals(404, front.respond("GET", "/widget/tv", "127.0.0.1:8770", null, null, "", "token=$other").status)
+        assertEquals(403, front.respond("GET", "/widget/battery", "evil.com", null, null, "", "token=$ok").status)
     }
 }

@@ -29,13 +29,15 @@ class TokenStore(private val kv: KeyValue) {
     }
 
     /** The grant for [token] when it was issued to this same [origin] (both may be null), else null. */
+    fun check(token: String?, origin: String?): Grant? = find(token)?.takeIf { it.origin == origin }
+
+    /** The grant for [token], whatever origin it was issued to. */
     @Synchronized
-    fun check(token: String?, origin: String?): Grant? {
+    fun find(token: String?): Grant? {
         if (token == null) return null
         val hash = sha256(token)
         return all().firstOrNull { (_, j) -> MessageDigest.isEqual(j.getString("hash").toByteArray(), hash.toByteArray()) }
             ?.let { (id, j) -> grant(id, j) }
-            ?.takeIf { it.origin == origin }
     }
 
     @Synchronized fun list(): List<Grant> = all().map { (id, j) -> grant(id, j) }.sortedBy { it.created }

@@ -18,13 +18,13 @@ class BridgeServer(
                 com.mosherif.aiobridge.hub.Resp(413, """{"error":"body over 512 KB"}""")
             } else {
                 val body = if (length > 0) String(session.inputStream.readNBytesCompat(length), Charsets.UTF_8) else ""
-                front.respond(session.method.name, session.uri, h["host"], h["origin"], h["authorization"], body)
+                front.respond(session.method.name, session.uri, h["host"], h["origin"], h["authorization"], body, session.queryParameterString)
             }
         val res =
             if (r.json == null) newFixedLengthResponse(Code(r.status), null, null, 0)
             else newFixedLengthResponse(Code(r.status), "application/json", r.json)
         res.addHeader("Access-Control-Allow-Origin", "*")
-        res.addHeader("Access-Control-Allow-Methods", "POST, OPTIONS")
+        res.addHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         res.addHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
         res.addHeader("Cache-Control", "no-store")
         res.addHeader("Access-Control-Allow-Private-Network", "true") // WebView pages calling 127.0.0.1 (Private Network Access)

@@ -30,6 +30,11 @@ object EvenNotification {
         Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
             ?.contains(ComponentName(context, Listener::class.java).flattenToString()) == true
 
+    /** After an app update Android can leave the listener unbound until reboot: ask for it again. */
+    fun rebind(context: Context) {
+        if (allowed(context)) NotificationListenerService.requestRebind(ComponentName(context, Listener::class.java))
+    }
+
     internal fun update(new: Map<String, Int>) {
         if (new == levels) return
         levels = new

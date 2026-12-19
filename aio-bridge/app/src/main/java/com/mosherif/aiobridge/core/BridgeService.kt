@@ -37,10 +37,13 @@ object Bridge {
         if (hub != null) return
         val app = context.applicationContext
         val kv = PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))
-        val builtins = listOf(TvController.get(app).module, BatteryStatusModule(app))
+        val battery = BatteryStatusModule(app)
+        val builtins = listOf(TvController.get(app).module, battery)
         var reg: ModuleRegistry? = null
         val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
         builtins.forEach(h::attach)
+        h.front.widgets["battery"] = { battery.widget(h.devices) }
+        com.mosherif.aiobridge.battery.EvenNotification.rebind(app)
         reg = ModuleRegistry(app, Approvals(kv), builtins, h.events, h::attach)
         registry = reg
         hub = h

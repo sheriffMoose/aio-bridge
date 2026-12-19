@@ -72,29 +72,34 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutTransition = LayoutTransition()
         }
-        setContentView(ScrollView(this).apply {
-            // Android 15+ draws edge to edge: keep the content clear of the status and navigation bars.
+        // The title stays put above the scrolling content; the root keeps clear of the status and navigation bars.
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
                 insets
             }
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(24), dp(16), dp(32))
-                addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply { setPadding(dp(8), 0, 0, dp(4)) })
-                addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
-                    setPadding(dp(8), 0, dp(8), dp(16))
-                })
-                addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
-                addView(LinearLayout(context).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(8), 0, dp(24))
-                    addView(glassesCell.root, LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(ringCell.root, LinearLayout.LayoutParams(0, -2, 1f))
-                })
-                addView(panels)
+            addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply {
+                setPadding(dp(24), dp(16), dp(24), dp(8))
             })
+            addView(ScrollView(context).apply {
+                addView(LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(16), 0, dp(16), dp(32))
+                    addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
+                        setPadding(dp(8), 0, dp(8), dp(16))
+                    })
+                    addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
+                    addView(LinearLayout(context).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(0, dp(8), 0, dp(24))
+                        addView(glassesCell.root, LinearLayout.LayoutParams(0, -2, 1f))
+                        addView(ringCell.root, LinearLayout.LayoutParams(0, -2, 1f))
+                    })
+                    addView(panels)
+                })
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
         })
     }
 
