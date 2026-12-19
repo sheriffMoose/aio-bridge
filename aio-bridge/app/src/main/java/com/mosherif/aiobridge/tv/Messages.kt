@@ -16,7 +16,10 @@ import com.mosherif.aiobridge.tv.proto.RemoteProto.RemoteSetActive
 
 object Messages {
     // Feature bits: PING 1, KEY 2, POWER 32, VOLUME 64, APP_LINK 512.
-    const val ACTIVE = 1 or 2 or 32 or 64 or 512
+    // ping, key, IME (4: the TV then reports the app on screen), power, volume, app link
+    private const val REMOTE_SERVICE = "com.google.android.tv.remote.service"
+
+    const val ACTIVE = 1 or 2 or 4 or 32 or 64 or 512
     private const val SHORT = 3
 
     private val hex6 =
@@ -57,7 +60,9 @@ object Messages {
                 msg.remoteSetVolumeLevel.let {
                     prev.copy(volume = it.volumeLevel, volumeMax = it.volumeMax, muted = it.volumeMuted)
                 }
-            msg.hasRemoteImeKeyInject() && msg.remoteImeKeyInject.appInfo.appPackage.isNotEmpty() ->
+            // The TV names its own remote service when we connect; that's not an app the user opened.
+            msg.hasRemoteImeKeyInject() &&
+                msg.remoteImeKeyInject.appInfo.appPackage.let { it.isNotEmpty() && it != REMOTE_SERVICE } ->
                 prev.copy(app = msg.remoteImeKeyInject.appInfo.appPackage)
             else -> prev
         }

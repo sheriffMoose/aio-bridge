@@ -94,4 +94,18 @@ class MessagesTest {
         val tv = RemoteMessage.newBuilder().setRemoteSetVolumeLevel(RemoteSetVolumeLevel.newBuilder().setVolumeLevel(0).setVolumeMax(0)).build()
         assertEquals(TvInfo(), Messages.info(TvInfo(), tv))
     }
+
+    @Test
+    fun announcesImeSoTheTvReportsTheCurrentApp() {
+        assertEquals(4, Messages.ACTIVE and 4)
+    }
+
+    @Test
+    fun ignoresTheTvsOwnRemoteService() {
+        val tv = RemoteMessage.newBuilder()
+            .setRemoteImeKeyInject(
+                RemoteImeKeyInject.newBuilder().setAppInfo(RemoteAppInfo.newBuilder().setAppPackage("com.google.android.tv.remote.service")),
+            ).build()
+        assertEquals(TvInfo(app = "x"), Messages.info(TvInfo(app = "x"), tv))
+    }
 }

@@ -6,7 +6,7 @@ describe("render", () => {
     expect(render({ tvName: "Bedroom TV 2", last: { key: "right", ok: true }, error: null })).toEqual({
       header: "Bedroom TV 2  ●",
       status: "Right  ✓",
-      info: "–",
+      info: "No app info",
     });
   });
 
@@ -36,7 +36,7 @@ describe("render", () => {
     });
     expect(render({ ...tv, last: null, muted: true }).info).toBe("YouTube  ·  Muted");
     // never blank: the glasses drop a text box with nothing in it
-    expect(render({ tvName: "TV", error: null, last: null }).info).toBe("–");
+    expect(render({ tvName: "TV", error: null, last: null }).info).toBe("No app info");
   });
 });
 

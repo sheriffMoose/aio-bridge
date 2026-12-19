@@ -59,7 +59,7 @@ function info(s: ScreenState) {
   const parts = [s.app && appLabel(s.app), s.muted ? "Muted" : s.volume != null && `Vol ${s.volume}`].filter(
     Boolean,
   );
-  return parts.join("  ·  ") || "–";
+  return parts.join("  ·  ") || "No app info"; // plain text: the glasses font may lack some symbols
 }
 
 export function render(s: ScreenState): { header: string; status: string; info: string } {
