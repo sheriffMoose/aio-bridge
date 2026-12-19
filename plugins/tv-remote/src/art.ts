@@ -72,7 +72,21 @@ const VOL = [
   { key: "voldown", x: 50, icon: "volume_down" },
   { key: "volup", x: 150, icon: "volume_up" },
 ] as const;
-const VOL_Y = 172;
+const VOL_Y = 170; // with the pad image at y 88 this lines up with the status card (236–280)
+
+/** Disconnect (not among the copied icons): a TV outline with a slash through it. */
+function tvOff(g: CanvasRenderingContext2D, x: number, y: number, color: string) {
+  g.strokeStyle = color;
+  g.lineWidth = 2.5;
+  g.lineCap = "round";
+  g.beginPath();
+  g.roundRect(x - 10, y - 8, 20, 14, 2);
+  g.moveTo(x - 5, y + 10);
+  g.lineTo(x + 5, y + 10);
+  g.moveTo(x - 12, y - 11);
+  g.lineTo(x + 12, y + 11);
+  g.stroke();
+}
 
 /** The round D-pad with Vol− / Vol+ under it; the active mode's line or row is outlined. */
 export async function dpad(lit: string | null, mode: Mode): Promise<[number[], number[]]> {
@@ -116,26 +130,24 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   for (const v of VOL) {
     g.fillStyle = v.key === lit ? "#fff" : "#333";
     g.beginPath();
-    g.roundRect(v.x - 36, VOL_Y - 15, 72, 30, 15);
+    g.roundRect(v.x - 30, VOL_Y - 15, 60, 30, 15);
     g.fill();
     icon(g, v.icon, v.x, VOL_Y, 22, v.key === lit ? "#000" : mode === "volume" ? "#fff" : "#999");
   }
-  if (mode === "volume") outline(g, 8, VOL_Y - 20, W - 16, 40);
+  if (mode === "volume") outline(g, 15, VOL_Y - 20, 170, 40); // 5 px around the pills
   return [await png(g, 0), await png(g, H)];
 }
 
-// Power · Home · Mute on top, Disconnect · Exit below; buttons mode outlines the block and rings the selection.
+// Power · Home · Mute on top, Disconnect below; buttons mode outlines the block and rings the selection.
 const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
   { key: "power", x: 36, y: 26, w: 60 },
   { key: "home", x: 100, y: 26, w: 60 },
   { key: "mute", x: 164, y: 26, w: 60 },
-  { key: "disconnect", x: 60, y: 72, w: 92 },
-  { key: "exit", x: 148, y: 72, w: 68 },
+  { key: "disconnect", x: 100, y: 74, w: 60 }, // under Home
 ];
 const BUTTON_ICONS: Record<string, keyof typeof ICONS> = { home: "home", mute: "volume_off" };
-const BUTTON_TEXT: Record<string, string> = { disconnect: "Disconnect", exit: "Exit" };
 
-/** Power / Home / Mute and Disconnect / Exit. */
+/** Power / Home / Mute and Disconnect. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
   if (mode === "buttons") outline(g, 1, 4, W - 2, 92);
@@ -154,11 +166,8 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     }
     const color = on ? "#000" : active ? "#fff" : "#999";
     if (b.key === "power") power(g, b.x, b.y, color);
-    else if (b.key in BUTTON_TEXT) {
-      g.fillStyle = color;
-      g.font = "bold 13px sans-serif";
-      g.fillText(BUTTON_TEXT[b.key], b.x, b.y + 1);
-    } else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
+    else if (b.key === "disconnect") tvOff(g, b.x, b.y, color);
+    else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);
 }

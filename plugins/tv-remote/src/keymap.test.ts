@@ -25,14 +25,13 @@ describe("act", () => {
 
   it("buttons: swipes move the selection (wrapping), tap presses it, hold goes back to navigation", () => {
     expect(act("down", "buttons", 0)).toEqual({ select: 1 });
-    expect(act("down", "buttons", 4)).toEqual({ select: 0 });
-    expect(act("up", "buttons", 0)).toEqual({ select: 4 });
-    expect([0, 1, 2, 3, 4].map((i) => act("tap", "buttons", i))).toEqual([
+    expect(act("down", "buttons", 3)).toEqual({ select: 0 });
+    expect(act("up", "buttons", 0)).toEqual({ select: 3 });
+    expect([0, 1, 2, 3].map((i) => act("tap", "buttons", i))).toEqual([
       { key: "power" },
       { key: "home" },
       { key: "mute" },
       { key: "disconnect" },
-      { key: "exit" },
     ]);
     expect(act("long", "buttons", 1)).toEqual({ mode: "vertical" });
   });

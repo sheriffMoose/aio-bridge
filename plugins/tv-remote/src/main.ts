@@ -52,8 +52,8 @@ const TEXTS = {
   },
 };
 const IMAGES = {
-  padTop: { containerID: 4, xPosition: 24, yPosition: 44, width: W, height: H },
-  padBottom: { containerID: 5, xPosition: 24, yPosition: 44 + H, width: W, height: H },
+  padTop: { containerID: 4, xPosition: 24, yPosition: 88, width: W, height: H },
+  padBottom: { containerID: 5, xPosition: 24, yPosition: 88 + H, width: W, height: H },
   hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
   buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
 };
@@ -194,7 +194,6 @@ function run(g: Gesture) {
   const a = act(g, mode, sel);
   if (!a) return;
   if ("key" in a) {
-    if (a.key === "exit") return bridge.shutDownPageContainer(0);
     if (a.key === "disconnect")
       return disconnect().then((ok) => status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down));
     return press(a.key);
