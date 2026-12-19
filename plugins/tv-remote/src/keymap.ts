@@ -21,10 +21,7 @@ export function act(g: Gesture, mode: Mode, sel: number): Action {
   if (g === "double") return { key: "back" };
   if (g === "taphold") return { mode: mode === "vertical" || mode === "horizontal" ? "volume" : "vertical" };
   if (g === "long") return { mode: NEXT[mode] };
-  if (g === "tap") {
-    if (mode === "volume") return null;
-    return { key: mode === "buttons" ? BUTTON_KEYS[sel] : "ok" };
-  }
+  if (g === "tap") return { key: mode === "buttons" ? BUTTON_KEYS[sel] : "ok" };
   // shortcut: SCROLL_TOP_EVENT ("up") is assumed to be the swipe that means up; swap here if it feels reversed.
   const up = g === "up";
   if (mode === "vertical") return { key: up ? "up" : "down" };

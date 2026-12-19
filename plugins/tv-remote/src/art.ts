@@ -107,13 +107,14 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   return [await png(g, 0), await png(g, H)];
 }
 
-// Symmetric grid: the buttons row on top (Power, Home, Mute), the volume row below (Vol+, Vol−).
+// Symmetric grid: the buttons row on top (Power, Home, Mute), the volume row below (Vol+, OK, Vol−).
 const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
   { key: "power", x: 36, y: 24, w: 60 },
   { key: "home", x: 100, y: 24, w: 44 },
   { key: "mute", x: 164, y: 24, w: 60 },
-  { key: "volup", x: 52, y: 74, w: 88 },
-  { key: "voldown", x: 148, y: 74, w: 88 },
+  { key: "volup", x: 36, y: 74, w: 60 },
+  { key: "ok", x: 100, y: 74, w: 44 },
+  { key: "voldown", x: 164, y: 74, w: 60 },
 ];
 const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   home: "home",
@@ -122,7 +123,7 @@ const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   volup: "volume_up",
 };
 
-/** Power / Home / Mute and Vol+ / Vol−. The active row is outlined; in buttons mode the selected button gets a ring. */
+/** Power / Home / Mute and Vol+ / OK / Vol−. The active row is outlined; in buttons mode the selected button gets a ring. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
   if (mode === "buttons") outline(g, 1, 4, W - 2, 40); // 5 px around the pills on every side
@@ -143,7 +144,11 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     }
     const color = on ? "#000" : active ? "#fff" : "#999";
     if (b.key === "power") power(g, b.x, b.y, color);
-    else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
+    else if (b.key === "ok") {
+      g.fillStyle = color;
+      g.font = "bold 13px sans-serif";
+      g.fillText("OK", b.x, b.y + 1);
+    } else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);
 }
