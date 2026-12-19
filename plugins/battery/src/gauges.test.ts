@@ -36,4 +36,12 @@ describe("shortName", () => {
     expect(shortName("Mostafa’s Galaxy Watch7 (4AB2)")).toBe("Galaxy Watc…");
     expect(shortName("Pixel Buds")).toBe("Pixel Buds");
   });
+  it("uses the phone's and glasses' own names when known", () => {
+    const g = gauges({
+      phoneName: "Mostafa's Z Fold7",
+      glassesName: "Even G2",
+      devices: [],
+    });
+    expect(g.map((x) => x.name)).toEqual(["Z Fold7", "Even G2"]);
+  });
 });

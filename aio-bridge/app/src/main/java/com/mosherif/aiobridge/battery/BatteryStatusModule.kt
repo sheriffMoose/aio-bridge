@@ -95,6 +95,7 @@ class BatteryStatusModule(private val context: Context) : Module {
         when (method) {
             "level" ->
                 (Reading.of(context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))) ?: throw AioError(1, "battery level unknown")).json()
+                    .apply { android.provider.Settings.Global.getString(context.contentResolver, "device_name")?.let { put("name", it) } }
             "devices" -> devices()
             else -> throw IllegalArgumentException(method) // the hub only forwards methods in the manifest
         }

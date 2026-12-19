@@ -22,6 +22,8 @@ import { gauges, type Gadget, type Level } from "./gauges";
 let bridge: EvenAppBridge;
 let aio: AioClient;
 const state: {
+  phoneName?: string;
+  glassesName?: string;
   phone?: Level;
   glasses?: Level;
   ring?: Level;
@@ -146,7 +148,9 @@ async function follow() {
   setInterval(() => void devices().then(draw, () => {}), 60_000);
   for (;;) {
     try {
-      state.phone = await aio.call<Level>("battery.level");
+      const r = await aio.call<Level & { name?: string }>("battery.level");
+      state.phone = r;
+      state.phoneName = r.name;
       await devices();
       void draw();
       setNote(note.startsWith("Allow") ? note : IDLE);
@@ -214,6 +218,8 @@ async function wearables() {
   const info = await bridge.getDeviceInfo().catch(() => null);
   const glassesSn = info?.isGlasses() ? info.sn : null;
   if (info) state.glasses = level(info.status);
+  if (info?.isGlasses())
+    state.glassesName = `Even ${String(info.model).toUpperCase()}`;
   report("g2", state.glasses);
   // AIO Bridge forgets a level after 10 minutes and on restart; levels change slowly, so resend them.
   resend = () => {

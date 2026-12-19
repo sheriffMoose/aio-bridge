@@ -24,6 +24,10 @@
             },
             "charging": {
               "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "description": "This phone's name, as set in Settings"
             }
           },
           "required": [

@@ -17,6 +17,8 @@ export const MAX = 4;
  * devices (earbuds first, as the module sorts them) fill what is left.
  */
 export function gauges(s: {
+  phoneName?: string;
+  glassesName?: string;
   phone?: Level;
   glasses?: Level;
   ring?: Level;
@@ -29,8 +31,8 @@ export function gauges(s: {
     charging: l?.charging ?? false,
   });
   const out = [
-    fixed("Phone", "phone", s.phone),
-    fixed("Glasses", "glasses", s.glasses),
+    fixed(shortName(s.phoneName ?? "Phone"), "phone", s.phone),
+    fixed(shortName(s.glassesName ?? "Glasses"), "glasses", s.glasses),
   ];
   if (s.ring) out.push(fixed("Ring", "ring", s.ring));
   for (const d of s.devices) {
