@@ -138,7 +138,10 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const code = (e: unknown) => (e instanceof AioRpcError ? e.code : BRIDGE_DOWN);
 
 /** Phone level and Bluetooth devices from the battery module, then its events until something breaks. */
+let resend = () => {};
+
 async function follow() {
+  resend();
   for (;;) {
     try {
       state.phone = await aio.call<Level>("battery.level");
@@ -210,6 +213,12 @@ async function wearables() {
   const glassesSn = info?.isGlasses() ? info.sn : null;
   if (info) state.glasses = level(info.status);
   report("g2", state.glasses);
+  // AIO Bridge forgets a level after 10 minutes and on restart; levels change slowly, so resend them.
+  resend = () => {
+    report("g2", state.glasses);
+    report("ring1", state.ring);
+  };
+  setInterval(resend, 5 * 60_000);
   bridge.onDeviceStatusChanged((st) => {
     const l = level(st);
     if (!l) return;
@@ -220,6 +229,33 @@ async function wearables() {
     void draw();
   });
   void draw();
+}
+
+// shortcut: one-off check for any ring data the Even app passes to plugins; delete once answered.
+async function probe() {
+  const lines: string[] = [];
+  const seen = new Set<string>();
+  bridge.onDeviceStatusChanged((st) =>
+    seen.add(`${st.sn.slice(-4)}=${st.batteryLevel}`),
+  );
+  for (const [m, p] of [
+    ["getDeviceInfo", { model: "ring1" }],
+    ["getRingInfo", undefined],
+    ["getDevicesInfo", undefined],
+    ["getGlassesInfo", undefined],
+  ] as const) {
+    const r = await bridge.callEvenApp(m, p).then(
+      (v) => JSON.stringify(v)?.slice(0, 40) ?? "undefined",
+      (e) => `err ${String(e).slice(0, 25)}`,
+    );
+    lines.push(`${m}: ${r}`);
+  }
+  // The note holds one line: show each result in turn.
+  for (let i = 0; ; i++) {
+    const all = [...lines, `status: ${[...seen].join(" ") || "none yet"}`];
+    setNote(`${(i % all.length) + 1}/${all.length} ${all[i % all.length]}`);
+    await new Promise((r) => setTimeout(r, 4000));
+  }
 }
 
 function onEvent(e: EvenHubEvent) {
@@ -248,6 +284,7 @@ async function main() {
   });
   void draw();
   void wearables();
+  if (location.hash === "#probe") return void probe();
   if (await aio.paired()) void follow();
   else void pair();
 }
