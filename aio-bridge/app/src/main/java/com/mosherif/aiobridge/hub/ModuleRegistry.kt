@@ -26,6 +26,7 @@ class ModuleRegistry(
         val id: String,
         val pkg: String,
         val label: String,
+        val title: String, // the manifest's info.title, what users read
         val version: String,
         val cert: String,
         val state: Approvals.State,
@@ -74,7 +75,8 @@ class ModuleRegistry(
                     }
                 val id = manifest?.optString("x-aio-id").orEmpty()
                 val methods = manifest?.optJSONArray("methods")?.let { a -> (0 until a.length()).map { "$id." + a.getJSONObject(it).optString("name") } }.orEmpty()
-                val f = Found(id, pkg, label, manifest?.optJSONObject("info")?.optString("version").orEmpty(), cert, approvals.state(pkg, cert), problem, methods)
+                val info = manifest?.optJSONObject("info")
+                val f = Found(id, pkg, label, info?.optString("title")?.takeIf { it.isNotBlank() } ?: label, info?.optString("version").orEmpty(), cert, approvals.state(pkg, cert), problem, methods)
                 list += f
                 if (problem == null) {
                     taken += id

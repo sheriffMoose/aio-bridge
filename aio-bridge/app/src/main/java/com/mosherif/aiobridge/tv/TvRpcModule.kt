@@ -74,7 +74,7 @@ class TvRpcModule(
         private val STATUS = """{"type":"object","properties":{"paired":{"type":"boolean"},"connected":{"type":"boolean"},"name":{"type":["string","null"]}}}"""
         private val MANIFEST =
             """
-            {"openrpc":"1.3.2","info":{"title":"Google TV remote","version":"1.0.0"},"x-aio-id":"tv","x-aio-protocol":"aio/1",
+            {"openrpc":"1.3.2","info":{"title":"Google TV","version":"1.0.0"},"x-aio-id":"tv","x-aio-protocol":"aio/1",
              "methods":[
               {"name":"key","summary":"Press a remote key","params":[{"name":"key","required":true,"schema":{"type":"string"}}],
                "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":3000,

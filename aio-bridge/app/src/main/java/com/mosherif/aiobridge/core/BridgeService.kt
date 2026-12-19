@@ -93,8 +93,8 @@ class BridgeService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "AIO Bridge", NotificationManager.IMPORTANCE_LOW))
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("AIO Bridge running")
-            .setContentText("Glasses apps can reach this phone's modules")
+            .setContentTitle("Ready for your glasses")
+            .setContentText("Glasses apps you allowed can use this phone's features")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
@@ -126,18 +126,21 @@ object PairingPrompt {
                 Intent(context, PairingReceiver::class.java).putExtra("id", r.id).putExtra("allow", allow).putExtra("n", n),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        val from = r.origin ?: "unverified app"
+        val from = r.origin?.substringAfter("://") ?: "an app that didn't say where it's from"
+        val what = Bridge.hub(context).let { h -> r.modules.sorted().map { h.title(it) } }.let { n ->
+            if (n.size <= 1) n.joinToString() else n.dropLast(1).joinToString(", ") + " and " + n.last()
+        }
         nm.notify(
             n,
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("Allow ${r.name}?")
-                .setContentText("Wants to use: ${r.modules.sorted().joinToString()}")
-                .setStyle(Notification.BigTextStyle().bigText("Wants to use: ${r.modules.sorted().joinToString()}\nFrom: $from"))
+                .setContentTitle("Allow ${r.name} to use $what?")
+                .setContentText("Only allow apps you just opened on your glasses.")
+                .setStyle(Notification.BigTextStyle().bigText("Only allow apps you just opened on your glasses. Asked from $from."))
                 .setContentIntent(PendingIntent.getActivity(context, n, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
                 .setTimeoutAfter(Pairing.WAIT_MS)
                 .setAutoCancel(true)
-                .addAction(Notification.Action.Builder(null, "Deny", action(false)).build())
+                .addAction(Notification.Action.Builder(null, "Don't allow", action(false)).build())
                 .addAction(Notification.Action.Builder(null, "Allow", action(true)).build())
                 .build(),
         )

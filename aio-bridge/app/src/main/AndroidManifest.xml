@@ -24,7 +24,7 @@
         android:label="AIO Bridge"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/AioTheme">
 
         <activity
             android:name=".MainActivity"
