@@ -107,4 +107,15 @@ class EventHubTest {
         hub.poll(setOf("battery.changed", "tv.state"), 0, 0)
         assertEquals(setOf("battery", "tv"), woken.toSet())
     }
+
+    @Test
+    fun cursorFromBeforeARestartGetsEverything() {
+        // a plugin still holding cursor 50 from the previous hub process must not wait 25 s or lose events
+        hub.publish("tv.state", p(1))
+        hub.publish("tv.state", p(2))
+        val t0 = System.currentTimeMillis()
+        val (_, events) = hub.poll(setOf("tv.state"), 50, 3000)
+        assertTrue(System.currentTimeMillis() - t0 < 1000)
+        assertEquals(listOf(1, 2), events.map { it.getJSONObject("params").getInt("n") })
+    }
 }

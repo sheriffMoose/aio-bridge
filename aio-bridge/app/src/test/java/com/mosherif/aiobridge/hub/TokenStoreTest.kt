@@ -131,4 +131,14 @@ class PairingTest {
         val r = JSONObject(h.handle("""{"jsonrpc":"2.0","id":1,"method":"hub.slow"}""", RpcHandler.Caller(null))!!)
         assertEquals("ok", r.getString("result"))
     }
+
+    @Test
+    fun onePromptPerOrigin() {
+        // a page can't stack Allow prompts: a second request from the same origin is refused while one waits
+        val t = Thread { pairing.request("x", "http://a", setOf("tv"), 1000) }.apply { start() }
+        while (pairing.pending().isEmpty()) Thread.sleep(10)
+        assertNull(pairing.request("y", "http://a", setOf("tv"), 1000))
+        assertEquals(1, prompted.size)
+        t.join()
+    }
 }

@@ -55,7 +55,7 @@ class ModuleRegistry(
         val pm = context.packageManager
         val taken = builtins.map { it.id }.toMutableSet()
         val list = mutableListOf<Found>()
-        val enabled = mutableMapOf<String, Pair<ComponentName, Found>>()
+        val enabled = mutableMapOf<String, Triple<ComponentName, Found, JSONObject>>()
         @Suppress("DEPRECATION")
         for (ri in pm.queryIntentServices(Intent(AioModuleService.ACTION), PackageManager.GET_META_DATA)) {
             val si = ri.serviceInfo
@@ -80,7 +80,7 @@ class ModuleRegistry(
                 list += f
                 if (problem == null) {
                     taken += id
-                    if (f.state == Approvals.State.ENABLED) enabled[pkg] = ComponentName(pkg, si.name) to f
+                    if (f.state == Approvals.State.ENABLED) enabled[pkg] = Triple(ComponentName(pkg, si.name), f, manifest!!)
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "skipping $pkg", e)
@@ -89,13 +89,10 @@ class ModuleRegistry(
         found = list
         synchronized(live) {
             (live.keys - enabled.keys).forEach { live.remove(it)?.unbind() }
-            for ((pkg, pair) in enabled) {
-                val (component, f) = pair
-                if (live[pkg]?.id == f.id) continue
+            for ((pkg, entry) in enabled) {
+                val (component, f, manifest) = entry
+                if (live[pkg]?.let { it.id == f.id && !stale(it.manifest, manifest) } == true) continue // an update rebuilds it
                 live.remove(pkg)?.unbind()
-                val manifest = JSONObject(context.packageManager.getResourcesForApplication(pkg).let { r ->
-                    r.openRawResource(context.packageManager.getServiceInfo(component, PackageManager.GET_META_DATA).metaData.getInt(AioModuleService.META_MANIFEST)).bufferedReader().readText()
-                })
                 val m = BinderModule(context, component, f.id, manifest) { events.waitingFor(f.id) }
                 attach(m)
                 live[pkg] = m
@@ -107,6 +104,9 @@ class ModuleRegistry(
         private const val TAG = "AioRegistry"
         private val ID = Regex("^[a-z][a-z0-9_]*$")
         private val RESERVED = setOf("rpc", "hub", "tv")
+
+        /** True when the live module was built from a different manifest (the app was updated). */
+        fun stale(live: JSONObject?, now: JSONObject): Boolean = live?.toString() != now.toString()
 
         /** Why a manifest can't be served (bad id, reserved, taken, wrong protocol), or null when fine. */
         fun problem(manifest: JSONObject, taken: Set<String>): String? {

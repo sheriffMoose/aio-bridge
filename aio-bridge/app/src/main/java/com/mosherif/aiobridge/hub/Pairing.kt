@@ -25,7 +25,10 @@ class Pairing(private val tokens: TokenStore, private val prompt: (Request) -> U
     /** Blocks until the user answers or [waitMs] passes; returns the token, or null when denied or timed out. */
     fun request(name: String, origin: String?, modules: Set<String>, waitMs: Long = WAIT_MS): String? {
         val p = Pending(Request(UUID.randomUUID().toString(), name, origin, modules))
-        synchronized(pending) { pending[p.request.id] = p }
+        synchronized(pending) {
+            if (pending.values.any { it.request.origin == origin }) return null // one prompt per origin: no stacking or spam
+            pending[p.request.id] = p
+        }
         try {
             prompt(p.request)
             val answered = p.done.await(waitMs, TimeUnit.MILLISECONDS)

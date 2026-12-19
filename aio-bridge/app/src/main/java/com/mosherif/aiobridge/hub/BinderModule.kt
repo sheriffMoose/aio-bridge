@@ -111,6 +111,7 @@ class BinderModule(
         if (bound) runCatching { context.unbindService(connection) }
         bound = false
         remote = null
+        died = false // the next call binds again (after an update or a force-stop)
     }
 
     private fun scheduleIdleCheck() {

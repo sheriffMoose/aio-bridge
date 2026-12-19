@@ -43,4 +43,16 @@ class ManifestCheckTest {
         assertEquals(true, ModuleRegistry.problem(m("battery"), setOf("battery")) != null)
         assertEquals(true, ModuleRegistry.problem(m("battery", "aio/2"), emptySet()) != null)
     }
+
+class ManifestChangeTest {
+    @Test
+    fun updatedManifestIsStale() {
+        val a = org.json.JSONObject().put("x-aio-id", "battery").put("info", org.json.JSONObject().put("version", "1.0.0"))
+        val b = org.json.JSONObject(a.toString())
+        assertEquals(false, ModuleRegistry.stale(a, b))
+        b.getJSONObject("info").put("version", "1.1.0")
+        assertEquals(true, ModuleRegistry.stale(a, b))
+        assertEquals(true, ModuleRegistry.stale(null, b))
+    }
+}
 }

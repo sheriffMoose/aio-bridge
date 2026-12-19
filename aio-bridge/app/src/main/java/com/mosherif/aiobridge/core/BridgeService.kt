@@ -135,7 +135,7 @@ object PairingPrompt {
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Allow ${r.name} to use $what?")
-                .setContentText("Only allow apps you just opened on your glasses.")
+                .setContentText("Asked from $from. Only allow apps you just opened on your glasses.")
                 .setStyle(Notification.BigTextStyle().bigText("Only allow apps you just opened on your glasses. Asked from $from."))
                 .setContentIntent(PendingIntent.getActivity(context, n, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
                 .setTimeoutAfter(Pairing.WAIT_MS)

@@ -37,11 +37,12 @@ class EventHub(private val clock: () -> Long = System::currentTimeMillis) {
         synchronized(lock) {
             modules.forEach { waiting[it] = (waiting[it] ?: 0) + 1 }
             try {
+                val from = if (after > seq) 0 else after // a cursor from before a hub restart: send everything kept
                 val until = System.nanoTime() + waitMs * 1_000_000 // real time: [clock] only ages events
                 while (true) {
                     val cutoff = clock() - KEEP_MS
                     while (events.isNotEmpty() && events.first().at < cutoff) events.removeFirst()
-                    val found = events.filter { it.seq > after && it.topic in topics }
+                    val found = events.filter { it.seq > from && it.topic in topics }
                     val left = (until - System.nanoTime()) / 1_000_000
                     if (found.isNotEmpty() || left <= 0) {
                         return seq to found.map { JSONObject().put("method", it.topic).put("params", it.params) }
