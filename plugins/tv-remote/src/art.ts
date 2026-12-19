@@ -107,13 +107,14 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   return [await png(g, 0), await png(g, H)];
 }
 
-// Symmetric grid: the buttons row on top (Power, Home, Mute), the volume row below (Vol−, gap, Vol+).
+// Symmetric grid: the buttons row on top (Power, Home, Mute, More), the volume row below (Vol−, gap, Vol+).
 const BUTTONS: { key: string; x: number; y: number; w: number }[] = [
-  { key: "power", x: 36, y: 24, w: 60 },
-  { key: "home", x: 100, y: 24, w: 44 },
-  { key: "mute", x: 164, y: 24, w: 60 },
-  { key: "voldown", x: 36, y: 74, w: 60 }, // under Power
-  { key: "volup", x: 164, y: 74, w: 60 }, // under Mute; the middle stays empty
+  { key: "power", x: 25, y: 24, w: 42 },
+  { key: "home", x: 75, y: 24, w: 42 },
+  { key: "mute", x: 125, y: 24, w: 42 },
+  { key: "more", x: 175, y: 24, w: 42 },
+  { key: "voldown", x: 25, y: 74, w: 42 }, // under Power
+  { key: "volup", x: 175, y: 74, w: 42 }, // under More; the middle stays empty
 ];
 const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   home: "home",
@@ -122,7 +123,7 @@ const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   volup: "volume_up",
 };
 
-/** Power / Home / Mute and Vol− / Vol+. The active row is outlined; in buttons mode the selected button gets a ring. */
+/** Power / Home / Mute / More and Vol− / Vol+. The active row is outlined; in buttons mode the selected button gets a ring. */
 export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
   const g = canvas(W, H);
   if (mode === "buttons") outline(g, 1, 4, W - 2, 40); // 5 px around the pills on every side
@@ -143,7 +144,14 @@ export async function buttons(lit: string | null, mode: Mode, sel: number): Prom
     }
     const color = on ? "#000" : active ? "#fff" : "#999";
     if (b.key === "power") power(g, b.x, b.y, color);
-    else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
+    else if (b.key === "more") {
+      g.fillStyle = color;
+      for (const dx of [-7, 0, 7]) {
+        g.beginPath();
+        g.arc(b.x + dx, b.y, 2.2, 0, Math.PI * 2);
+        g.fill();
+      }
+    } else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
   }
   return png(g);
 }

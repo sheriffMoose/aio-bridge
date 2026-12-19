@@ -26,7 +26,6 @@ let inMenu = false;
 let poll: ReturnType<typeof setInterval> | undefined;
 let mode: Mode = "vertical";
 let sel = 0; // the selected button in buttons mode
-let pendingBack: ReturnType<typeof setTimeout> | undefined; // a double tap waits to see if a second one opens the menu
 let imageError = ""; // shown on the status line if the glasses reject an image
 
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
@@ -220,6 +219,15 @@ function gesture(type: OsEventTypeList | undefined): Gesture | null {
   }
 }
 
+function openMore() {
+  status("Opening menu…");
+  return openMenu().then((ok) => {
+    if (ok) return;
+    inMenu = false; // the glasses refused the menu page: stay on the remote and say so
+    status("Menu failed");
+  });
+}
+
 async function onMenu(e: EvenHubEvent) {
   const g = gesture((e.listEvent ?? e.sysEvent)?.eventType);
   if (g === "double") return closeMenu();
@@ -236,14 +244,13 @@ function onRemote(e: EvenHubEvent) {
   if (!ev) return;
   const g = gesture(ev.eventType);
   if (!g) return;
-  if (g === "double" || (g === "tap" && pendingBack)) return doubleTap(); // 3 quick taps arrive as double+tap or double+double
   return run(g);
 }
 
 function run(g: Gesture) {
   const a = act(g, mode, sel);
   if (!a) return;
-  if ("key" in a) return press(a.key);
+  if ("key" in a) return a.key === "more" ? openMore() : press(a.key);
   if ("mode" in a) {
     mode = a.mode;
     show();
@@ -251,25 +258,6 @@ function run(g: Gesture) {
   }
   sel = a.select;
   redraw("buttons");
-}
-
-/** Double tap = Back, unless a tap follows within 300 ms: three quick taps open the menu. */
-function doubleTap() {
-  if (!pendingBack) {
-    pendingBack = setTimeout(() => {
-      pendingBack = undefined;
-      void press("back");
-    }, 300);
-    return;
-  }
-  clearTimeout(pendingBack);
-  pendingBack = undefined;
-  status("Opening menu…");
-  return openMenu().then((ok) => {
-    if (ok) return;
-    inMenu = false; // the glasses refused the menu page: stay on the remote and say so
-    status("Menu failed");
-  });
 }
 
 async function main() {
