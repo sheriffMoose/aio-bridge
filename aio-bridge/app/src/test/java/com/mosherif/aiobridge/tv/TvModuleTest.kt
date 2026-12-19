@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TvModuleTest {
-    private class FakeTv(override var state: TvState, private val ok: Boolean = true) : TvLink {
+    private class FakeTv(@Volatile override var state: TvState, private val ok: Boolean = true) : TvLink {
         val sent = mutableListOf<Int>()
 
         override fun send(keyCode: Int): Boolean {
@@ -17,7 +17,9 @@ class TvModuleTest {
         }
     }
 
-    private fun module(tv: FakeTv?, name: String? = "Living Room TV") = TvModule({ tv }, { name })
+    private var disconnects = 0
+
+    private fun module(tv: FakeTv?, name: String? = "Living Room TV") = TvModule({ tv }, { name }, { disconnects++ })
 
     private fun error(r: BridgeResponse) = JSONObject(r.json!!).getString("error")
 
@@ -50,7 +52,7 @@ class TvModuleTest {
 
     @Test
     fun unknownKey() {
-        val r = module(FakeTv(TvState.CONNECTED)).handle("POST", "/key/power")!!
+        val r = module(FakeTv(TvState.CONNECTED)).handle("POST", "/key/rewind")!!
         assertEquals(404, r.status)
         assertEquals("unknown_key", error(r))
     }
@@ -85,7 +87,7 @@ class TvModuleTest {
         assertEquals(
             mapOf(
                 "up" to 19, "down" to 20, "left" to 21, "right" to 22, "ok" to 23,
-                "back" to 4, "home" to 3, "playpause" to 85, "volup" to 24, "voldown" to 25,
+                "back" to 4, "home" to 3, "playpause" to 85, "volup" to 24, "voldown" to 25, "mute" to 164, "power" to 26,
             ),
             TvKeys.codes,
         )
@@ -94,5 +96,23 @@ class TvModuleTest {
     @Test
     fun otherPathsNotMine() {
         assertNull(module(null).handle("GET", "/nope"))
+    }
+
+    @Test
+    fun disconnect() {
+        val r = module(FakeTv(TvState.CONNECTED)).handle("POST", "/disconnect")!!
+        assertEquals(204, r.status)
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun keyWaitsForReconnect() {
+        val tv = FakeTv(TvState.CONNECTING)
+        Thread {
+            Thread.sleep(200)
+            tv.state = TvState.CONNECTED
+        }.start()
+        assertEquals(204, module(tv).handle("POST", "/key/ok")!!.status)
+        assertEquals(listOf(23), tv.sent)
     }
 }

@@ -24,14 +24,14 @@ class TvController private constructor(context: Context) {
 
     val tvHost: String? get() = prefs.getString(HOST, null)
 
-    val module = TvModule({ session }, { tvName })
+    /** Every plugin request reconnects if needed, so a disconnect lasts until the next key press. */
+    val module = TvModule({ connect().let { session } }, { tvName }, ::disconnect)
 
-    /** Reconnects to the paired TV, if any. Safe to call repeatedly. */
+    /** Connects to the paired TV if there is no session yet (first start, or after [disconnect]). Safe to call repeatedly. */
     @Synchronized
     fun connect() {
         val host = tvHost ?: return
-        if (session?.state.let { it != null && it != TvState.NOT_PAIRED }) return
-        session?.stop()
+        if (session != null) return // a rejected (NOT_PAIRED) session stays until the user pairs again: no retry storm
         session = RemoteSession(host, certs.loadOrCreate()).also { it.start() }
     }
 
@@ -51,6 +51,12 @@ class TvController private constructor(context: Context) {
             session = null
         }
         connect()
+    }
+
+    @Synchronized
+    fun disconnect() {
+        session?.stop()
+        session = null
     }
 
     @Synchronized

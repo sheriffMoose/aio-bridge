@@ -18,3 +18,33 @@ export async function health(
     clearTimeout(timer);
   }
 }
+
+export async function tvStatus(
+  fetchFn: FetchFn = fetch,
+  timeoutMs = 2000,
+): Promise<{ paired: boolean; connected: boolean; name: string | null } | null> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    return await (await fetchFn(`${BRIDGE}/tv/status`, { signal: abort.signal })).json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Drops the TV link; the bridge reconnects on the next key. False if the bridge didn't answer. */
+export async function disconnect(fetchFn: FetchFn = fetch, timeoutMs = 2000): Promise<boolean> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    return (
+      (await fetchFn(`${BRIDGE}/tv/disconnect`, { method: "POST", signal: abort.signal })).status === 204
+    );
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
