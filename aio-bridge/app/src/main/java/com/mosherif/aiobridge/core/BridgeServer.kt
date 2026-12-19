@@ -27,6 +27,7 @@ class BridgeServer(
         res.addHeader("Access-Control-Allow-Methods", "POST, OPTIONS")
         res.addHeader("Access-Control-Allow-Headers", "Authorization, Content-Type")
         res.addHeader("Cache-Control", "no-store")
+        res.addHeader("Access-Control-Allow-Private-Network", "true") // WebView pages calling 127.0.0.1 (Private Network Access)
         return res
     }
 

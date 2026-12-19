@@ -49,7 +49,7 @@ class Pairing(private val tokens: TokenStore, private val prompt: (Request) -> U
 
     /** `hub.pair {name: string (1–40), modules: [string]}` → `{token}`; public, the origin comes from the request. */
     fun builtin(waitMs: Long = WAIT_MS) =
-        RpcHandler.Builtin(public = true) { params, caller ->
+        RpcHandler.Builtin(public = true, timeoutMs = waitMs + 5_000) { params, caller ->
             val name = params.opt("name") as? String
             if (name == null || name.isBlank() || name.length > 40) throw HubError(Rpc.INVALID_PARAMS, "params.name must be 1–40 characters")
             val list = params.opt("modules") as? JSONArray ?: throw HubError(Rpc.INVALID_PARAMS, "params.modules must be an array")

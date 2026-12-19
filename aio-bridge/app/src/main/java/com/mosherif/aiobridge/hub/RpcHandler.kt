@@ -17,8 +17,12 @@ class RpcHandler(
     /** Who is calling: the module ids their token grants (null without a valid token) and the request's Origin. */
     data class Caller(val grant: Set<String>?, val origin: String? = null)
 
-    /** A hub method (`rpc.*`, `hub.*`); [public] ones work without a token. */
-    class Builtin(val public: Boolean = false, val run: (params: JSONObject, caller: Caller) -> Any?)
+    /** A hub method (`rpc.*`, `hub.*`); [public] ones work without a token. Waiting ones set a longer [timeoutMs]. */
+    class Builtin(
+        val public: Boolean = false,
+        val timeoutMs: Long = DEFAULT_TIMEOUT_MS,
+        val run: (params: JSONObject, caller: Caller) -> Any?,
+    )
 
     /** Returns the response JSON, or null for a notification (no `id`). */
     fun handle(body: String, caller: Caller): String? {
@@ -45,7 +49,7 @@ class RpcHandler(
     private fun run(id: Any?, method: String, params: JSONObject, caller: Caller): String {
         builtins[method]?.let { b ->
             if (!b.public && caller.grant == null) return Rpc.error(id, Rpc.NOT_AUTHORISED, "pair first (hub.pair)")
-            return answer(id, DEFAULT_TIMEOUT_MS) { b.run(params, caller) }
+            return answer(id, b.timeoutMs) { b.run(params, caller) }
         }
         val moduleId = method.substringBefore('.', "")
         val short = method.substringAfter('.', "")

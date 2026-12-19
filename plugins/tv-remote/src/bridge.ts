@@ -1,56 +1,27 @@
-export const BRIDGE = "http://127.0.0.1:8770";
+import { AioRpcError, BRIDGE_DOWN, NOT_AUTHORISED } from "../../aio-client/aio-client";
 
-type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+/** `AioClient.call`, narrowed to what the plugin uses (a fake in tests). */
+export type Call = (method: string, params?: object) => Promise<unknown>;
 
-export async function health(
-  fetchFn: FetchFn = fetch,
-  timeoutMs = 2000,
-): Promise<{ ok: boolean; modules: string[] } | null> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
-  try {
-    const res = await fetchFn(`${BRIDGE}/health`, { signal: abort.signal });
-    const body = await res.json();
-    return { ok: body.ok === true, modules: body.modules ?? [] };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+export type TvStatus = { paired: boolean; connected: boolean; name: string | null };
+
+export type Problem = "bridge_down" | "unauthorised" | "not_paired" | "tv_unreachable" | "unknown_key";
+
+/** What went wrong, from an error thrown by a call to AIO Bridge. */
+export function problem(e: unknown): Problem {
+  if (!(e instanceof AioRpcError) || e.code === BRIDGE_DOWN) return "bridge_down";
+  if (e.code === NOT_AUTHORISED) return "unauthorised";
+  if (e.code === -32602) return "unknown_key";
+  if (e.code === 2) return "not_paired"; // the tv module's own codes (protocol/aio-1.md)
+  return "tv_unreachable"; // 1, timeouts, module unavailable
 }
 
-export async function tvStatus(
-  fetchFn: FetchFn = fetch,
-  timeoutMs = 2000,
-): Promise<{
-  paired: boolean;
-  connected: boolean;
-  name: string | null;
-} | null> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
+/** Drops or re-opens the TV link. */
+export async function tvAction(call: Call, action: "connect" | "disconnect"): Promise<"ok" | Problem> {
   try {
-    return await (await fetchFn(`${BRIDGE}/tv/status`, { signal: abort.signal })).json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Tells the bridge to drop or re-open the TV link; false when the bridge is down. */
-export async function tvAction(
-  action: "connect" | "disconnect",
-  fetchFn: FetchFn = fetch,
-  timeoutMs = 2000,
-): Promise<boolean> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
-  try {
-    return (await fetchFn(`${BRIDGE}/tv/${action}`, { method: "POST", signal: abort.signal })).status === 204;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
+    await call(`tv.${action}`);
+    return "ok";
+  } catch (e) {
+    return problem(e);
   }
 }

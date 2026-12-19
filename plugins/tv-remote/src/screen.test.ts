@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hints, render } from "./screen";
+import { ERRORS, hints, render } from "./screen";
 
 describe("render", () => {
   it("connected with a last key", () => {
@@ -33,9 +33,16 @@ describe("render", () => {
     },
   );
 
-  it.each(["Open AIO Bridge", "Pair TV in AIO Bridge", "TV offline"])("%s fits one status line", (error) => {
+  it.each(Object.values(ERRORS))("%s fits one status line", (error) => {
     // the status card fits about 25 characters before it wraps
     expect(render({ tvName: "TV", last: null, error }).status.length).toBeLessThanOrEqual(25);
+  });
+});
+
+describe("pairing messages", () => {
+  it("tell the user what to do on the phone", () => {
+    expect(ERRORS.allow).toBe("Tap Allow on your phone");
+    expect(ERRORS.denied).toBe("Not allowed · tap to ask");
   });
 });
 

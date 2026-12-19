@@ -59,7 +59,7 @@ class EventHub(private val clock: () -> Long = System::currentTimeMillis) {
 
     /** `hub.events {topics: [string], after?: integer}`: only topics of modules the caller's token grants. */
     fun builtin(waitMs: Long = WAIT_MS) =
-        RpcHandler.Builtin { params, caller ->
+        RpcHandler.Builtin(timeoutMs = waitMs + 5_000) { params, caller ->
             val list = params.opt("topics") as? JSONArray ?: throw HubError(Rpc.INVALID_PARAMS, "params.topics must be an array")
             val topics =
                 (0 until list.length())

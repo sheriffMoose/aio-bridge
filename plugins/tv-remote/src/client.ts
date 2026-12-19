@@ -1,16 +1,12 @@
-import { BRIDGE } from "./bridge";
+import { problem, type Call, type Problem } from "./bridge";
 
-export type SendResult = "ok" | "unknown_key" | "not_paired" | "tv_unreachable" | "bridge_down";
-type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+export type SendResult = "ok" | Problem;
 
-/** Posts keys to the bridge one at a time, so rapid gestures reach the TV in order. */
+/** Sends keys to the bridge one at a time, so rapid gestures reach the TV in order. */
 export class KeyClient {
   private queue: Promise<unknown> = Promise.resolve();
 
-  constructor(
-    private fetchFn: FetchFn = (u, i) => fetch(u, i),
-    private timeoutMs = 2000,
-  ) {}
+  constructor(private call: Call) {}
 
   send(key: string): Promise<SendResult> {
     const next = this.queue.then(() => this.post(key));
@@ -19,17 +15,11 @@ export class KeyClient {
   }
 
   private async post(key: string): Promise<SendResult> {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), this.timeoutMs);
     try {
-      const res = await this.fetchFn(`${BRIDGE}/tv/key/${key}`, { method: "POST", signal: abort.signal });
-      if (res.status === 204) return "ok";
-      const { error } = await res.json();
-      return error === "unknown_key" || error === "not_paired" ? error : "tv_unreachable";
-    } catch {
-      return "bridge_down";
-    } finally {
-      clearTimeout(timer);
+      await this.call("tv.key", { key });
+      return "ok";
+    } catch (e) {
+      return problem(e);
     }
   }
 }

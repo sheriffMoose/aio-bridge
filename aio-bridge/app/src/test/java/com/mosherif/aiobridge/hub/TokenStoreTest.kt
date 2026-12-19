@@ -116,4 +116,19 @@ class PairingTest {
         assertEquals("http://plugin", prompted.single().origin)
         assertNotNull(tokens.check(token, "http://plugin"))
     }
+
+    @Test
+    fun waitsLongerThanTheModuleDefault() {
+        // hub.pair waits up to a minute for the Allow tap; the 5 s module timeout must not cut it off
+        assertTrue(pairing.builtin().timeoutMs > Pairing.WAIT_MS)
+        assertTrue(EventHub().builtin().timeoutMs > EventHub.WAIT_MS)
+    }
+
+    @Test
+    fun builtinTimeoutIsItsOwn() {
+        val slow = RpcHandler.Builtin(public = true, timeoutMs = 2000) { _, _ -> Thread.sleep(300); "ok" }
+        val h = RpcHandler({ emptyList() }, mapOf("hub.slow" to slow), Executors.newCachedThreadPool())
+        val r = JSONObject(h.handle("""{"jsonrpc":"2.0","id":1,"method":"hub.slow"}""", RpcHandler.Caller(null))!!)
+        assertEquals("ok", r.getString("result"))
+    }
 }

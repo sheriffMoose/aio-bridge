@@ -2,6 +2,8 @@ export const ERRORS = {
   bridge_down: "Open AIO Bridge", // short: the status card fits ~25 characters
   not_paired: "Pair TV in AIO Bridge",
   tv_unreachable: "TV offline",
+  allow: "Tap Allow on your phone", // AIO Bridge asks before a plugin may use the TV
+  denied: "Not allowed · tap to ask",
 } as const;
 
 export const LABELS: Record<string, string> = {

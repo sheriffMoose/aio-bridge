@@ -1,44 +1,27 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { BRIDGE, health, tvAction } from "./bridge";
+import { describe, expect, it, vi } from "vitest";
+import { AioRpcError } from "../../aio-client/aio-client";
+import { problem, tvAction } from "./bridge";
 
-const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
-
-describe("health", () => {
-  afterEach(() => vi.useRealTimers());
-
-  it("returns ok and modules from the bridge", async () => {
-    const fetchFn = vi.fn(() => json({ ok: true, version: "0.1.0", modules: ["tv"] }));
-    expect(await health(fetchFn)).toEqual({ ok: true, modules: ["tv"] });
-    expect(fetchFn).toHaveBeenCalledWith(`${BRIDGE}/health`, expect.anything());
+describe("problem", () => {
+  it("anything that is not an aio error counts as the bridge being down", () => {
+    expect(problem(new TypeError("x"))).toBe("bridge_down");
   });
 
-  it("returns null when the request fails", async () => {
-    expect(await health(() => Promise.reject(new TypeError("refused")))).toBeNull();
-  });
-
-  it("returns null after 2000 ms when the bridge never answers", async () => {
-    vi.useFakeTimers();
-    const never = (_: string, init?: RequestInit) =>
-      new Promise<Response>((_, reject) =>
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))),
-      );
-    const p = health(never);
-    await vi.advanceTimersByTimeAsync(2000);
-    expect(await p).toBeNull();
+  it("a module error the plugin doesn't know is tv_unreachable", () => {
+    expect(problem(new AioRpcError(77, "x"))).toBe("tv_unreachable");
   });
 });
 
 describe("tvAction", () => {
-  it.each(["connect", "disconnect"] as const)("POSTs /tv/%s and reports 204 as success", async (action) => {
-    const fetchFn = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
-    expect(await tvAction(action, fetchFn)).toBe(true);
-    expect(fetchFn).toHaveBeenCalledWith(
-      `${BRIDGE}/tv/${action}`,
-      expect.objectContaining({ method: "POST" }),
-    );
+  it.each(["connect", "disconnect"] as const)("calls tv.%s", async (action) => {
+    const call = vi.fn(async () => null);
+    expect(await tvAction(call, action)).toBe("ok");
+    expect(call).toHaveBeenCalledWith(`tv.${action}`);
   });
 
-  it("is false when the bridge is down", async () => {
-    expect(await tvAction("connect", () => Promise.reject(new TypeError("refused")))).toBe(false);
+  it("reports the problem", async () => {
+    expect(await tvAction(() => Promise.reject(new AioRpcError(0, "bridge_down")), "connect")).toBe(
+      "bridge_down",
+    );
   });
 });

@@ -10,14 +10,16 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
 } from "@evenrealities/even_hub_sdk";
+import { AioClient } from "../../aio-client/aio-client";
 import { buttons, dpad, H, top, W } from "./art";
-import { tvAction, tvStatus } from "./bridge";
+import { problem, tvAction, type Problem, type TvStatus } from "./bridge";
 import { KeyClient } from "./client";
 import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
 import { ERRORS, hints, render, type ScreenState } from "./screen";
 
-const client = new KeyClient();
+let aio: AioClient;
+let client: KeyClient;
 const s: ScreenState = { tvName: null, last: null, error: null };
 let bridge: EvenAppBridge;
 let mode: Mode = "horizontal";
@@ -178,27 +180,83 @@ function setError(error: string | null) {
   show();
 }
 
-async function refresh() {
-  const st = await tvStatus();
-  if (st) s.tvName = st.name;
-  setError(
-    !st
-      ? ERRORS.bridge_down
-      : !st.paired
-        ? ERRORS.not_paired
-        : !st.connected && !s.disconnected
-          ? ERRORS.tv_unreachable
-          : null,
-  );
+/** Shows a TV status from `tv.status` or a `tv.state` event. */
+function apply(st: TvStatus) {
+  s.tvName = st.name;
+  setError(!st.paired ? ERRORS.not_paired : !st.connected && !s.disconnected ? ERRORS.tv_unreachable : null);
+}
+
+/** Shows a failed call; a refused token starts pairing (or, after a denial, waits for a key press). */
+function fail(p: Problem) {
+  if (p === "unauthorised") return void pair();
+  if (p === "unknown_key") return show();
+  setError(ERRORS[p]);
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let denied = false; // the user tapped Deny (or didn't answer): ask again only when they press something
+let pairing: Promise<void> | null = null;
+let live: AbortController | null = null;
+
+/** Asks the phone for the TV ("Tap Allow on your phone"), then starts following the TV. */
+function pair() {
+  if (denied) return setError(ERRORS.denied);
+  if (pairing) return; // one Allow prompt at a time
+  live?.abort();
+  pairing = aio
+    .pair(() => setError(ERRORS.allow))
+    .then(
+      () => {
+        pairing = null;
+        void follow();
+      },
+      async (e) => {
+        if (problem(e) === "bridge_down") {
+          setError(ERRORS.bridge_down);
+          await sleep(2000);
+          pairing = null;
+          return pair();
+        }
+        pairing = null;
+        denied = true;
+        setError(ERRORS.denied);
+      },
+    );
+}
+
+/** Reads the TV status, then follows `tv.state` events until stopped; recovers from the bridge going away. */
+async function follow() {
+  live?.abort();
+  const ctl = (live = new AbortController());
+  while (!ctl.signal.aborted) {
+    try {
+      apply(await aio.call<TvStatus>("tv.status"));
+      await aio.events(
+        ["tv.state"],
+        (_, p) => apply(p as TvStatus),
+        ctl.signal,
+        (up) =>
+          up ? void aio.call<TvStatus>("tv.status").then(apply, () => {}) : setError(ERRORS.bridge_down),
+      );
+    } catch (e) {
+      const p = problem(e);
+      if (p === "unauthorised") return pair();
+      fail(p);
+      await sleep(2000);
+    }
+  }
 }
 
 async function press(key: string) {
+  if (denied || !(await aio.paired())) {
+    denied = false; // a key press after a denial asks again
+    return pair();
+  }
   s.disconnected = false; // any key reconnects
   const r = await client.send(key);
   s.last = { key, ok: r === "ok" };
   if (r === "ok") setError(null);
-  else if (r === "unknown_key") show();
-  else setError(ERRORS[r]);
+  else fail(r);
 }
 
 function gesture(type: OsEventTypeList | undefined): Gesture | null {
@@ -233,11 +291,10 @@ function run(g: Gesture) {
   if ("exit" in a) return void bridge.shutDownPageContainer(1); // the glasses' exit dialog (Even Hub rule)
   if ("key" in a) {
     if (a.key === "connect" || a.key === "disconnect")
-      void tvAction(a.key).then((ok) => {
-        if (!ok) return setError(ERRORS.bridge_down);
+      void tvAction((m) => aio.call(m), a.key).then((r) => {
+        if (r !== "ok") return fail(r);
         s.disconnected = a.key === "disconnect";
-        if (a.key === "connect") void refresh();
-        show();
+        show(); // the tv.state event brings the new connection state
       });
     else void press(a.key);
   }
@@ -257,9 +314,18 @@ async function main() {
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
   redraw("pad", "buttons", "top");
   bridge.onEvenHubEvent(onRemote);
-  await refresh();
-  // Poll the bridge (local, cheap) so the connection dot and errors stay current.
-  setInterval(refresh, 2000);
+  aio = new AioClient({
+    name: "TV Remote",
+    modules: ["tv"],
+    store: {
+      get: async (k) => (await bridge.getLocalStorage(k)) || null,
+      set: async (k, v) => void (await bridge.setLocalStorage(k, v)),
+    },
+  });
+  client = new KeyClient((m, p) => aio.call(m, p));
+  // Events, not polling: the bridge tells the plugin when the TV connects or drops.
+  if (await aio.paired()) void follow();
+  else pair();
 }
 
 main();
