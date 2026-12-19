@@ -66,15 +66,10 @@ function power(g: CanvasRenderingContext2D, x: number, y: number, color: string)
   g.stroke();
 }
 
-const R = 72; // D-pad radius: the volume row sits under it in the same 200x200 image
-const CY = 76; // D-pad centre height
-const VOL = [
-  { key: "voldown", x: 50, icon: "volume_down" },
-  { key: "volup", x: 150, icon: "volume_up" },
-] as const;
-const VOL_Y = 170; // with the pad image at y 88 this lines up with the status card (236–280)
+const R = 97; // full-size D-pad: the volume row is text boxes below it
+const CY = 100;
 
-/** The round D-pad with Vol− / Vol+ under it; the active mode's line or row is outlined. */
+/** The round D-pad; navigation modes outline the line the swipes drive. */
 export async function dpad(lit: string | null, mode: Mode): Promise<[number[], number[]]> {
   const g = canvas(W, 2 * H);
   const c = W / 2;
@@ -86,7 +81,7 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   g.strokeStyle = "#777";
   g.lineWidth = 2;
   g.stroke();
-  const d = R - 22;
+  const d = R - 27;
   const arrows = [
     ["up", c, CY - d],
     ["right", c + d, CY],
@@ -100,27 +95,19 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
       `keyboard_arrow_${key}`,
       x,
       y,
-      key === lit ? 34 : 28,
+      key === lit ? 40 : 34,
       key === lit ? "#fff" : active ? "#ccc" : "#555",
     );
   }
   g.beginPath();
-  g.arc(c, CY, 28, 0, Math.PI * 2);
+  g.arc(c, CY, 40, 0, Math.PI * 2);
   g.fillStyle = lit === "ok" ? "#fff" : nav ? "#777" : "#555";
   g.fill();
   g.fillStyle = lit === "ok" ? "#000" : nav ? "#fff" : "#999";
-  g.font = "bold 15px sans-serif";
+  g.font = "bold 18px sans-serif";
   g.fillText("OK", c, CY + 1);
-  if (mode === "vertical") outline(g, c - 24, CY - R + 2, 48, 2 * R - 4);
-  if (mode === "horizontal") outline(g, c - R + 2, CY - 24, 2 * R - 4, 48);
-  for (const v of VOL) {
-    g.fillStyle = v.key === lit ? "#fff" : "#333";
-    g.beginPath();
-    g.roundRect(v.x - 30, VOL_Y - 15, 60, 30, 15);
-    g.fill();
-    icon(g, v.icon, v.x, VOL_Y, 22, v.key === lit ? "#000" : mode === "volume" ? "#fff" : "#999");
-  }
-  if (mode === "volume") outline(g, 15, VOL_Y - 20, 170, 40); // 5 px around the pills
+  if (mode === "vertical") outline(g, c - 30, CY - R + 2, 60, 2 * R - 4);
+  if (mode === "horizontal") outline(g, c - R + 2, CY - 30, 2 * R - 4, 60);
   return [await png(g, 0), await png(g, H)];
 }
 
