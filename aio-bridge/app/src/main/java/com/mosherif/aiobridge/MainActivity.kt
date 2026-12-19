@@ -55,6 +55,7 @@ class MainActivity : Activity() {
         object : Runnable {
             override fun run() {
                 render()
+                devices()
                 askPending()
                 main.postDelayed(this, 1000)
             }
@@ -62,7 +63,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
+        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS", "android.permission.BLUETOOTH_CONNECT"), 1)
         BridgeService.start(this)
         if (tv.tvName == null) open = "tv"
 
@@ -71,12 +72,30 @@ class MainActivity : Activity() {
             layoutTransition = LayoutTransition()
         }
         setContentView(ScrollView(this).apply {
+            clipToPadding = false
+            // Android 15+ draws edge to edge: keep the content clear of the status and navigation bars.
+            setOnApplyWindowInsetsListener { v, insets ->
+                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                insets
+            }
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16), dp(24), dp(16), dp(32))
                 addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply { setPadding(dp(8), 0, 0, dp(4)) })
                 addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
                     setPadding(dp(8), 0, dp(8), dp(16))
+                })
+                addView(ImageView(context).apply {
+                    setImageResource(R.drawable.glasses)
+                    adjustViewBounds = true
+                    contentDescription = "Even G2 glasses"
+                }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
+                addView(LinearLayout(context).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(8), 0, dp(24))
+                    addView(glassesCell.root, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(ringCell.root, LinearLayout.LayoutParams(0, -2, 1f))
                 })
                 addView(panels)
             })
@@ -178,6 +197,47 @@ class MainActivity : Activity() {
                 shown = ""
             }
         }
+
+    // --- glasses and ring ------------------------------------------------------------------------------------------
+
+    /** A gauge with a name and a state line under it. */
+    private inner class Cell(name: String) {
+        val ring = BatteryRing(this@MainActivity)
+        val state = secondary("")
+        val root =
+            LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(ring, LinearLayout.LayoutParams(dp(76), dp(76)))
+                addView(text(name).apply { setPadding(0, dp(4), 0, 0) })
+                addView(state)
+            }
+    }
+
+    private val glassesCell by lazy { Cell("Glasses") }
+    private val ringCell by lazy { Cell("Ring") }
+
+    /** Connection from Android's Bluetooth list; battery from what glasses apps last reported (hub.device). */
+    private fun devices() {
+        val bonded =
+            runCatching { getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.bondedDevices }.getOrNull()
+        // isConnected is hidden API but stable since Android 5; it sees links the Even app opened.
+        fun connected(prefix: String): Boolean? =
+            bonded?.filter { it.name?.startsWith(prefix, ignoreCase = true) == true }
+                ?.any { d -> runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false) }
+        for ((cell, prefix, model) in listOf(Triple(glassesCell, "Even G2", "g2"), Triple(ringCell, "Even R1", "ring1"))) {
+            val report = hub.devices.latest(model)
+            val on = connected(prefix)
+            cell.ring.level = report?.battery?.takeIf { on != false }
+            cell.state.text =
+                when {
+                    on == null -> "Allow Nearby devices to see this"
+                    !on -> "Not connected"
+                    report?.charging == true -> "Charging"
+                    else -> "Connected"
+                }
+        }
+    }
 
     // --- the screen ------------------------------------------------------------------------------------------------
 

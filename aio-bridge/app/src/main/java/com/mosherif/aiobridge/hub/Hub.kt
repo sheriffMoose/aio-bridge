@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /**
  * Everything behind `POST /rpc`, without Android: the modules, events, tokens, pairing and the built-in methods
- * `hub.health`, `hub.pair`, `hub.events` and `rpc.discover`.
+ * `hub.health`, `hub.pair`, `hub.events`, `hub.device` and `rpc.discover`.
  */
 class Hub(
     private val version: String,
@@ -18,6 +18,7 @@ class Hub(
     val events = EventHub()
     val tokens = TokenStore(kv)
     val pairing = Pairing(tokens, prompt)
+    val devices = Devices()
 
     val rpc =
         RpcHandler(
@@ -26,6 +27,7 @@ class Hub(
                 "hub.health" to RpcHandler.Builtin(public = true) { _, _ -> health() },
                 "hub.pair" to pairing.builtin(),
                 "hub.events" to events.builtin(),
+                "hub.device" to devices.builtin(),
                 "rpc.discover" to RpcHandler.Builtin { _, _ -> discover() },
             ),
             Executors.newCachedThreadPool(),
