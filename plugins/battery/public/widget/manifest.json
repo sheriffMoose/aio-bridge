@@ -25,33 +25,53 @@
       }
     },
     "responseMap": {
-      "g0": "$.g0",
-      "g1": "$.g1",
-      "g2": "$.g2",
-      "g3": "$.g3"
+      "c0": "$.c0",
+      "c1": "$.c1",
+      "c2": "$.c2",
+      "c3": "$.c3",
+      "e0": "$.e0",
+      "e1": "$.e1",
+      "e2": "$.e2",
+      "e3": "$.e3"
     }
   },
   "defaultData": {
     "config": {},
     "response": {
-      "g0": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
-      "g1": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
-      "g2": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
-      "g3": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC"
+      "c0": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "c1": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "c2": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "c3": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "e0": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "e1": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "e2": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
+      "e3": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC"
     }
   },
   "bindings": {
-    "g0": {
-      "from": "data.g0"
+    "c0": {
+      "from": "data.c0"
     },
-    "g1": {
-      "from": "data.g1"
+    "c1": {
+      "from": "data.c1"
     },
-    "g2": {
-      "from": "data.g2"
+    "c2": {
+      "from": "data.c2"
     },
-    "g3": {
-      "from": "data.g3"
+    "c3": {
+      "from": "data.c3"
+    },
+    "e0": {
+      "from": "data.e0"
+    },
+    "e1": {
+      "from": "data.e1"
+    },
+    "e2": {
+      "from": "data.e2"
+    },
+    "e3": {
+      "from": "data.e3"
     }
   }
 }

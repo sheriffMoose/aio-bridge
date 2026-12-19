@@ -34,4 +34,24 @@ class BatteryWidgetTest {
         assertEquals(emptyList<BatteryWidget.Entry>(), list)
         assertEquals("Open Battery Status on the glasses", BatteryWidget.summary(list))
     }
+
+    @Test
+    fun cardGaugesGrowWhenThereAreFewer() {
+        val one = BatteryWidget.cells(1, 200, 200)
+        val two = BatteryWidget.cells(2, 200, 200)
+        val four = BatteryWidget.cells(4, 200, 200)
+        assertEquals(true, one[0].r > two[0].r && two[0].r >= four[0].r)
+        assertEquals(listOf(two[0].cy, two[0].cy), two.map { it.cy }) // two sit side by side
+        assertEquals(2, four.map { it.cy }.distinct().size) // four make a 2x2 grid
+    }
+
+    @Test
+    fun expandedRowSpreadsAcrossTheWidthAndEverythingFits() {
+        val three = BatteryWidget.cells(3, 400, 100)
+        assertEquals(listOf(67f, 200f, 333f), three.map { Math.round(it.cx).toFloat() })
+        for ((w, h) in listOf(200 to 200, 400 to 100)) for (n in 1..4) for (c in BatteryWidget.cells(n, w, h)) {
+            assertEquals(true, c.cx - c.r >= 0 && c.cx + c.r <= w && c.cy - c.r >= 0)
+            assertEquals(true, c.cy + c.r + BatteryWidget.BELOW <= h) // percent and name fit under the ring
+        }
+    }
 }
