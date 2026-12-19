@@ -26,14 +26,14 @@ export type ScreenState = {
 };
 
 const MODE_HINTS = {
-  vertical: "↕ Navigate   ·   hold: ↔",
-  horizontal: "↔ Navigate   ·   hold: Volume",
-  volume: "Volume   ·   hold: Buttons",
-  buttons: "Buttons · swipe pick, tap press · hold: ↕",
+  vertical: "↕ Navigate · hold ↔",
+  horizontal: "↔ Navigate · hold Vol",
+  volume: "Volume · hold Buttons",
+  buttons: "Buttons · hold ↕",
 } as const;
 
 /** The gesture cheat sheet for the current mode. */
-export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back   3×tap Connection`;
+export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back · 3×tap More`;
 
 /** Text for the TV-name pill and the status line. */
 export function render(s: ScreenState): { header: string; status: string } {

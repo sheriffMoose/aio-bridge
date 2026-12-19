@@ -14,12 +14,12 @@ describe("act", () => {
     expect(act("long", "horizontal", 0)).toEqual({ mode: "volume" });
   });
 
-  it("volume: swipes change volume, tap is OK, hold goes to buttons", () => {
+  it("volume: swipes change volume, tap does nothing, hold goes to buttons", () => {
     expect([act("up", "volume", 0), act("down", "volume", 0)]).toEqual([
       { key: "volup" },
       { key: "voldown" },
     ]);
-    expect(act("tap", "volume", 0)).toEqual({ key: "ok" });
+    expect(act("tap", "volume", 0)).toBeNull();
     expect(act("long", "volume", 0)).toEqual({ mode: "buttons" });
   });
 

@@ -152,7 +152,7 @@ function light(key: string | null) {
   const parts = new Set<"pad" | "buttons">();
   for (const k of [lit, key]) {
     if (k && onPad(k)) parts.add("pad");
-    if (k && (!onPad(k) || k === "ok")) parts.add("buttons"); // OK is on both the D-pad and the volume row
+    if (k && !onPad(k)) parts.add("buttons");
   }
   lit = key;
   redraw(...parts);
