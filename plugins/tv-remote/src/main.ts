@@ -13,6 +13,7 @@ import {
 import { buttons, dpad, H, hintsImage, HINTS_H, W } from "./art";
 import { disconnect, tvStatus } from "./bridge";
 import { KeyClient } from "./client";
+import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
 import { ERRORS, hints, render, type ScreenState } from "./screen";
 
@@ -124,7 +125,7 @@ function redraw(...parts: ("pad" | "buttons" | "hints")[]) {
   if (!drawing) void drain();
 }
 
-async function send(name: keyof typeof IMAGES, imageData: number[]) {
+async function send(name: keyof typeof IMAGES, imageData: number[]): Promise<boolean> {
   const res = await bridge.updateImageRawData(
     new ImageRawDataUpdate({ containerID: IMAGES[name].containerID, containerName: name, imageData }),
   );
@@ -133,39 +134,39 @@ async function send(name: keyof typeof IMAGES, imageData: number[]) {
     imageError = err;
     show();
   }
+  return !err;
 }
 
 // The glasses keep the last picture sent, so a container is only re-sent when its picture changes.
-const shown: Record<string, string> = {};
 const pngs = new Map<string, Promise<number[] | [number[], number[]]>>();
 const cached = <T extends number[] | [number[], number[]]>(id: string, draw: () => Promise<T>) => {
   if (!pngs.has(id)) pngs.set(id, draw());
   return pngs.get(id) as Promise<T>;
 };
-async function sendIfChanged(name: keyof typeof IMAGES, id: string, data: () => Promise<number[]>) {
-  if (shown[name] === id) return;
-  await send(name, await data());
-  shown[name] = id;
-}
+const sendIfChanged = imageCache((name, data) => send(name as keyof typeof IMAGES, data));
 
 async function drain() {
   drawing = true;
   await new Promise((r) => setTimeout(r, 100)); // the containers must be registered first
+  const retries: Record<string, number> = {};
   try {
     while (dirty.size) {
       const part = [...dirty][0];
       dirty.delete(part);
+      let ok: boolean;
       if (part === "pad") {
         const m = mode === "vertical" || mode === "horizontal" ? mode : "volume"; // volume and buttons draw the same pad
         const strips = () => cached(`pad-${m}`, () => dpad(null, m));
-        await sendIfChanged("padTop", `pad-${m}`, async () => (await strips())[0]);
-        await sendIfChanged("padBottom", `pad-${m}`, async () => (await strips())[1]);
+        ok = await sendIfChanged("padTop", `pad-${m}`, async () => (await strips())[0]);
+        ok = (await sendIfChanged("padBottom", `pad-${m}`, async () => (await strips())[1])) && ok;
       } else if (part === "hints") {
-        await sendIfChanged("hints", mode, () => cached(`hints-${mode}`, () => hintsImage(hints(mode))));
+        ok = await sendIfChanged("hints", mode, () => cached(`hints-${mode}`, () => hintsImage(hints(mode))));
       } else {
         const id = mode === "buttons" ? `buttons-${sel}` : mode === "volume" ? "volume" : "nav";
-        await sendIfChanged("buttons", id, () => cached(id, () => buttons(null, mode, sel)));
+        ok = await sendIfChanged("buttons", id, () => cached(id, () => buttons(null, mode, sel)));
       }
+      // A failed upload would leave the old mode's picture up: try that part again, twice at most.
+      if (!ok && (retries[part] = (retries[part] ?? 0) + 1) <= 2) dirty.add(part);
     }
   } finally {
     drawing = false;
