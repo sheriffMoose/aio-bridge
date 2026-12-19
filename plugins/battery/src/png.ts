@@ -2,7 +2,8 @@ const CRC = Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n >>> 0;
 });
-const crc32 = (b: Uint8Array) => (b.reduce((c, x) => CRC[(c ^ x) & 0xff] ^ (c >>> 8), ~0) ^ ~0) >>> 0;
+const crc32 = (b: Uint8Array) =>
+  (b.reduce((c, x) => CRC[(c ^ x) & 0xff] ^ (c >>> 8), ~0) ^ ~0) >>> 0;
 
 function chunk(type: string, data: Uint8Array): Uint8Array {
   const out = new Uint8Array(12 + data.length);
@@ -15,11 +16,18 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 /** 8-bit greyscale PNG; the glasses reject full-colour canvas PNGs. `grey` is one byte per pixel, row by row. */
-export async function greyPng(grey: Uint8Array, w: number, h: number): Promise<Uint8Array> {
+export async function greyPng(
+  grey: Uint8Array,
+  w: number,
+  h: number,
+): Promise<Uint8Array> {
   const rows = new Uint8Array(h * (w + 1)); // each row starts with filter byte 0
-  for (let y = 0; y < h; y++) rows.set(grey.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
+  for (let y = 0; y < h; y++)
+    rows.set(grey.subarray(y * w, (y + 1) * w), y * (w + 1) + 1);
   const zlib = new Uint8Array(
-    await new Response(new Blob([rows]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer(),
+    await new Response(
+      new Blob([rows]).stream().pipeThrough(new CompressionStream("deflate")),
+    ).arrayBuffer(),
   );
   const ihdr = new Uint8Array(13);
   new DataView(ihdr.buffer).setUint32(0, w);

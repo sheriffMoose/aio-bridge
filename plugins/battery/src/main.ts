@@ -16,7 +16,7 @@ import {
   BRIDGE_DOWN,
   NOT_AUTHORISED,
 } from "../../aio-client/aio-client";
-import { gaugeRow, H, nameRow, NAMES_H, W } from "./draw";
+import { board, H, W } from "./draw";
 import { gauges, type Gadget, type Level } from "./gauges";
 
 let bridge: EvenAppBridge;
@@ -34,34 +34,23 @@ const IDLE = "Double tap to exit";
 let note = "";
 let denied = false;
 
-// 576x288: four gauges across the middle (two 200 px halves), names under them, one line of help at the bottom.
+// 576x288: the 400x200 board of gauges as four 200x100 tiles (the most the glasses show), one line of help below.
 const X = (576 - 2 * W) / 2;
-const GY = 70;
+const Y = 24;
+const tileAt = (id: number, col: number, row: number) => ({
+  containerID: id,
+  xPosition: X + col * W,
+  yPosition: Y + row * H,
+  width: W,
+  height: H,
+});
 const IMAGES = {
-  gaugesL: { containerID: 3, xPosition: X, yPosition: GY, width: W, height: H },
-  gaugesR: {
-    containerID: 4,
-    xPosition: X + W,
-    yPosition: GY,
-    width: W,
-    height: H,
-  },
-  namesL: {
-    containerID: 5,
-    xPosition: X,
-    yPosition: GY + H + 4,
-    width: W,
-    height: NAMES_H,
-  },
-  namesR: {
-    containerID: 6,
-    xPosition: X + W,
-    yPosition: GY + H + 4,
-    width: W,
-    height: NAMES_H,
-  },
+  tl: tileAt(3, 0, 0),
+  tr: tileAt(4, 1, 0),
+  bl: tileAt(5, 0, 1),
+  br: tileAt(6, 1, 1),
 };
-// Gestures go to a box holding one dot (a blank capture box is dropped); the note sits at the bottom.
+
 const TEXTS = {
   capture: {
     containerID: 1,
@@ -103,14 +92,9 @@ async function draw() {
   if (key === drawn || drawing) return;
   drawing = true;
   drawn = key;
-  const [gl, gr] = await gaugeRow(list);
-  const [nl, nr] = await nameRow(list);
-  for (const [name, imageData] of [
-    ["gaugesL", gl],
-    ["gaugesR", gr],
-    ["namesL", nl],
-    ["namesR", nr],
-  ] as const)
+  const tiles = await board(list);
+  for (const [k, name] of (["tl", "tr", "bl", "br"] as const).entries()) {
+    const imageData = tiles[k];
     await bridge.updateImageRawData(
       new ImageRawDataUpdate({
         containerID: IMAGES[name].containerID,
@@ -118,6 +102,7 @@ async function draw() {
         imageData,
       }),
     );
+  }
   drawing = false;
   if (JSON.stringify(gauges(state)) !== drawn) void draw();
 }
