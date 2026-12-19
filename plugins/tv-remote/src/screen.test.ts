@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render } from "./screen";
+import { hints, render } from "./screen";
 
 describe("render", () => {
   it("connected with a last key", () => {
@@ -36,5 +36,11 @@ describe("render", () => {
   it.each(["Open AIO Bridge", "Pair TV in AIO Bridge", "TV offline"])("%s fits one status line", (error) => {
     // the status card fits about 25 characters before it wraps
     expect(render({ tvName: "TV", last: null, error }).status.length).toBeLessThanOrEqual(25);
+  });
+});
+
+describe("hints", () => {
+  it("second line names only gestures that exist", () => {
+    expect(hints("horizontal").split("\n")[1]).toBe("2×tap Back");
   });
 });

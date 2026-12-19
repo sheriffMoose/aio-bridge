@@ -34,7 +34,7 @@ const MODE_HINTS = {
 } as const;
 
 /** The gesture cheat sheet for the current mode. */
-export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back · ⋯ in Buttons`;
+export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back`;
 
 /** Text for the TV-name pill and the status line. */
 
