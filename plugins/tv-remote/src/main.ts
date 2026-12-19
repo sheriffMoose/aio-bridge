@@ -24,7 +24,6 @@ const s: ScreenState = { tvName: null, last: null, error: null };
 let bridge: EvenAppBridge;
 let inMenu = false;
 let poll: ReturnType<typeof setInterval> | undefined;
-let lit: string | null = null;
 let mode: Mode = "vertical";
 let sel = 0; // the selected button in buttons mode
 let pendingBack: ReturnType<typeof setTimeout> | undefined; // a double tap waits to see if a second one opens the menu
@@ -129,27 +128,15 @@ async function drain() {
       const part = [...dirty][0];
       dirty.delete(part);
       if (part === "pad") {
-        const [top, bottom] = await dpad(lit, mode);
+        const [top, bottom] = await dpad(null, mode); // no per-press flash: image uploads over Bluetooth slowed every press
         await send("padTop", top);
         await send("padBottom", bottom);
       } else if (part === "hints") await send("hints", await hintsImage(hints(mode)));
-      else await send("buttons", await buttons(lit, mode, sel));
+      else await send("buttons", await buttons(null, mode, sel));
     }
   } finally {
     drawing = false;
   }
-}
-
-function light(key: string | null) {
-  const onPad = (k: string | null) =>
-    k === "up" || k === "down" || k === "left" || k === "right" || k === "ok";
-  const parts = new Set<"pad" | "buttons" | "hints">();
-  for (const k of [lit, key]) {
-    if (k && onPad(k)) parts.add("pad");
-    if (k && !onPad(k)) parts.add("buttons");
-  }
-  lit = key;
-  redraw(...parts);
 }
 
 function openMenu() {
@@ -208,7 +195,6 @@ async function refresh() {
 }
 
 async function press(key: string) {
-  light(key);
   const r = await client.send(key);
   s.last = { key, ok: r === "ok" };
   if (r === "ok") setError(null);
@@ -267,13 +253,13 @@ function run(g: Gesture) {
   redraw("buttons");
 }
 
-/** Double tap = Back, unless a tap follows within 500 ms: three quick taps open the menu. */
+/** Double tap = Back, unless a tap follows within 300 ms: three quick taps open the menu. */
 function doubleTap() {
   if (!pendingBack) {
     pendingBack = setTimeout(() => {
       pendingBack = undefined;
       void press("back");
-    }, 500);
+    }, 300);
     return;
   }
   clearTimeout(pendingBack);
