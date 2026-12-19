@@ -111,57 +111,72 @@ export async function dpad(lit: string | null, mode: Mode): Promise<[number[], n
   return [await png(g, 0), await png(g, H)];
 }
 
-// Disconnect · Power · Mute on top, Vol− · Home · Vol+ below.
-const BUTTONS: { key: string; x: number; y: number }[] = [
-  { key: "disconnect", x: 36, y: 26 },
-  { key: "power", x: 100, y: 26 },
-  { key: "mute", x: 164, y: 26 },
-  { key: "voldown", x: 36, y: 74 },
-  { key: "home", x: 100, y: 74 },
-  { key: "volup", x: 164, y: 74 },
-];
+type Pill = { key: string; x: number; y: number; w: number };
+
+/** One button: a pill, ringed when selected, with its icon (or the TV name for Connection). */
+function pill(g: CanvasRenderingContext2D, p: Pill, active: boolean, selected: boolean, label = "") {
+  g.fillStyle = "#333";
+  g.beginPath();
+  g.roundRect(p.x - p.w / 2, p.y - 13, p.w, 26, 13);
+  g.fill();
+  if (selected) {
+    g.strokeStyle = "#fff";
+    g.lineWidth = 3;
+    g.stroke();
+  }
+  const color = active ? "#fff" : "#999";
+  if (p.key === "power") power(g, p.x, p.y, color);
+  else if (p.key === "connect") {
+    g.fillStyle = color;
+    g.font = "13px sans-serif";
+    g.fillText(label, p.x, p.y + 1, p.w - 10);
+  } else icon(g, BUTTON_ICONS[p.key], p.x, p.y, 22, color);
+}
+
 const BUTTON_ICONS: Record<string, keyof typeof ICONS> = {
   disconnect: "tv_off",
+  back: "arrow_back",
+  home: "home",
   mute: "volume_off",
   voldown: "volume_down",
-  home: "home",
   volup: "volume_up",
 };
 
-/** Volume mode outlines the bottom row; buttons mode outlines the block and rings the selected button. */
-export async function buttons(lit: string | null, mode: Mode, sel: number): Promise<number[]> {
+// Row 1, in the top image above the hints: Power · Connection · Disconnect.
+const TOP: Pill[] = [
+  { key: "power", x: 26, y: 20, w: 40 },
+  { key: "connect", x: 100, y: 20, w: 96 },
+  { key: "disconnect", x: 174, y: 20, w: 40 },
+];
+// Rows 2 and 3, in the buttons image: Back · Home · Mute, then Vol − · (empty) · Vol +.
+const ROWS: Pill[] = [
+  { key: "back", x: 36, y: 25, w: 60 },
+  { key: "home", x: 100, y: 25, w: 60 },
+  { key: "mute", x: 164, y: 25, w: 60 },
+  { key: "voldown", x: 36, y: 75, w: 60 },
+  { key: "volup", x: 164, y: 75, w: 60 },
+];
+
+/** Row 1 (Power, Connection showing `connection`, Disconnect) over the two hint lines. */
+export async function top(mode: Mode, sel: number, connection: string, hintText: string): Promise<number[]> {
   const g = canvas(W, H);
-  if (mode === "buttons") outline(g, 1, 4, W - 2, 44);
-  if (mode === "volume") outline(g, 1, 52, W - 2, 44);
-  for (const b of BUTTONS) {
-    const on = b.key === lit;
-    const active = mode === "volume" ? b.y > 50 : mode === "buttons" && b.y < 50;
-    const selected = mode === "buttons" && BUTTON_KEYS[sel] === b.key;
-    g.fillStyle = on ? "#fff" : "#333";
-    g.beginPath();
-    g.roundRect(b.x - 30, b.y - 15, 60, 30, 15);
-    g.fill();
-    if (selected) {
-      g.strokeStyle = "#fff";
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    const color = on ? "#000" : active ? "#fff" : "#999";
-    if (b.key === "power") power(g, b.x, b.y, color);
-    else icon(g, BUTTON_ICONS[b.key], b.x, b.y, 22, color);
-  }
+  const on = mode === "buttons";
+  if (on) outline(g, 1, 3, W - 2, 34);
+  for (const p of TOP) pill(g, p, on, on && BUTTON_KEYS[sel] === p.key, connection);
+  g.fillStyle = "#bbb";
+  g.font = "14px sans-serif";
+  hintText.split("\n").forEach((line, i) => g.fillText(line, W / 2, 60 + i * 22, W - 4));
   return png(g);
 }
 
-export const HINTS_H = 64;
-
-/** The gesture hints as an image: a text box here scrolled on every swipe. */
-export async function hintsImage(text: string): Promise<number[]> {
-  const g = canvas(W, HINTS_H);
-  g.fillStyle = "#bbb";
-  g.font = "14px sans-serif";
-  text
-    .split("\n")
-    .forEach((line, i, all) => g.fillText(line, W / 2, HINTS_H / 2 + (i - (all.length - 1) / 2) * 22));
-  return png(g, 0, HINTS_H);
+/** Rows 2 and 3; buttons mode outlines row 2 and rings the selection, volume mode outlines row 3. */
+export async function buttons(mode: Mode, sel: number): Promise<number[]> {
+  const g = canvas(W, H);
+  if (mode === "buttons") outline(g, 1, 4, W - 2, 42);
+  if (mode === "volume") outline(g, 1, 54, W - 2, 42);
+  for (const p of ROWS) {
+    const active = p.y > 50 ? mode === "volume" : mode === "buttons";
+    pill(g, p, active, mode === "buttons" && BUTTON_KEYS[sel] === p.key);
+  }
+  return png(g);
 }

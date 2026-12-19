@@ -41,6 +41,7 @@ describe("render", () => {
 
 describe("hints", () => {
   it("second line names only gestures that exist", () => {
-    expect(hints("horizontal").split("\n")[1]).toBe("2×tap Back");
+    expect(hints("horizontal").split("\n")[1]).toBe("2×tap Exit");
+    expect(hints("volume").split("\n")[0]).toContain("tap Mute");
   });
 });

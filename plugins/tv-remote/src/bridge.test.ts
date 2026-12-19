@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BRIDGE, health } from "./bridge";
+import { BRIDGE, health, tvAction } from "./bridge";
 
 const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
@@ -25,5 +25,20 @@ describe("health", () => {
     const p = health(never);
     await vi.advanceTimersByTimeAsync(2000);
     expect(await p).toBeNull();
+  });
+});
+
+describe("tvAction", () => {
+  it.each(["connect", "disconnect"] as const)("POSTs /tv/%s and reports 204 as success", async (action) => {
+    const fetchFn = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    expect(await tvAction(action, fetchFn)).toBe(true);
+    expect(fetchFn).toHaveBeenCalledWith(
+      `${BRIDGE}/tv/${action}`,
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
+  it("is false when the bridge is down", async () => {
+    expect(await tvAction("connect", () => Promise.reject(new TypeError("refused")))).toBe(false);
   });
 });

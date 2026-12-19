@@ -28,7 +28,7 @@ object TvKeys {
         )
 }
 
-/** `/tv/status`, `POST /tv/key/{key}` and `POST /tv/disconnect` for plugins. */
+/** `/tv/status`, `POST /tv/key/{key}`, `POST /tv/connect` and `POST /tv/disconnect` for plugins. */
 class TvModule(
     private val link: () -> TvLink?,
     private val tvName: () -> String?,
@@ -53,6 +53,10 @@ class TvModule(
         }
         if (method == "POST" && path == "/disconnect") {
             disconnect()
+            return BridgeResponse(204)
+        }
+        if (method == "POST" && path == "/connect") {
+            connect()
             return BridgeResponse(204)
         }
         if (method != "POST" || !path.startsWith("/key/")) return null

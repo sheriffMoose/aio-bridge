@@ -10,8 +10,8 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
 } from "@evenrealities/even_hub_sdk";
-import { buttons, dpad, H, hintsImage, HINTS_H, W } from "./art";
-import { disconnect, tvStatus } from "./bridge";
+import { buttons, dpad, H, top, W } from "./art";
+import { tvAction, tvStatus } from "./bridge";
 import { KeyClient } from "./client";
 import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
@@ -20,33 +20,22 @@ import { ERRORS, hints, render, type ScreenState } from "./screen";
 const client = new KeyClient();
 const s: ScreenState = { tvName: null, last: null, error: null };
 let bridge: EvenAppBridge;
-let poll: ReturnType<typeof setInterval> | undefined;
 let mode: Mode = "horizontal";
 let sel = 0; // the selected button in buttons mode
 let imageError = ""; // shown on the status line if the glasses reject an image
+let connection = ""; // the TV name and dot last drawn in the top image
 
 // Layout, 576x288: the D-pad on the left (two 200x100 strips), the TV pill, hints, buttons and status on the right.
 const TEXTS = {
-  // Gestures go to a box holding one black dot: a capture box with real text scrolls it; a blank one is dropped. IDs stay 1–7 (higher ones were ignored).
+  // Gestures go to a box holding one black dot: a capture box with real text scrolls it; a blank one is dropped. IDs stay 1–6 (ones above the count were ignored).
   capture: {
-    containerID: 7,
+    containerID: 1,
     xPosition: 0,
     yPosition: 0,
     width: 0,
     height: 0,
     textColor: 0,
     isEventCapture: 1,
-  },
-  header: {
-    containerID: 1,
-    xPosition: 248,
-    yPosition: 8,
-    width: 312,
-    height: 40,
-    borderWidth: 1,
-    borderColor: 10,
-    borderRadius: 20,
-    paddingLength: 6,
   },
   status: {
     containerID: 3,
@@ -69,15 +58,14 @@ const IMAGES = {
     height: H,
   },
   padBottom: { containerID: 5, xPosition: 24, yPosition: 44 + H, width: W, height: H },
-  hints: { containerID: 2, xPosition: 304, yPosition: 54, width: W, height: HINTS_H },
-  buttons: { containerID: 6, xPosition: 304, yPosition: 126, width: W, height: H },
+  top: { containerID: 2, xPosition: 304, yPosition: 4, width: W, height: H }, // Power · Connection · Disconnect + hints
+  buttons: { containerID: 6, xPosition: 304, yPosition: 110, width: W, height: H },
 };
 
 function texts() {
   const r = render(s);
   return {
     capture: ".",
-    header: r.header,
     status: r.status + imageError,
   };
 }
@@ -85,7 +73,7 @@ function texts() {
 function remotePage() {
   const t = texts();
   return {
-    containerTotalNum: 7,
+    containerTotalNum: 6,
     textObject: Object.entries(TEXTS).map(
       ([name, p]) =>
         new TextContainerProperty({
@@ -104,23 +92,22 @@ function remotePage() {
 const sent: Record<string, string> = {};
 function show() {
   const t = texts();
-  for (const name of ["header", "status"] as const) {
-    if (sent[name] === t[name]) continue; // only text that changed goes over Bluetooth
-    sent[name] = t[name];
-    bridge.textContainerUpgrade(
-      new TextContainerUpgrade({
-        containerID: TEXTS[name].containerID,
-        containerName: name,
-        content: t[name],
-      }),
-    );
-  }
+  if (render(s).header !== connection) redraw("top"); // the TV name and dot are drawn in the top image
+  if (sent.status === t.status) return; // only text that changed goes over Bluetooth
+  sent.status = t.status;
+  bridge.textContainerUpgrade(
+    new TextContainerUpgrade({
+      containerID: TEXTS.status.containerID,
+      containerName: "status",
+      content: t.status,
+    }),
+  );
 }
 
 // One image send at a time (parallel sends lock the bridge); only redraw the parts that changed.
-const dirty = new Set<"pad" | "buttons" | "hints">();
+const dirty = new Set<"pad" | "buttons" | "top">();
 let drawing = false;
-function redraw(...parts: ("pad" | "buttons" | "hints")[]) {
+function redraw(...parts: ("pad" | "buttons" | "top")[]) {
   parts.forEach((p) => dirty.add(p));
   if (!drawing) void drain();
 }
@@ -159,11 +146,15 @@ async function drain() {
         const strips = () => cached(`pad-${m}`, () => dpad(null, m));
         ok = await sendIfChanged("padTop", `pad-${m}`, async () => (await strips())[0]);
         ok = (await sendIfChanged("padBottom", `pad-${m}`, async () => (await strips())[1])) && ok;
-      } else if (part === "hints") {
-        ok = await sendIfChanged("hints", mode, () => cached(`hints-${mode}`, () => hintsImage(hints(mode))));
+      } else if (part === "top") {
+        connection = render(s).header;
+        const ring = mode === "buttons" && sel < 3 ? sel : -1;
+        const id = `${mode}-${ring}-${connection}`;
+        ok = await sendIfChanged("top", id, () => cached(id, () => top(mode, ring, connection, hints(mode))));
       } else {
-        const id = mode === "buttons" ? `buttons-${sel}` : mode === "volume" ? "volume" : "nav";
-        ok = await sendIfChanged("buttons", id, () => cached(id, () => buttons(null, mode, sel)));
+        const ring = mode === "buttons" && sel >= 3 ? sel : -1;
+        const id = `${mode === "buttons" ? "buttons" : mode === "volume" ? "volume" : "nav"}-${ring}`;
+        ok = await sendIfChanged("buttons", id, () => cached(id, () => buttons(mode, ring)));
       }
       // A failed upload would leave the old mode's picture up: try that part again, twice at most.
       if (!ok && (retries[part] = (retries[part] ?? 0) + 1) <= 2) dirty.add(part);
@@ -239,11 +230,13 @@ function onRemote(e: EvenHubEvent) {
 function run(g: Gesture) {
   const a = act(g, mode, sel);
   if (!a) return;
+  if ("exit" in a) return void bridge.shutDownPageContainer(1); // the glasses' exit dialog (Even Hub rule)
   if ("key" in a) {
-    if (a.key === "disconnect")
-      void disconnect().then((ok) => {
+    if (a.key === "connect" || a.key === "disconnect")
+      void tvAction(a.key).then((ok) => {
         if (!ok) return setError(ERRORS.bridge_down);
-        s.disconnected = true;
+        s.disconnected = a.key === "disconnect";
+        if (a.key === "connect") void refresh();
         show();
       });
     else void press(a.key);
@@ -251,22 +244,22 @@ function run(g: Gesture) {
   if ("mode" in a && a.mode) {
     mode = a.mode;
     show();
-    return redraw("pad", "buttons", "hints");
+    return redraw("pad", "buttons", "top");
   }
   if ("select" in a) {
     sel = a.select;
-    redraw("buttons");
+    redraw("buttons", "top");
   }
 }
 
 async function main() {
   bridge = await waitForEvenAppBridge();
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
-  redraw("pad", "buttons", "hints");
+  redraw("pad", "buttons", "top");
   bridge.onEvenHubEvent(onRemote);
   await refresh();
   // Poll the bridge (local, cheap) so the connection dot and errors stay current.
-  poll = setInterval(refresh, 2000);
+  setInterval(refresh, 2000);
 }
 
 main();

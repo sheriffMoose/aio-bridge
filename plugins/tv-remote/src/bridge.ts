@@ -38,14 +38,16 @@ export async function tvStatus(
   }
 }
 
-/** Drops the TV link; the bridge reconnects on the next key. False if the bridge didn't answer. */
-export async function disconnect(fetchFn: FetchFn = fetch, timeoutMs = 2000): Promise<boolean> {
+/** Tells the bridge to drop or re-open the TV link; false when the bridge is down. */
+export async function tvAction(
+  action: "connect" | "disconnect",
+  fetchFn: FetchFn = fetch,
+  timeoutMs = 2000,
+): Promise<boolean> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    return (
-      (await fetchFn(`${BRIDGE}/tv/disconnect`, { method: "POST", signal: abort.signal })).status === 204
-    );
+    return (await fetchFn(`${BRIDGE}/tv/${action}`, { method: "POST", signal: abort.signal })).status === 204;
   } catch {
     return false;
   } finally {

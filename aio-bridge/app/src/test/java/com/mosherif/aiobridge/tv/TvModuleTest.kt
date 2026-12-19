@@ -112,6 +112,14 @@ class TvModuleTest {
     }
 
     @Test
+    fun connect() {
+        // The plugin's Connection button reconnects after a Disconnect without sending a TV key.
+        val r = module(null).handle("POST", "/connect")!!
+        assertEquals(204, r.status)
+        assertEquals(1, connects)
+    }
+
+    @Test
     fun keyWaitsForReconnect() {
         val tv = FakeTv(TvState.CONNECTING)
         Thread {

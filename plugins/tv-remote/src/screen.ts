@@ -29,12 +29,12 @@ export type ScreenState = {
 const MODE_HINTS = {
   horizontal: "↔ Navigate · hold ↕",
   vertical: "↕ Navigate · hold Vol",
-  volume: "Volume · hold Buttons",
+  volume: "Volume · tap Mute · hold Buttons",
   buttons: "Buttons · hold ↔",
 } as const;
 
 /** The gesture cheat sheet for the current mode. */
-export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Back`;
+export const hints = (mode: keyof typeof MODE_HINTS) => `${MODE_HINTS[mode]}\n2×tap Exit`;
 
 /** Text for the TV-name pill and the status line. */
 

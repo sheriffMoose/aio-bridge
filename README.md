@@ -50,16 +50,16 @@ To package: `npm run build`, then `evenhub pack app.json dist -o tv-remote.ehpk`
 
 Hold cycles the mode. The outline on the glasses shows which one is active.
 
-| Mode                | Swipe                                  | Tap      | Hold      |
-| ------------------- | -------------------------------------- | -------- | --------- |
-| ↔ Navigate (start)  | Left / Right                           | OK       | → ↕       |
-| ↕ Navigate          | Up / Down                              | OK       | → Volume  |
-| Volume (bottom row) | Vol + / Vol −                          | Home     | → Buttons |
-| Buttons (top row)   | move the ring: Disconnect, Power, Mute | press it | → ↔       |
+| Mode                 | Swipe                                                          | Tap      | Hold      |
+| -------------------- | -------------------------------------------------------------- | -------- | --------- |
+| ↔ Navigate (start)   | Left / Right                                                   | OK       | → ↕       |
+| ↕ Navigate           | Up / Down                                                      | OK       | → Volume  |
+| Volume (bottom row)  | Vol + / Vol −                                                  | Mute     | → Buttons |
+| Buttons (top 2 rows) | move the ring: Power, Connection, Disconnect, Back, Home, Mute | press it | → ↔       |
 
-- Double tap is always **Back**.
-- Home, Power and Disconnect return to ↔.
-- The glasses' own menu (tap + hold) closes the plugin.
+- Double tap **exits** (the glasses' exit dialog).
+- Power, Connection, Disconnect and Home return to ↔; Back and Mute stay in Buttons.
+- Connection shows the TV name; pressing it reconnects.
 
 ## Bridge API
 
@@ -71,6 +71,7 @@ All on `http://127.0.0.1:8770`, phone-local only.
 | GET    | `/tv/status`     | `{paired, connected, name, volume, volumeMax, muted, app}`. `volume` and `app` are null when the TV doesn't report them.                            |
 | POST   | `/tv/key/{key}`  | 204. Keys: `up down left right ok back home playpause volup voldown mute power`. Errors: 404 `unknown_key`, 503 `not_paired`, 503 `tv_unreachable`. |
 | POST   | `/tv/disconnect` | 204. The next key reconnects.                                                                                                                       |
+| POST   | `/tv/connect`    | 204. Reconnects without sending a key.                                                                                                              |
 
 ## Credits
 
