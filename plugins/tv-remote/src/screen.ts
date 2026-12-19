@@ -1,6 +1,6 @@
 export const ERRORS = {
-  bridge_down: "Bridge not running – open AIO Bridge",
-  not_paired: "Pair your TV in AIO Bridge",
+  bridge_down: "Open AIO Bridge", // short: the status card fits ~25 characters
+  not_paired: "Pair TV in AIO Bridge",
   tv_unreachable: "TV offline",
 } as const;
 

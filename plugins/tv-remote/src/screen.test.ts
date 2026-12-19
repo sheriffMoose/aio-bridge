@@ -17,7 +17,7 @@ describe("render", () => {
     expect(render({ tvName: "TV", last: { key: "ok", ok: false }, error: null }).status).toBe("OK  ✗");
   });
 
-  it.each(["Bridge not running – open AIO Bridge", "Pair your TV in AIO Bridge", "TV offline"])(
+  it.each(["Open AIO Bridge", "Pair TV in AIO Bridge", "TV offline"])(
     "error %s replaces the status and empties the dot",
     (error) => {
       const r = render({ tvName: null, last: { key: "ok", ok: true }, error });
@@ -25,4 +25,9 @@ describe("render", () => {
       expect(r.status).toBe(error);
     },
   );
+
+  it.each(["Open AIO Bridge", "Pair TV in AIO Bridge", "TV offline"])("%s fits one status line", (error) => {
+    // the status card fits about 25 characters before it wraps
+    expect(render({ tvName: "TV", last: null, error }).status.length).toBeLessThanOrEqual(25);
+  });
 });

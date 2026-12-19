@@ -233,7 +233,7 @@ function run(g: Gesture) {
   if (!a) return;
   if ("key" in a) {
     if (a.key === "disconnect")
-      void disconnect().then((ok) => status(ok ? "Disconnected – any key reconnects" : ERRORS.bridge_down));
+      void disconnect().then((ok) => status(ok ? "Disconnected" : ERRORS.bridge_down));
     else void press(a.key);
   }
   if ("mode" in a && a.mode) {
