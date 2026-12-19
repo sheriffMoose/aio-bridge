@@ -142,6 +142,8 @@ let resend = () => {};
 
 async function follow() {
   resend();
+  // Bluetooth broadcasts can be missed (Samsung sends some only to its own apps): look again each minute too.
+  setInterval(() => void devices().then(draw, () => {}), 60_000);
   for (;;) {
     try {
       state.phone = await aio.call<Level>("battery.level");
@@ -176,7 +178,7 @@ async function devices() {
     ).devices;
   } catch (e) {
     if (code(e) !== 2) throw e;
-    setNote("Allow Nearby devices in AIO Battery to see earbuds"); // module error 2: permission not granted
+    setNote("Allow Nearby devices in AIO Bridge to see earbuds"); // module error 2: permission not granted
   }
 }
 

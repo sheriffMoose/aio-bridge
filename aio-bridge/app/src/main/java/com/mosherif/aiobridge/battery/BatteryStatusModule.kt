@@ -114,7 +114,8 @@ class BatteryStatusModule(private val context: Context) : Module {
                 val level = runCatching { d.javaClass.getMethod("getBatteryLevel").invoke(d) as Int }.getOrDefault(-1)
                 Gadget.of(d.name ?: return@mapNotNull null, d.bluetoothClass?.majorDeviceClass ?: 0, level)
             }
-        return JSONObject().put("devices", JSONArray(list.sortedByDescending { it.kind == "audio" }.map { it.json() }))
+        // distinctBy: LE Audio earbuds are bonded twice (classic and LE) under one name.
+        return JSONObject().put("devices", JSONArray(list.distinctBy { it.name }.sortedByDescending { it.kind == "audio" }.map { it.json() }))
     }
 
     private companion object {
