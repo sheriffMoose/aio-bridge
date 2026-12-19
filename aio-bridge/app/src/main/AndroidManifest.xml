@@ -37,6 +37,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Reads the Even app's "G2: 47%  R1: 60%" notification: the ring's battery isn't available anywhere else. -->
+        <service
+            android:name=".battery.EvenNotification$Listener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <service
             android:name=".core.BridgeService"
             android:exported="false"

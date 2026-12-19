@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge
 
+import com.mosherif.aiobridge.battery.EvenNotification
 import android.animation.LayoutTransition
 import android.app.Activity
 import android.app.AlertDialog
@@ -306,7 +307,7 @@ class MainActivity : Activity() {
                     if (w.equals("even", true)) "Even" else w
                 }
             }
-            cell.ring.level = report?.battery?.takeIf { on != false }
+            cell.ring.level = (EvenNotification.levels[model] ?: report?.battery)?.takeIf { on != false }
             cell.state.text =
                 when {
                     on == null -> "Allow Nearby devices to see this"
@@ -325,7 +326,7 @@ class MainActivity : Activity() {
         val grants = hub.tokens.list()
         val key =
             listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"),
-                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost, asking, tvError,
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), EvenNotification.allowed(this), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
         shown = key
@@ -430,6 +431,14 @@ class MainActivity : Activity() {
                 if (nearby) null
                 else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) }
                     .apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                if (EvenNotification.allowed(this)) null
+                else button("Allow notification access, for the ring's battery") {
+                    val listener = android.content.ComponentName(this, EvenNotification.Listener::class.java).flattenToString()
+                    startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener),
+                    )
+                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
             )
         }
     }

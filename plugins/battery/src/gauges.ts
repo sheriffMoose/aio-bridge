@@ -37,7 +37,7 @@ export function gauges(s: {
   if (s.ring) out.push(fixed("Ring", "ring", s.ring));
   for (const d of s.devices) {
     const kind = (
-      ["audio", "watch", "phone"].includes(d.kind) ? d.kind : "other"
+      ["ring", "audio", "watch", "phone"].includes(d.kind) ? d.kind : "other"
     ) as Kind;
     out.push({
       name: shortName(d.name),

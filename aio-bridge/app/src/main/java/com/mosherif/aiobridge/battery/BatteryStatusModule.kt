@@ -83,6 +83,7 @@ class BatteryStatusModule(private val context: Context) : Module {
         }
 
     init {
+        EvenNotification.onChange = { runCatching { devices() }.onSuccess { sink?.invoke("devices_changed", it) } }
         context.registerReceiver(phone, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val f = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
@@ -108,7 +109,12 @@ class BatteryStatusModule(private val context: Context) : Module {
 
     /** {devices: [...]}, or error 2 until Nearby devices is allowed. */
     private fun devices(): JSONObject {
-        if (!allowed()) throw AioError(2, "open AIO Bridge and allow Nearby devices")
+        // The ring first: the glasses get their own level from the Even SDK, but not the ring's.
+        val ring = EvenNotification.levels["ring1"]?.let { listOf(Gadget("Even R1", "ring", it)) }.orEmpty()
+        if (!allowed()) {
+            if (ring.isEmpty()) throw AioError(2, "open AIO Bridge and allow Nearby devices")
+            return JSONObject().put("devices", JSONArray(ring.map { it.json() }))
+        }
         val list =
             context.getSystemService(BluetoothManager::class.java).adapter?.bondedDevices.orEmpty().mapNotNull { d ->
                 // getBatteryLevel is hidden API (stable since Android 8.1): -1 when not connected or not reported.
@@ -116,7 +122,7 @@ class BatteryStatusModule(private val context: Context) : Module {
                 Gadget.of(d.name ?: return@mapNotNull null, d.bluetoothClass?.majorDeviceClass ?: 0, level)
             }
         // distinctBy: LE Audio earbuds are bonded twice (classic and LE) under one name.
-        return JSONObject().put("devices", JSONArray(list.distinctBy { it.name }.sortedByDescending { it.kind == "audio" }.map { it.json() }))
+        return JSONObject().put("devices", JSONArray((ring + list.distinctBy { it.name }.sortedByDescending { it.kind == "audio" }).map { it.json() }))
     }
 
     private companion object {
