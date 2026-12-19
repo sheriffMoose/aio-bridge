@@ -70,6 +70,6 @@ class TvModule(
     private fun error(status: Int, code: String) = BridgeResponse(status, JSONObject().put("error", code).toString())
 
     private companion object {
-        const val CONNECT_WAIT_MS = 3000L
+        const val CONNECT_WAIT_MS = 1500L // under the plugin's 2 s key timeout
     }
 }

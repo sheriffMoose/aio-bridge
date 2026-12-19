@@ -3,6 +3,7 @@ package com.mosherif.aiobridge.tv
 import com.mosherif.aiobridge.core.BridgeResponse
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -118,6 +119,14 @@ class TvModuleTest {
         }.start()
         assertEquals(204, module(tv).handle("POST", "/key/ok")!!.status)
         assertEquals(listOf(23), tv.sent)
+    }
+
+    @Test
+    fun keyGivesUpBeforeThePluginDoes() {
+        // The plugin aborts a key after 2 s; the bridge must answer first or the key lands late and twice.
+        val t0 = System.currentTimeMillis()
+        assertEquals(503, module(FakeTv(TvState.CONNECTING)).handle("POST", "/key/ok")!!.status)
+        assertTrue(System.currentTimeMillis() - t0 < 1800)
     }
 
     @Test
