@@ -17,6 +17,7 @@ import { KeyClient } from "./client";
 import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
 import { ERRORS, hints, render, type ScreenState } from "./screen";
+import { phoneHtml } from "./phone";
 
 let aio: AioClient;
 let client: KeyClient;
@@ -91,8 +92,18 @@ function remotePage() {
   };
 }
 
+/** The page the Even app shows on the phone; redrawn whenever the glasses' status changes. */
+let shownPage = "";
+function showPhone() {
+  const html = phoneHtml(s);
+  if (html === shownPage) return;
+  shownPage = html;
+  document.getElementById("app")!.innerHTML = html;
+}
+
 const sent: Record<string, string> = {};
 function show() {
+  showPhone();
   const t = texts();
   if (render(s).header !== connection) redraw("top"); // the TV name and dot are drawn in the top image
   if (sent.status === t.status) return; // only text that changed goes over Bluetooth
@@ -312,6 +323,7 @@ function run(g: Gesture) {
 async function main() {
   bridge = await waitForEvenAppBridge();
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
+  showPhone();
   redraw("pad", "buttons", "top");
   bridge.onEvenHubEvent(onRemote);
   aio = new AioClient({

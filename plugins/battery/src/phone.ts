@@ -1,4 +1,5 @@
 import { gauges, type Gauge } from "./gauges";
+import { symbol } from "./symbols";
 
 /** The Even app's phone page: every device as a card, or first what to do when something is missing. */
 export function phoneHtml(
@@ -9,8 +10,8 @@ export function phoneHtml(
   const list = gauges(s, Infinity, (n) => n);
   const top =
     note === idle
-      ? `<p class="live">● Live on your glasses</p>`
-      : `<section class="todo"><h2>To see your batteries</h2><p>${esc(note)}</p></section>`;
+      ? `<p class="live">${symbol("sensors")}Live on your glasses</p>`
+      : `<section class="todo">${symbol("info")}<p>${esc(note)}</p></section>`;
   return `${top}<div class="grid">${list.map(card).join("")}</div>
 <section class="help"><h2>How to use</h2><ul>
 <li>Open Battery Status on your glasses: the same gauges show there.</li>
@@ -30,7 +31,7 @@ function card(g: Gauge): string {
   const value = p === null ? "" : arc(p / 100, p <= 15 ? "low" : "level");
   return `<div class="card"><svg viewBox="0 0 80 80">${arc(1, "track")}${value}
 <text x="40" y="46">${p === null ? "–" : `${p}%`}</text></svg>
-<div class="name">${esc(g.name)}</div>${g.charging ? `<div class="charging">⚡ Charging</div>` : ""}</div>`;
+<div class="name">${esc(g.name)}</div>${g.charging ? `<div class="charging">${symbol("bolt")}Charging</div>` : ""}</div>`;
 }
 
 const esc = (t: string) =>

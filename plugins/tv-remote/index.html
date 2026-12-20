@@ -4,9 +4,105 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TV Remote</title>
+    <style>
+      body {
+        margin: 0;
+        background: #262626;
+        color: #ececec;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        padding: 20px 16px;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      h2 {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #9a9a9a;
+        margin: 0 0 8px;
+      }
+      .sym {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex: none;
+        vertical-align: -4px;
+        margin-right: 8px;
+      }
+      .todo {
+        display: flex;
+        align-items: flex-start;
+        background: #33302a;
+        border-left: 3px solid #d8a84e;
+        padding: 12px 14px;
+        margin-bottom: 20px;
+      }
+      .todo .sym {
+        color: #d8a84e;
+        margin-top: 2px;
+      }
+      .todo p {
+        margin: 0;
+      }
+      .help {
+        margin-top: 28px;
+        color: #a8a8a8;
+        font-size: 14px;
+      }
+      .help ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      .state {
+        display: flex;
+        align-items: center;
+        font-size: 17px;
+        margin: 0 0 4px;
+      }
+      .state.on {
+        color: #ececec;
+      }
+      .state.on .sym {
+        color: #7fcf95;
+      }
+      .state.off {
+        color: #a8a8a8;
+      }
+      .last {
+        color: #a8a8a8;
+        margin: 0 0 24px;
+        font-size: 14px;
+      }
+      .last .sym {
+        width: 16px;
+        height: 16px;
+        margin: 0 0 0 4px;
+        vertical-align: -3px;
+      }
+      .guide > p {
+        margin: 0 0 6px;
+        color: #a8a8a8;
+        font-size: 14px;
+      }
+      .mode {
+        display: flex;
+        align-items: flex-start;
+        padding: 10px 0;
+        border-top: 1px solid #383838;
+      }
+      .mode .sym {
+        color: #9a9a9a;
+        margin: 2px 12px 0 0;
+      }
+    </style>
   </head>
   <body>
-    <pre id="log">TV Remote: open on the glasses</pre>
+    <main id="app">TV Remote</main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
