@@ -67,7 +67,7 @@ def badge_paths():
         (ax, ay), (bx, by), (cx, cy), (dx, dy) = pts
         links.append(f"M{ax:.2f},{ay:.2f} L{bx:.2f},{by:.2f} A{r},{r} 0 0 1 {cx:.2f},{cy:.2f} L{dx:.2f},{dy:.2f} A{r},{r} 0 0 1 {ax:.2f},{ay:.2f} Z")
     circle = lambda r: f"M{BX - r},{BY} A{r},{r} 0 1 0 {BX + r},{BY} A{r},{r} 0 1 0 {BX - r},{BY} Z"
-    return circle(11.2), circle(9.4), links
+    return circle(9.9), circle(9.4), links  # 0.5 dp separating ring
 
 
 def vector():

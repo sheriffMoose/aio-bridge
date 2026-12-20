@@ -1,6 +1,6 @@
 """Turns Even Realities' store images (transparent PNGs or renders on black) into the app's art.
 
-  python tools/glasses.py <icon-render.jpg> <ring.jpg> g2_a_grey1=<front.jpg|png> ...      (from aio-bridge/)
+  python tools/glasses.py <ring.jpg> g2_b_grey1=<front.jpg|png> g2_a_grey1=... ...      (from aio-bridge/)
 
 Writes into drawable-nodpi/: device_ring.png (gauge picture), one <style>_<colour>.png per glasses variant (header
 art with a soft floor shadow, also used in the gauge) and ic_launcher_glasses.png
@@ -55,6 +55,17 @@ def darken(img: Image.Image, k: float = 0.3) -> Image.Image:
     return Image.merge("RGBA", [c.point(lambda v: int(v * k)) for c in (r, g, b)] + [a])
 
 
+def half_icon(front: Image.Image) -> Image.Image:
+    """Launcher art: the left half of the square G2 B front view (cut at the bridge), near black, no floor shadow."""
+    half = front.crop((36, 0, 470, 233))
+    r, g, b, a = half.split()
+    half = Image.merge("RGBA", (r, g, b, a.point(lambda v: 0 if v < 40 else v)))
+    art = darken(half.resize((282, round(half.height * 282 / half.width)), Image.LANCZOS), 0.6)
+    icon = Image.new("RGBA", (432, 432))
+    icon.alpha_composite(art, (94, 124))  # the cut edge runs past the middle 72 dp that launchers show
+    return icon
+
+
 def small(img: Image.Image, box: int, fill: float = 1.0) -> Image.Image:
     """Fit into a transparent square, for the battery gauges; [fill] shrinks it inside the square."""
     img = img.copy()
@@ -72,19 +83,16 @@ def load(path: str) -> Image.Image:
     return cutout(img)
 
 
-def main(icon_render: str, ring: str, variants: list[str]):
+def main(ring: str, variants: list[str]):
     out = RES / "drawable-nodpi"
     out.mkdir(exist_ok=True)
     small(load(ring), 240, 0.7).save(out / "device_ring.png", optimize=True)  # 0.7: the ring fills its square, glasses don't
     for v in variants:  # name=path, e.g. g2_b_grey1=front.jpg
         name, path = v.split("=", 1)
         staged(load(path), 900, 70).save(out / f"{name}.png", optimize=True)
-    icon = Image.new("RGBA", (432, 432))
-    art = darken(staged(load(icon_render), 300, 0))
-    icon.alpha_composite(art, ((432 - art.width) // 2 + 6, (432 - art.height) // 2 - 10))
-    icon.save(out / "ic_launcher_glasses.png", optimize=True)
+    half_icon(Image.open(out / "g2_b_grey1.png").convert("RGBA")).save(out / "ic_launcher_glasses.png", optimize=True)
     print(f"wrote device_ring.png, {len(variants)} glasses pictures and ic_launcher_glasses.png")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3:])
+    main(sys.argv[1], sys.argv[2:])
