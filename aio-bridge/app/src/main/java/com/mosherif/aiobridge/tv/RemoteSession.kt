@@ -48,9 +48,10 @@ class RemoteSession(
         }
     }
 
+    /** Safe from the main thread: closing a TLS socket writes to the network, so it closes on its own thread. */
     fun stop() {
         running = false
-        socket?.close()
+        socket?.let { s -> Thread({ runCatching { s.close() } }, "tv-close").start() }
         thread?.interrupt()
     }
 
