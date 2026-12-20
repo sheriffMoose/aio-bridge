@@ -42,7 +42,7 @@ current terms. Questions: contact the developer through the Even Hub store page.
 - Permissions: Local network only; Other: "Talks to the AIO Bridge app on this phone (127.0.0.1:8770) to read battery
   levels"
 - Data collection: none (no location, no AI)
-- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/tag/v1.0.0
+- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/latest
 
 ## Assets
 

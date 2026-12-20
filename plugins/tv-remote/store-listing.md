@@ -42,7 +42,7 @@ contact the developer through the Even Hub store page.
   keys to your TV"
 - Data collection: none (no location, no AI)
 - Third-party services: leave empty (listing AIO Bridge there makes the generated policy say data is shared)
-- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/tag/v1.0.0
+- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/latest
 
 ## Assets
 
