@@ -45,6 +45,21 @@ PC must be on the same Wi-Fi, and the dev server must keep running.
 
 To package: `npm run build`, then `evenhub pack app.json dist -o tv-remote.ehpk`.
 
+### Agent (glasses)
+
+```powershell
+cd plugins\agent
+npm install
+npm test
+npm run dev
+```
+
+Open the dev URL in the Even app (`evenhub qr --url http://<PC IP>:5173`), then on the phone page enter the even-agent
+address (`http://<PC Tailscale IP>:18789`) and its token (`token.txt`), and tap **Save**. even-agent and its speech
+worker must be running. Tap on the glasses to talk and tap again to stop; double-tap exits.
+
+To package: `npm run build`, then `evenhub pack app.json dist -o agent.ehpk`.
+
 ## Pair the TV (once)
 
 1. Phone and TV on the same Wi-Fi.
