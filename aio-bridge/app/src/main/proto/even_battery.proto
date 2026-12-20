@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+// From github.com/Commute773/g2-r1-re-tools-and-guide proto/g2/g2_setting.proto (MIT), extracted from the Even app.
+// Only the fields Battery Status reads; protobuf skips the rest.
+option java_package = "com.mosherif.aiobridge.battery.proto";
+option java_multiple_files = true;
+
+message DeviceReceiveRequestFromAPP {
+  uint32 settingInfoType = 1;
+  uint32 battery = 12;
+  uint32 chargingStatus = 13;
+}
+
+message G2SettingPackage {
+  uint32 commandId = 1;
+  uint32 magicRandom = 2;
+  DeviceReceiveRequestFromAPP deviceReceiveRequestFromApp = 4;
+}
