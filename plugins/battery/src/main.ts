@@ -18,6 +18,7 @@ import {
 } from "../../aio-client/aio-client";
 import { board, H, W } from "./draw";
 import { gauges, type Gadget, type Level } from "./gauges";
+import { phoneHtml } from "./phone";
 
 let bridge: EvenAppBridge;
 let aio: AioClient;
@@ -87,6 +88,7 @@ let drawn = "";
 let drawing = false;
 /** Sends only what changed; one redraw at a time, the latest state wins. */
 async function draw() {
+  showPhone();
   const list = gauges(state);
   const key = JSON.stringify(list);
   if (key === drawn || drawing) return;
@@ -107,9 +109,19 @@ async function draw() {
   if (JSON.stringify(gauges(state)) !== drawn) void draw();
 }
 
+/** The page the Even app shows on the phone; redrawn with the glasses, from the same state. */
+let shownPage = "";
+function showPhone() {
+  const html = phoneHtml(state, note || IDLE, IDLE);
+  if (html === shownPage) return;
+  shownPage = html;
+  document.getElementById("app")!.innerHTML = html;
+}
+
 let shownNote = IDLE;
 function setNote(text: string) {
   note = text;
+  showPhone();
   if (note === shownNote) return;
   shownNote = note;
   void bridge.textContainerUpgrade(

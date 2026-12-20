@@ -16,14 +16,18 @@ export const MAX = 4;
  * Phone and glasses always have a slot (a dash while unknown); the ring only once it has reported; then Bluetooth
  * devices (earbuds first, as the module sorts them) fill what is left.
  */
-export function gauges(s: {
-  phoneName?: string;
-  glassesName?: string;
-  phone?: Level;
-  glasses?: Level;
-  ring?: Level;
-  devices: Gadget[];
-}): Gauge[] {
+export function gauges(
+  s: {
+    phoneName?: string;
+    glassesName?: string;
+    phone?: Level;
+    glasses?: Level;
+    ring?: Level;
+    devices: Gadget[];
+  },
+  max = MAX,
+  short = shortName, // the phone page has room for full names
+): Gauge[] {
   const fixed = (name: string, kind: Kind, l?: Level): Gauge => ({
     name,
     kind,
@@ -31,8 +35,8 @@ export function gauges(s: {
     charging: l?.charging ?? false,
   });
   const out = [
-    fixed(shortName(s.phoneName ?? "Phone"), "phone", s.phone),
-    fixed(shortName(s.glassesName ?? "Glasses"), "glasses", s.glasses),
+    fixed(short(s.phoneName ?? "Phone"), "phone", s.phone),
+    fixed(short(s.glassesName ?? "Glasses"), "glasses", s.glasses),
   ];
   if (s.ring) out.push(fixed("Ring", "ring", s.ring));
   for (const d of s.devices) {
@@ -40,13 +44,13 @@ export function gauges(s: {
       ["ring", "audio", "watch", "phone"].includes(d.kind) ? d.kind : "other"
     ) as Kind;
     out.push({
-      name: shortName(d.name),
+      name: short(d.name),
       kind,
       percent: d.percent,
       charging: false,
     });
   }
-  return out.slice(0, MAX);
+  return out.slice(0, max);
 }
 
 /** "Mostafa's Buds3" → "Buds3"; anything past 11 characters is cut, to fit under a gauge. */
