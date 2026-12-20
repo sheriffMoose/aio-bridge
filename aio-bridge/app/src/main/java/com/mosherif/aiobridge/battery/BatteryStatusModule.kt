@@ -81,12 +81,13 @@ class BatteryStatusModule(private val context: Context, val even: EvenBle = Even
     private val bluetooth =
         object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                runCatching { devices(cachedOnly = true) }.onSuccess { sink?.invoke("devices_changed", it) } // permission may be revoked
+                val s = sink ?: return // nobody listening: don't ask the glasses and ring for nothing
+                runCatching { devices(cachedOnly = true) }.onSuccess { s("devices_changed", it) } // permission may be revoked
             }
         }
 
     init {
-        val changed = { runCatching { devices(cachedOnly = true) }.onSuccess { sink?.invoke("devices_changed", it) }; Unit }
+        val changed = { sink?.let { s -> runCatching { devices(cachedOnly = true) }.onSuccess { s("devices_changed", it) } }; Unit }
         even.onChange = changed
         WatchBattery.onChange = changed
         context.registerReceiver(phone, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

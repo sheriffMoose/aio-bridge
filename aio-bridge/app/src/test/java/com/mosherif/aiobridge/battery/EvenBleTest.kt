@@ -76,4 +76,14 @@ class EvenBleTest {
     }
 
     @Test fun askWithoutPermissionReturnsNothing() = assertEquals(none, EvenBle({ throw SecurityException("no Nearby devices") }, { now }).fresh())
+
+    @Test fun disconnectedDeviceForgetsItsLevel() {
+        var answer = both
+        val ble = EvenBle({ answer }, { now })
+        ble.fresh()
+        answer = EvenLevels(null, null, g2Connected = false) // glasses in the case; the ring timed out
+        now += 61_000
+        assertEquals(EvenLevels(null, EvenLevel(96, false)), ble.fresh())
+    }
+
 }

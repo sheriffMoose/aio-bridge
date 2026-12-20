@@ -14,8 +14,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** The Even glasses' and ring's battery; null where there's no answer. */
-data class EvenLevels(val g2: EvenLevel?, val ring: EvenLevel?)
+/**
+ * The Even glasses' and ring's battery; null where there's no answer. An ask also says when a device wasn't connected
+ * ([g2Connected], [ringConnected] false), so its old answer is dropped instead of served for ten minutes.
+ */
+data class EvenLevels(val g2: EvenLevel?, val ring: EvenLevel?, val g2Connected: Boolean = true, val ringConnected: Boolean = true)
 
 /**
  * Asks the G2 and the R1 for their battery when someone wants it (never in the background), keeping each answer for a
@@ -42,8 +45,8 @@ class EvenBle(private val ask: (timeoutMs: Long) -> EvenLevels, private val cloc
                 lastAsk = clock()
                 val got = runCatching { ask(TIMEOUT_MS) }.getOrDefault(EvenLevels(null, null)) // e.g. Nearby devices revoked
                 val at = clock()
-                got.g2?.let { g2 = Stamped(it, at) }
-                got.ring?.let { ring = Stamped(it, at) }
+                got.g2?.let { g2 = Stamped(it, at) } ?: run { if (!got.g2Connected) g2 = null }
+                got.ring?.let { ring = Stamped(it, at) } ?: run { if (!got.ringConnected) ring = null }
                 changed = current() != before
             }
             current()
@@ -93,7 +96,7 @@ class EvenBle(private val ask: (timeoutMs: Long) -> EvenLevels, private val cloc
             val g2Result = AtomicReference<EvenLevel?>()
             val ringResult = AtomicReference<EvenLevel?>()
             val done = CountDownLatch((if (arms.isNotEmpty()) 1 else 0) + (if (ring != null) 1 else 0))
-            if (done.count == 0L) return EvenLevels(null, null)
+            if (done.count == 0L) return EvenLevels(null, null, g2Connected = false, ringConnected = false)
             val gatts = mutableListOf<BluetoothGatt>()
             try {
                 if (arms.isNotEmpty()) {
@@ -121,7 +124,7 @@ class EvenBle(private val ask: (timeoutMs: Long) -> EvenLevels, private val cloc
             } finally {
                 gatts.forEach { runCatching { it.disconnect(); it.close() } } // only our client goes; the Even app keeps its link
             }
-            return EvenLevels(g2Result.get(), ringResult.get())
+            return EvenLevels(g2Result.get(), ringResult.get(), g2Connected = arms.isNotEmpty(), ringConnected = ring != null)
         }
 
         /** isConnected is hidden API, stable since Android 5; it sees the links the Even app opened. */
