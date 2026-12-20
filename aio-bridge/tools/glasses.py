@@ -49,10 +49,16 @@ def staged(img: Image.Image, width: int, shadow: int) -> Image.Image:
     return canvas
 
 
-def small(img: Image.Image, box: int) -> Image.Image:
-    """Fit into a transparent square, for the battery gauges."""
+def darken(img: Image.Image, k: float = 0.3) -> Image.Image:
+    """Near-black frame for the launcher icon on its white background."""
+    r, g, b, a = img.split()
+    return Image.merge("RGBA", [c.point(lambda v: int(v * k)) for c in (r, g, b)] + [a])
+
+
+def small(img: Image.Image, box: int, fill: float = 1.0) -> Image.Image:
+    """Fit into a transparent square, for the battery gauges; [fill] shrinks it inside the square."""
     img = img.copy()
-    img.thumbnail((box, box), Image.LANCZOS)
+    img.thumbnail((int(box * fill), int(box * fill)), Image.LANCZOS)
     out = Image.new("RGBA", (box, box))
     out.alpha_composite(img, ((box - img.width) // 2, (box - img.height) // 2))
     return out
@@ -69,12 +75,12 @@ def load(path: str) -> Image.Image:
 def main(icon_render: str, ring: str, variants: list[str]):
     out = RES / "drawable-nodpi"
     out.mkdir(exist_ok=True)
-    small(load(ring), 240).save(out / "device_ring.png", optimize=True)
+    small(load(ring), 240, 0.7).save(out / "device_ring.png", optimize=True)  # 0.7: the ring fills its square, glasses don't
     for v in variants:  # name=path, e.g. g2_b_grey1=front.jpg
         name, path = v.split("=", 1)
         staged(load(path), 900, 70).save(out / f"{name}.png", optimize=True)
     icon = Image.new("RGBA", (432, 432))
-    art = staged(load(icon_render), 300, 0)
+    art = darken(staged(load(icon_render), 300, 0))
     icon.alpha_composite(art, ((432 - art.width) // 2 + 6, (432 - art.height) // 2 - 10))
     icon.save(out / "ic_launcher_glasses.png", optimize=True)
     print(f"wrote device_ring.png, {len(variants)} glasses pictures and ic_launcher_glasses.png")

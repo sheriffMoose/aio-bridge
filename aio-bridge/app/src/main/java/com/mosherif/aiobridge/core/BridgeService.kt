@@ -127,7 +127,7 @@ class BridgeService : Service() {
         // MIN: no status bar icon, folded into the silent section. Android requires the notification itself.
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Running in the background", NotificationManager.IMPORTANCE_MIN))
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("Your glasses are linked to this phone")
+            .setContentTitle("Glasses Connected!")
             .setContentText("Tap to choose what your glasses apps can use")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
