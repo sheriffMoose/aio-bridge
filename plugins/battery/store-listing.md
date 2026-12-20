@@ -31,6 +31,6 @@ servers.
 
 ## Assets
 
-- Screenshots: `screenshots/1-live-glasses.png`, `2-low-glasses.png` (Even simulator, 576×288), `3-phone-page.png` (the
+- Screenshots: `screenshots/1-live-glasses.png`, `2-ring-glasses.png` (Even simulator, 576×288), `3-phone-page.png` (the
   simulator's phone view)
 - Icon: `icon.png` (24×24, Even Hub icon rules); `icon-preview.png` is a 10× preview, not uploaded
