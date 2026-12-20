@@ -1,6 +1,6 @@
 // png.ts is a copy of TV Remote's: each plugin is packaged on its own, so it can't import across plugins.
 import { greyPng } from "./png";
-import type { Gauge, Kind } from "./gauges";
+import { fitName, type Gauge, type Kind } from "./gauges";
 
 import { BOARD_H, BOARD_W, layout } from "./layout";
 
@@ -131,9 +131,15 @@ export async function board(list: Gauge[]): Promise<number[][]> {
       bolt(g, 0, 0);
       g.restore();
     }
-    g.font = `${Math.round(15 * Math.min(s, 1.3))}px sans-serif`;
+    const name = fitName(
+      d.name,
+      BOARD_W / list.length - 6,
+      Math.round(15 * Math.min(s, 1.3)),
+      (t, px) => ((g.font = `${px}px sans-serif`), g.measureText(t).width),
+    );
+    g.font = `${name.px}px sans-serif`;
     g.fillStyle = "#bbb";
-    g.fillText(d.name, cx, nameY);
+    g.fillText(name.text, cx, nameY);
   });
   return Promise.all([
     tile(g, 0, 0),

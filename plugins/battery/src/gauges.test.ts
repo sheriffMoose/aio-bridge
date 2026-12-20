@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gauges, shortName } from "./gauges";
+import { fitName, gauges, shortName } from "./gauges";
 
 describe("gauges", () => {
   it("puts phone, glasses and ring first, then Bluetooth devices, at most four", () => {
@@ -33,7 +33,9 @@ describe("gauges", () => {
 describe("shortName", () => {
   it("drops the owner's name and keeps it short", () => {
     expect(shortName("Mostafa's Buds3")).toBe("Buds3");
-    expect(shortName("Mostafa’s Galaxy Watch7 (4AB2)")).toBe("Galaxy Watc…");
+    expect(shortName("Mostafa’s Galaxy Watch7 (4AB2)")).toBe(
+      "Galaxy Watch7 (4AB2)",
+    ); // draw.ts fits it by width
     expect(shortName("Pixel Buds")).toBe("Pixel Buds");
   });
   it("uses the phone's and glasses' own names when known", () => {
@@ -43,5 +45,30 @@ describe("shortName", () => {
       devices: [],
     });
     expect(g.map((x) => x.name)).toEqual(["Z Fold7", "Even G2"]);
+  });
+});
+
+describe("fitName", () => {
+  const measure = (t: string, px: number) => t.length * px * 0.5; // a monospace stand-in for measureText
+
+  it("keeps the font when the name fits", () => {
+    expect(fitName("Even R1", 100, 20, measure)).toEqual({
+      text: "Even R1",
+      px: 20,
+    });
+  });
+
+  it("shrinks the font before cutting", () => {
+    expect(fitName("Galaxy Z Fold7", 120, 20, measure)).toEqual({
+      text: "Galaxy Z Fold7",
+      px: 17,
+    });
+  });
+
+  it("cuts with an ellipsis only at the smallest font", () => {
+    const r = fitName("Galaxy Watch7 (4AB2)", 80, 20, measure);
+    expect(r.px).toBe(12);
+    expect(r.text.endsWith("…")).toBe(true);
+    expect(measure(r.text, r.px)).toBeLessThanOrEqual(80);
   });
 });

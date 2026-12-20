@@ -53,8 +53,21 @@ export function gauges(
   return out.slice(0, max);
 }
 
-/** "Mostafa's Buds3" → "Buds3"; anything past 11 characters is cut, to fit under a gauge. */
+/** "Mostafa's Buds3" → "Buds3". The width is fitted when drawn ([fitName]). */
 export function shortName(name: string): string {
-  const n = name.replace(/^.*?['’]s\s+/, "").trim();
-  return n.length > 11 ? n.slice(0, 11) + "…" : n;
+  return name.replace(/^.*?['’]s\s+/, "").trim();
+}
+
+/** A name under a gauge: a smaller font first (down to 12 px), then cut with "…" until it fits [maxW]. */
+export function fitName(
+  name: string,
+  maxW: number,
+  px: number,
+  measure: (text: string, px: number) => number,
+): { text: string; px: number } {
+  while (px > 12 && measure(name, px) > maxW) px--;
+  let text = name;
+  while (text.length > 1 && measure(text, px) > maxW)
+    text = text.replace(/…$/, "").slice(0, -1).trimEnd() + "…";
+  return { text, px };
 }

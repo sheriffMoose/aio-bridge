@@ -6,18 +6,17 @@
 
 **Description** (≤ 2000):
 
-See every battery you carry on your glasses: your phone, your G2, your R1 ring, your earbuds and your watch, each as a
+See every battery you carry on your glasses: your phone, your G2, your R1 ring and your earbuds, each as a
 ring gauge with its percentage, and a bolt shows what's charging.
 
 - Phone, G2 and R1 levels and charging state, read live from the devices
 - Bluetooth earbuds and headphones that report their battery
-- A Galaxy watch, through AIO Bridge's watch app
 - Updates by itself while it's open; double tap to exit
 
 Needs the free AIO Bridge app on your Android phone, running in the background. The first time you open Battery
 Status, tap Allow on your phone. To see earbuds, allow Nearby devices in AIO Bridge.
 
-**Changelog 1.0.0** (≤ 500): First beta: phone, G2, R1 ring, earbuds and watch batteries.
+**Changelog 1.0.0** (≤ 500): First beta: phone, G2, R1 ring and earbud batteries.
 
 The dashboard widget is left out of the package: Even Hub needs an HTTPS widget URL, and the Even app rejects AIO
 Bridge's self-signed certificate. It stays in dev preview (`npm run dev`).
@@ -32,4 +31,6 @@ servers.
 
 ## Assets
 
+- Screenshots: `screenshots/1-live-glasses.png`, `2-low-glasses.png` (Even simulator, 576×288), `3-phone-page.png` (the
+  simulator's phone view)
 - Icon: `icon.png` (24×24, Even Hub icon rules); `icon-preview.png` is a 10× preview, not uploaded
