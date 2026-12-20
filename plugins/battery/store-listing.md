@@ -55,5 +55,6 @@ current terms. Questions: contact the developer through the Even Hub store page.
 
 - Cover: `screenshots/0-cover.png` (576×288, the size Even Hub requires, same as the screenshots)
 - Screenshots: `screenshots/1-live-glasses.png`, `2-ring-glasses.png` (Even simulator, 576×288), `3-phone-page.png` (the
+- Widget: `screenshots/4-widget.png` (expanded) and `5-widget-card.png` (card), built from AIO Bridge's real widget images placed per `public/widget/layout.json` (the simulator has no dashboard)
   simulator's phone view)
 - Icon: `icon.png` (24×24, Even Hub icon rules); `icon-preview.png` is a 10× preview, not uploaded
