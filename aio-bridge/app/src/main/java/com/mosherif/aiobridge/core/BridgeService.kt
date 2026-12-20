@@ -42,8 +42,7 @@ object Bridge {
         var reg: ModuleRegistry? = null
         val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
         builtins.forEach(h::attach)
-        h.front.widgets["battery"] = { battery.widget(h.devices) }
-        com.mosherif.aiobridge.battery.EvenNotification.rebind(app)
+        h.front.widgets["battery"] = { battery.widget() }
         reg = ModuleRegistry(app, Approvals(kv), builtins, h.events, h::attach)
         registry = reg
         hub = h

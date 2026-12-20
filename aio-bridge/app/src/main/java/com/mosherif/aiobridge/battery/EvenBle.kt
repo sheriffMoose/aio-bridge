@@ -71,7 +71,11 @@ class EvenBle(private val ask: (timeoutMs: Long) -> EvenLevels, private val cloc
         const val KEEP_MS = 600_000L
         const val TIMEOUT_MS = 1_500L
 
-        fun forDevice(context: Context): EvenBle = EvenBle({ gattAsk(context.applicationContext, it) })
+        @Volatile private var shared: EvenBle? = null
+
+        /** The process-wide instance, so Battery Status, the widget and the app share one cache and one ask. */
+        @Synchronized
+        fun forDevice(context: Context): EvenBle = shared ?: EvenBle({ gattAsk(context.applicationContext, it) }).also { shared = it }
 
         private val ARM = Regex("""G\d+_\d+_([LR])_""", RegexOption.IGNORE_CASE)
         private const val RING = "EVEN R1_"

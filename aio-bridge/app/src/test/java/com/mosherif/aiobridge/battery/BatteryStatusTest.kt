@@ -36,4 +36,10 @@ class BatteryStatusTest {
         assertEquals(null, Gadget.of("Buds", 0x0400, -1))
         assertEquals(Gadget("Buds", "audio", 60), Gadget.of("Buds", 0x0400, 60))
     }
+
+    @Test
+    fun ringFromEvenBle() = assertEquals(listOf(Gadget("Even R1", "ring", 96)), ringGadget(EvenLevels(null, EvenLevel(96, false))))
+
+    @Test
+    fun noRingWithoutAnswer() = assertTrue(ringGadget(EvenLevels(EvenLevel(85, false), null)).isEmpty())
 }

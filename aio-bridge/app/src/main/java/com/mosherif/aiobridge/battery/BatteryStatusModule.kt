@@ -53,12 +53,15 @@ data class Gadget(val name: String, val kind: String, val percent: Int) {
     }
 }
 
+/** The Even R1 as a `devices` entry, when it answered. */
+internal fun ringGadget(levels: EvenLevels): List<Gadget> = listOfNotNull(levels.ring?.let { Gadget("Even R1", "ring", it.percent) })
+
 /**
  * The built-in `battery` module (Battery Status): `level` and `changed` for this phone; `devices` and
  * `devices_changed` for connected Bluetooth devices that report a level (needs AIO Bridge's Nearby devices
- * permission). The glasses' and ring's own levels come from glasses apps instead (`hub.device`).
+ * permission). The G2's and R1's levels come from asking them over Bluetooth ([EvenBle]).
  */
-class BatteryStatusModule(private val context: Context) : Module {
+class BatteryStatusModule(private val context: Context, val even: EvenBle = EvenBle.forDevice(context)) : Module {
     override val id = "battery"
     override val manifest = JSONObject(context.resources.openRawResource(R.raw.battery_module).bufferedReader().readText())
 
@@ -78,13 +81,14 @@ class BatteryStatusModule(private val context: Context) : Module {
     private val bluetooth =
         object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
-                runCatching { devices() }.onSuccess { sink?.invoke("devices_changed", it) } // permission may be revoked
+                runCatching { devices(cachedOnly = true) }.onSuccess { sink?.invoke("devices_changed", it) } // permission may be revoked
             }
         }
 
     init {
-        EvenNotification.onChange = { runCatching { devices() }.onSuccess { sink?.invoke("devices_changed", it) } }
-        WatchBattery.onChange = EvenNotification.onChange
+        val changed = { runCatching { devices(cachedOnly = true) }.onSuccess { sink?.invoke("devices_changed", it) }; Unit }
+        even.onChange = changed
+        WatchBattery.onChange = changed
         context.registerReceiver(phone, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val f = IntentFilter(BATTERY_LEVEL_CHANGED).apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
@@ -106,22 +110,22 @@ class BatteryStatusModule(private val context: Context) : Module {
         this.sink = sink
     }
 
-    /** The dashboard widget's data; the glasses' level comes from the Even notification or a glasses app's report. */
-    fun widget(reports: com.mosherif.aiobridge.hub.Devices): String {
+    /** The dashboard widget's data, the G2's and R1's levels asked for over Bluetooth. */
+    fun widget(): String {
         val phone = runCatching { call("level", JSONObject()) as JSONObject }.getOrNull()
             ?.let { BatteryWidget.Entry(it.optString("name", "Phone"), it.getInt("percent"), "phone", it.getBoolean("charging")) }
-        val glasses = EvenNotification.levels["g2"] ?: reports.latest("g2")?.battery
+        val glasses = even.fresh().g2?.percent
         val devices = runCatching { devices().getJSONArray("devices") }.getOrDefault(JSONArray())
         return BatteryWidget.json(BatteryWidget.entries(phone, glasses, devices))
     }
 
     private fun allowed() = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
-    /** {devices: [...]}, or error 2 until Nearby devices is allowed. */
-    private fun devices(): JSONObject {
+    /** {devices: [...]}, or error 2 until Nearby devices is allowed. [cachedOnly]: don't wait for Bluetooth (main thread). */
+    private fun devices(cachedOnly: Boolean = false): JSONObject {
         // The ring first: the glasses get their own level from the Even SDK, but not the ring's.
         val watch = WatchBattery.current(context)
-        val ring = EvenNotification.levels["ring1"]?.let { listOf(Gadget("Even R1", "ring", it)) }.orEmpty() +
+        val ring = ringGadget(if (cachedOnly) even.cached() else even.fresh()) +
             listOfNotNull(watch?.let { Gadget(it.name, "watch", it.percent) })
         if (!allowed()) {
             if (ring.isEmpty()) throw AioError(2, "open AIO Bridge and allow Nearby devices")

@@ -1,7 +1,7 @@
 package com.mosherif.aiobridge
 
 import com.mosherif.aiobridge.agent.AgentListener
-import com.mosherif.aiobridge.battery.EvenNotification
+import com.mosherif.aiobridge.battery.EvenBle
 import android.animation.LayoutTransition
 import android.app.Activity
 import android.app.AlertDialog
@@ -295,7 +295,7 @@ class MainActivity : Activity() {
     }
     private val ringCell by lazy { Cell("Ring", R.drawable.device_ring) }
 
-    /** Connection from Android's Bluetooth list; battery from what glasses apps last reported (hub.device). */
+    /** Connection from Android's Bluetooth list; battery asked for over Bluetooth (EvenBle, cached, never waits). */
     private fun devices() {
         val bonded =
             runCatching { getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.bondedDevices }.getOrNull()
@@ -303,8 +303,8 @@ class MainActivity : Activity() {
         fun connected(prefix: String): Boolean? =
             bonded?.filter { it.name?.startsWith(prefix, ignoreCase = true) == true }
                 ?.any { d -> runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false) }
-        for ((cell, prefix, model) in listOf(Triple(glassesCell, "Even G2", "g2"), Triple(ringCell, "Even R1", "ring1"))) {
-            val report = hub.devices.latest(model)
+        val levels = EvenBle.forDevice(this).cached()
+        for ((cell, prefix, level) in listOf(Triple(glassesCell, "Even G2", levels.g2), Triple(ringCell, "Even R1", levels.ring))) {
             val on = connected(prefix)
             // "Even G2_32_L_C4B8BA" → "Even G2": the Bluetooth name up to the serial; the user's own rename wins.
             bonded?.firstOrNull { it.name?.startsWith(prefix, ignoreCase = true) == true }?.let { d ->
@@ -313,12 +313,12 @@ class MainActivity : Activity() {
                     if (w.equals("even", true)) "Even" else w
                 }
             }
-            cell.ring.level = (EvenNotification.levels[model] ?: report?.battery)?.takeIf { on != false }
+            cell.ring.level = level?.percent?.takeIf { on != false }
             cell.state.text =
                 when {
                     on == null -> "Allow Nearby devices to see this"
                     !on -> "Not connected"
-                    report?.charging == true -> "Charging"
+                    level?.charging == true -> "Charging"
                     else -> "Connected"
                 }
         }
@@ -332,7 +332,7 @@ class MainActivity : Activity() {
         val grants = hub.tokens.list()
         val key =
             listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this),
-                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), EvenNotification.allowed(this), found, pairingHost, asking, tvError,
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
         shown = key
@@ -463,18 +463,10 @@ class MainActivity : Activity() {
         val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
         return panel("battery", "Battery Status", if (on) "On" else "Off", switch) {
             listOfNotNull(
-                text("Shares this phone's battery, and your earbuds' and watch's, with the glasses. The glasses and ring report theirs back here.", android.R.style.TextAppearance_DeviceDefault_Small),
+                text("Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth.", android.R.style.TextAppearance_DeviceDefault_Small),
                 if (nearby) null
                 else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) }
                     .apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
-                if (EvenNotification.allowed(this)) null
-                else button("Allow notification access, for the ring's battery") {
-                    val listener = android.content.ComponentName(this, EvenNotification.Listener::class.java).flattenToString()
-                    startActivity(
-                        android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                            .putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener),
-                    )
-                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
             )
         }
     }
