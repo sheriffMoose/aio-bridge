@@ -83,6 +83,7 @@ class BridgeService : Service() {
         startForeground(NOTIFICATION_ID, notification(), foregroundType())
         val hub = Bridge.hub(this)
         if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
+        com.mosherif.aiobridge.agent.AgentListener.ensure(this) // even-agent task notifications, when set up
         if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
         if (server == null) {
             val s = BridgeServer(hub.front)

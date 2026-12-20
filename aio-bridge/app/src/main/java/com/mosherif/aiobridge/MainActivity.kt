@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge
 
+import com.mosherif.aiobridge.agent.AgentListener
 import com.mosherif.aiobridge.battery.EvenNotification
 import android.animation.LayoutTransition
 import android.app.Activity
@@ -330,7 +331,7 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"),
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this),
                 checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), EvenNotification.allowed(this), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
@@ -361,7 +362,37 @@ class MainActivity : Activity() {
                 )
             })
         }
+        panels.addView(agentPanel())
         panels.addView(accessPanel(grants))
+    }
+
+    /** even-agent on the PC: task notifications over Tailscale (not a glasses-app feature, so no access rules). */
+    private fun agentPanel(): View {
+        val on = AgentListener.on(this)
+        val switch = toggle(on, "Show your agent's task notifications") { AgentListener.setOn(this, it) }
+        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch) {
+            fun field(hint: String, value: String, type: Int) =
+                EditText(this).apply {
+                    this.hint = hint
+                    setText(value)
+                    background = outline()
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+                    inputType = type
+                }
+            val url = field("Server, e.g. http://100.84.78.41:18789", AgentListener.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+            val token =
+                field(if (AgentListener.hasToken(this)) "Token saved (type to replace)" else "Token (even-agent's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            listOf(
+                text("When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small),
+                url,
+                token,
+                button("Save") {
+                    AgentListener.save(this, url.text.toString(), token.text.toString())
+                    shown = ""
+                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+            )
+        }
     }
 
     private fun tvPanel(state: TvState?): View {

@@ -11,6 +11,7 @@ Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 | `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                                            |
 | `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                                 |
 | `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                            |
+| `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications**, server `http://<PC Tailscale IP>:18789`, the token from even-agent's `token.txt`, switch on. |
 
 ## Build and install
 
