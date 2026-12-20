@@ -14,10 +14,10 @@
   },
   "data": {
     "interval": 60,
-    "endpoint": "http://127.0.0.1:8770/widget/battery",
+    "endpoint": "https://aio-relay.mosherif-labs.workers.dev/w/battery",
     "request": {
       "method": "GET",
-      "url": "http://127.0.0.1:8770/widget/battery",
+      "url": "https://aio-relay.mosherif-labs.workers.dev/w/battery",
       "query": {
         "token": {
           "from": "config.token"

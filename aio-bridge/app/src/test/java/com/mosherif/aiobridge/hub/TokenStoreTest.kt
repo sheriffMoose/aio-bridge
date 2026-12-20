@@ -62,6 +62,14 @@ class TokenStoreTest {
         val t = tokens.issue("x", null, setOf("tv"))
         assertNotNull(TokenStore(kv).check(t, null))
     }
+
+    @Test
+    fun hashesForAModule() {
+        val t = tokens.issue("Battery", null, setOf("battery"))
+        tokens.issue("TV", null, setOf("tv"))
+        val h = java.security.MessageDigest.getInstance("SHA-256").digest(t.toByteArray()).joinToString("") { "%02x".format(it) }
+        org.junit.Assert.assertEquals(listOf(h), tokens.hashes("battery"))
+    }
 }
 
 class PairingTest {

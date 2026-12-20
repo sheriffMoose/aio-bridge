@@ -18,16 +18,22 @@ Status, tap Allow on your phone. To see earbuds, allow Nearby devices in AIO Bri
 
 **Changelog 1.0.0** (≤ 500): First beta: phone, G2, R1 ring and earbud batteries.
 
-The dashboard widget is left out of the package: Even Hub needs an HTTPS widget URL, and the Even app rejects AIO
-Bridge's self-signed certificate. It stays in dev preview (`npm run dev`).
+**Changelog 1.0.3** (≤ 500): The dashboard widget is back: see your phone, glasses, ring and earbud batteries on the
+Even dashboard. Needs AIO Bridge 1.0.2 or newer.
 
 ## Privacy policy
 
-Battery Status collects no personal data and sends nothing to the internet. It talks only to AIO Bridge on your own
-phone (`http://127.0.0.1:8770` and `https://127.0.0.1:8771`, the one `network` permission it requests). AIO Bridge
-reads battery levels from your phone and your own Bluetooth devices. The access key AIO Bridge gives Battery Status is
-kept in the app's own storage and can be revoked in AIO Bridge at any time. No analytics, no accounts, no third-party
-servers.
+Battery Status collects no personal data. On the glasses and the phone page it talks only to AIO Bridge on your own
+phone (`http://127.0.0.1:8770`). AIO Bridge reads battery levels from your phone and your own Bluetooth devices.
+
+The dashboard widget can't reach your phone directly (Even Hub widgets need a public HTTPS address), so AIO Bridge
+sends the widget's picture of your battery levels (device names and percentages) to a small relay run by the
+developer on Cloudflare, about once a minute when the levels change. It is stored under a one-way hash of the access
+key, and the widget fetches it with that key. Nothing else is sent: no account, no location, no phone identifiers. The
+relay keeps only the latest copy. Revoking Battery Status in AIO Bridge stops the uploads.
+
+The access key AIO Bridge gives Battery Status is kept in the app's own storage and can be revoked in AIO Bridge at any
+time. No analytics, no accounts, no ads.
 
 ## Terms and conditions
 
@@ -39,9 +45,10 @@ current terms. Questions: contact the developer through the Even Hub store page.
 
 ## Store review answers
 
-- Permissions: Local network only; Other: "Talks to the AIO Bridge app on this phone (127.0.0.1:8770) to read battery
-  levels"
-- Data collection: none (no location, no AI)
+- Permissions: Local network; Network for the widget (the relay address); Other: "Talks to the AIO Bridge app on this
+  phone (127.0.0.1:8770) to read battery levels; the dashboard widget reads them from the developer's relay"
+- Data collection: none (no location, no AI). Battery levels and device names pass through the relay for the widget.
+- Third-party services: Cloudflare (hosts the widget relay)
 - AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/latest
 
 ## Assets

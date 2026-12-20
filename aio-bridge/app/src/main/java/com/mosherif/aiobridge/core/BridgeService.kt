@@ -27,10 +27,13 @@ import com.mosherif.aiobridge.tv.TvController
 object Bridge {
     @Volatile private var hub: Hub? = null
     @Volatile private var registry: ModuleRegistry? = null
+    @Volatile private var relay: com.mosherif.aiobridge.battery.WidgetRelay? = null
 
     fun hub(context: Context): Hub = hub ?: init(context).let { hub!! }
 
     fun registry(context: Context): ModuleRegistry = registry ?: init(context).let { registry!! }
+
+    fun relay(context: Context): com.mosherif.aiobridge.battery.WidgetRelay = relay ?: init(context).let { relay!! }
 
     @Synchronized
     private fun init(context: Context) {
@@ -43,6 +46,7 @@ object Bridge {
         val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
         builtins.forEach(h::attach)
         h.front.widgets["battery"] = { battery.widget() }
+        relay = com.mosherif.aiobridge.battery.WidgetRelay({ h.tokens.hashes("battery") }, battery::widget)
         reg = ModuleRegistry(app, Approvals(kv), builtins, h.events, h::attach)
         registry = reg
         hub = h
@@ -66,6 +70,7 @@ object Bridge {
 class BridgeService : Service() {
     private var server: BridgeServer? = null
     private var secure: BridgeServer? = null
+    private var relayTimer: java.util.concurrent.ScheduledExecutorService? = null
 
     /** The same front door over HTTPS on 8771, with a self-signed certificate for 127.0.0.1: Even Hub widgets need HTTPS. */
     private fun secureServer(hub: com.mosherif.aiobridge.hub.Hub): BridgeServer {
@@ -83,6 +88,12 @@ class BridgeService : Service() {
         val hub = Bridge.hub(this)
         if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
         com.mosherif.aiobridge.agent.AgentListener.ensure(this) // even-agent task notifications, when set up
+        if (relayTimer == null) {
+            val relay = Bridge.relay(this)
+            relayTimer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor().apply {
+                scheduleWithFixedDelay({ runCatching(relay::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
+            }
+        }
         if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
         if (server == null) {
             val s = BridgeServer(hub.front)
@@ -97,6 +108,8 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        relayTimer?.shutdownNow()
+        relayTimer = null
         server?.stop()
         server = null
         secure?.stop()
@@ -110,10 +123,12 @@ class BridgeService : Service() {
 
     private fun notification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "AIO Bridge", NotificationManager.IMPORTANCE_LOW))
+        nm.deleteNotificationChannel("bridge") // was LOW (status bar icon); a channel's importance can't be lowered in place
+        // MIN: no status bar icon, folded into the silent section. Android requires the notification itself.
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Running in the background", NotificationManager.IMPORTANCE_MIN))
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("Ready for your glasses")
-            .setContentText("Glasses apps you allowed can use this phone's features")
+            .setContentTitle("Your glasses are linked to this phone")
+            .setContentText("Tap to choose what your glasses apps can use")
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
@@ -122,7 +137,7 @@ class BridgeService : Service() {
 
     companion object {
         private const val TAG = "AioBridge"
-        private const val CHANNEL = "bridge"
+        private const val CHANNEL = "bridge_quiet"
         private const val NOTIFICATION_ID = 1
         private const val SOCKET_TIMEOUT_MS = 30_000 // above hub.events' 25 s long-poll
 

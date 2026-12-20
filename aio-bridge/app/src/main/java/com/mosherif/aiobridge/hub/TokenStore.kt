@@ -42,6 +42,12 @@ class TokenStore(private val kv: KeyValue) {
 
     @Synchronized fun list(): List<Grant> = all().map { (id, j) -> grant(id, j) }.sortedBy { it.created }
 
+    /** The token hashes of grants that may use [module]: the widget relay keys each plugin's data by them. */
+    @Synchronized
+    fun hashes(module: String): List<String> =
+        all().filter { (_, j) -> (0 until j.getJSONArray("modules").length()).any { j.getJSONArray("modules").getString(it) == module } }
+            .map { (_, j) -> j.getString("hash") }
+
     @Synchronized fun revoke(id: String) = kv.put(PREFIX + id, null)
 
     private fun all() = kv.keys().filter { it.startsWith(PREFIX) }.mapNotNull { k -> kv.get(k)?.let { k.removePrefix(PREFIX) to JSONObject(it) } }
