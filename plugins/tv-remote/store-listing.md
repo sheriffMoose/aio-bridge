@@ -29,7 +29,23 @@ TV Remote collects no personal data and sends nothing to the internet. It talks 
 network. The pairing certificate stays on your phone; the access key AIO Bridge gives TV Remote is kept in the app's own
 storage and can be revoked in AIO Bridge at any time. No analytics, no accounts, no third-party servers.
 
+## Terms and conditions
+
+TV Remote is free and provided as is, without warranty of any kind. It needs the AIO Bridge app on an Android phone and
+a Google TV or Android TV on the same Wi-Fi. The developer is not liable for any loss or damage from using the app.
+These terms may change with future versions; continuing to use the app means you accept the current terms. Questions:
+contact the developer through the Even Hub store page.
+
+## Store review answers
+
+- Permissions: Local network only; Other: "Talks to the AIO Bridge app on this phone (127.0.0.1:8770), which sends the
+  keys to your TV"
+- Data collection: none (no location, no AI)
+- Third-party services: leave empty (listing AIO Bridge there makes the generated policy say data is shared)
+- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/tag/v1.0.0
+
 ## Assets
 
+- Cover: `screenshots/0-cover.png` (576×288, transparent)
 - Icon: `icon.png` (24×24, Even Hub icon rules)
-- Screenshots: `screenshots/*.png` (simulator captures); marketing mockups in `screenshots/ar/`
+- Screenshots for the store: `screenshots/raw/*.png` (simulator captures, 576×288, transparent); marketing mockups in `screenshots/ar/`
