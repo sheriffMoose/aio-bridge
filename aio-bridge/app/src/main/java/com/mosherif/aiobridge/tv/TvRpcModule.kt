@@ -5,12 +5,27 @@ import com.mosherif.aiobridge.sdk.AioError
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** The built-in `tv` module: Google TV keys and connection state over aio/1. */
+/** Finding and pairing TVs, for plugins that pair from their own page ([TvController] provides it). */
+interface TvPairing {
+    /** Listens on the Wi-Fi for [ms]; (name, host) for each TV found. */
+    fun find(ms: Long): List<Pair<String, String>>
+
+    /** Blocking: the TV then shows a code. */
+    fun start(host: String)
+
+    /** Blocking: throws [InvalidCodeException] for a wrong code, anything else when pairing broke. */
+    fun finish(host: String, name: String, code: String)
+
+    fun forget()
+}
+
+/** The built-in `tv` module: Google TV keys, connection state and pairing over aio/1. */
 class TvRpcModule(
     private val link: () -> TvLink?,
     private val tvName: () -> String?,
     private val disconnect: () -> Unit,
     private val connect: () -> Unit, // only key presses and `tv.connect` reconnect, so a Disconnect survives status reads
+    private val pairing: TvPairing? = null,
 ) : Module {
     override val id = "tv"
 
@@ -28,6 +43,10 @@ class TvRpcModule(
             "status" -> status()
             "connect" -> connect().let { null }
             "disconnect" -> disconnect().let { null }
+            "find" -> find()
+            "pair" -> pair(params.getString("host"), params.optString("name").ifEmpty { params.getString("host") })
+            "code" -> code(params.getString("code"))
+            "forget" -> pairer().forget().let { null }
             else -> throw IllegalArgumentException(method) // the hub only forwards methods in the manifest
         }
 
@@ -52,6 +71,39 @@ class TvRpcModule(
             .put("name", tvName() ?: JSONObject.NULL)
     }
 
+    private var pending: Pair<String, String>? = null // (host, name) between `pair` and `code`
+
+    private fun pairer() = pairing ?: throw AioError(PAIR_FAILED, "pair_failed")
+
+    private fun find(): JSONObject =
+        JSONObject().put(
+            "tvs",
+            JSONArray(pairer().find(FIND_MS).distinct().map { (n, h) -> JSONObject().put("name", n).put("host", h) }),
+        )
+
+    @Synchronized
+    private fun pair(host: String, name: String): Any? {
+        pending = null
+        runCatching { pairer().start(host) }.onFailure { throw AioError(PAIR_FAILED, "pair_failed") }
+        pending = host to name
+        return null
+    }
+
+    @Synchronized
+    private fun code(code: String): Any? {
+        val (host, name) = pending ?: throw AioError(PAIR_FAILED, "pair_failed")
+        try {
+            pairer().finish(host, name, code.trim())
+        } catch (e: InvalidCodeException) {
+            throw AioError(WRONG_CODE, "wrong_code") // the TV still shows the same code: keep the pairing for a retype
+        } catch (e: Exception) {
+            pending = null
+            throw AioError(PAIR_FAILED, "pair_failed")
+        }
+        pending = null
+        return null
+    }
+
     private fun key(name: String): Any? {
         val code = TvKeys.codes.getValue(name) // the manifest's enum already rejected unknown keys
         connect()
@@ -69,6 +121,9 @@ class TvRpcModule(
     companion object {
         const val TV_UNREACHABLE = 1
         const val NOT_PAIRED = 2
+        const val PAIR_FAILED = 3
+        const val WRONG_CODE = 4
+        const val FIND_MS = 3000L
         const val CONNECT_WAIT_MS = 1500L // under the plugin's 2 s call timeout
 
         private val STATUS = """{"type":"object","properties":{"paired":{"type":"boolean"},"connected":{"type":"boolean"},"name":{"type":["string","null"]}}}"""
@@ -81,7 +136,14 @@ class TvRpcModule(
                "errors":[{"code":1,"message":"tv_unreachable"},{"code":2,"message":"not_paired"}]},
               {"name":"status","summary":"Pairing and connection state","params":[],"result":{"name":"status","schema":$STATUS}},
               {"name":"connect","summary":"Reconnect to the paired TV","params":[],"result":{"name":"none","schema":{"type":"null"}}},
-              {"name":"disconnect","summary":"Drop the connection until the next key or connect","params":[],"result":{"name":"none","schema":{"type":"null"}}}
+              {"name":"disconnect","summary":"Drop the connection until the next key or connect","params":[],"result":{"name":"none","schema":{"type":"null"}}},
+              {"name":"find","summary":"Google TVs on this Wi-Fi","params":[],"x-aio-timeout-ms":6000,
+               "result":{"name":"tvs","schema":{"type":"object","properties":{"tvs":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"host":{"type":"string"}}}}}}}},
+              {"name":"pair","summary":"Start pairing: the TV shows a code","params":[{"name":"host","required":true,"schema":{"type":"string"}},{"name":"name","schema":{"type":"string"}}],
+               "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":15000,"errors":[{"code":3,"message":"pair_failed"}]},
+              {"name":"code","summary":"Finish pairing with the code the TV shows","params":[{"name":"code","required":true,"schema":{"type":"string"}}],
+               "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":15000,"errors":[{"code":3,"message":"pair_failed"},{"code":4,"message":"wrong_code"}]},
+              {"name":"forget","summary":"Forget the paired TV","params":[],"result":{"name":"none","schema":{"type":"null"}}}
              ],
              "x-aio-events":{"state":$STATUS}}
             """

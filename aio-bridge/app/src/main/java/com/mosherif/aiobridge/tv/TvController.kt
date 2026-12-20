@@ -25,7 +25,31 @@ class TvController private constructor(context: Context) {
     val tvHost: String? get() = prefs.getString(HOST, null)
 
     /** The aio/1 `tv` module; a key press reconnects if needed, so a disconnect lasts until the next key press. */
-    val module = TvRpcModule({ session }, { tvName }, ::disconnect, ::connect)
+    val module =
+        TvRpcModule(
+            { session },
+            { tvName },
+            ::disconnect,
+            ::connect,
+            object : TvPairing {
+                override fun find(ms: Long): List<Pair<String, String>> {
+                    val found = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
+                    val listener = discover { name, host -> found += name to host }
+                    try {
+                        Thread.sleep(ms)
+                    } finally {
+                        stopDiscovery(listener)
+                    }
+                    return found.toList()
+                }
+
+                override fun start(host: String) = startPairing(host)
+
+                override fun finish(host: String, name: String, code: String) = finishPairing(host, name, code)
+
+                override fun forget() = this@TvController.forget()
+            },
+        )
 
     /** Connects to the paired TV if there is no session yet (first start, or after [disconnect]). Safe to call repeatedly. */
     @Synchronized

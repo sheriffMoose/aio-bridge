@@ -38,3 +38,51 @@ describe("phoneHtml", () => {
     expect(phoneHtml({ ...ok, tvName: "<b>x</b>" })).not.toContain("<b>x");
   });
 });
+
+describe("pairing on the phone page", () => {
+  const unpaired = { tvName: null, last: null, error: ERRORS.not_paired };
+  const view = {
+    supported: true,
+    tvs: [{ name: "Bedroom TV", host: "192.168.1.20" }],
+    pending: null,
+    busy: null,
+    error: null,
+  };
+
+  it("lists the TVs found to pick from", () => {
+    const h = phoneHtml(unpaired, view);
+    expect(h).toContain("Pair your TV");
+    expect(h).toContain('data-act="pick"');
+    expect(h).toContain("Bedroom TV");
+    expect(h).toContain('id="ip"');
+  });
+
+  it("asks for the code once the TV shows it", () => {
+    const h = phoneHtml(unpaired, { ...view, pending: { host: "192.168.1.20", name: "Bedroom TV" } });
+    expect(h).toContain('id="code"');
+    expect(h).toContain("Bedroom TV");
+    expect(h).not.toContain('data-act="pick"');
+  });
+
+  it("says it is searching, or that nothing was found", () => {
+    expect(phoneHtml(unpaired, { ...view, tvs: null })).toContain("Looking for TVs");
+    expect(phoneHtml(unpaired, { ...view, tvs: [] })).toContain("No TVs found");
+  });
+
+  it("shows errors in place", () => {
+    expect(phoneHtml(unpaired, { ...view, error: "Wrong code. Type it again." })).toContain(
+      "Wrong code. Type it again.",
+    );
+  });
+
+  it("keeps the AIO Bridge instructions on an older AIO Bridge", () => {
+    const h = phoneHtml(unpaired, { ...view, supported: false });
+    expect(h).not.toContain('class="pair"');
+    expect(h).toContain("type the code your TV shows");
+  });
+
+  it("offers to forget a paired TV", () => {
+    expect(phoneHtml(ok, view)).toContain('data-act="forget"');
+    expect(phoneHtml(ok, { ...view, supported: false })).not.toContain('data-act="forget"');
+  });
+});

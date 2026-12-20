@@ -10,14 +10,14 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
 } from "@evenrealities/even_hub_sdk";
-import { AioClient } from "../../aio-client/aio-client";
+import { AioClient, AioRpcError } from "../../aio-client/aio-client";
 import { buttons, dpad, H, top, W } from "./art";
 import { deviceReport, problem, tvAction, type Problem, type TvStatus } from "./bridge";
 import { KeyClient } from "./client";
 import { imageCache } from "./sync";
 import { act, type Gesture, type Mode } from "./keymap";
 import { ERRORS, hints, render, type ScreenState } from "./screen";
-import { phoneHtml } from "./phone";
+import { phoneHtml, type PairView } from "./phone";
 
 let aio: AioClient;
 let client: KeyClient;
@@ -95,10 +95,102 @@ function remotePage() {
 /** The page the Even app shows on the phone; redrawn whenever the glasses' status changes. */
 let shownPage = "";
 function showPhone() {
-  const html = phoneHtml(s);
+  const html = phoneHtml(s, pairView);
   if (html === shownPage) return;
   shownPage = html;
-  document.getElementById("app")!.innerHTML = html;
+  const app = document.getElementById("app")!;
+  const typed = [...app.querySelectorAll("input")].map((i) => [i.id, i.value] as const); // a redraw keeps what was typed
+  app.innerHTML = html;
+  for (const [id, v] of typed) {
+    const i = document.getElementById(id) as HTMLInputElement | null;
+    if (i) i.value = v;
+  }
+}
+
+// Pairing from the phone page (AIO Bridge 1.0.1+: tv.find, tv.pair, tv.code, tv.forget).
+const pairView: PairView = { supported: true, tvs: null, pending: null, busy: null, error: null };
+let searched = false;
+const METHOD_NOT_FOUND = -32601;
+const errCode = (e: unknown) => (e instanceof AioRpcError ? e.code : null);
+
+async function pairCall<T>(busy: string, method: string, params: object, ms: number): Promise<T> {
+  pairView.busy = busy;
+  pairView.error = null;
+  showPhone();
+  try {
+    return await aio.call<T>(method, params, ms);
+  } finally {
+    pairView.busy = null;
+    showPhone();
+  }
+}
+
+async function findTvs() {
+  searched = true;
+  pairView.tvs = null;
+  pairView.pending = null;
+  try {
+    pairView.tvs = (await pairCall<{ tvs: { name: string; host: string }[] }>("", "tv.find", {}, 9000)).tvs;
+  } catch (e) {
+    if (errCode(e) === METHOD_NOT_FOUND)
+      pairView.supported = false; // an older AIO Bridge: pair there instead
+    else pairView.tvs = [];
+  }
+  showPhone();
+}
+
+async function pickTv(host: string, name: string) {
+  try {
+    await pairCall(`Asking ${name} for a code…`, "tv.pair", { host, name }, 20000);
+    pairView.pending = { host, name };
+  } catch {
+    pairView.error = `Couldn't reach ${name}. Check it's on and on the same Wi-Fi, then try again.`;
+  }
+  showPhone();
+}
+
+async function sendCode(code: string) {
+  if (!code.trim()) return;
+  try {
+    await pairCall("Pairing…", "tv.code", { code }, 20000);
+    pairView.pending = null;
+    apply(await aio.call<TvStatus>("tv.status"));
+  } catch (e) {
+    if (errCode(e) === 4) pairView.error = "That code doesn't match. Check the TV and type it again.";
+    else {
+      pairView.pending = null;
+      pairView.error = "Pairing didn't finish. Pick the TV again to get a new code.";
+    }
+  }
+  showPhone();
+}
+
+async function forgetTv() {
+  await aio.call("tv.forget").catch(() => {});
+  searched = false;
+  apply(await aio.call<TvStatus>("tv.status").catch(() => ({ paired: false, connected: false, name: null })));
+}
+
+function onPage(e: Event) {
+  const el = (e.target as HTMLElement).closest<HTMLElement>("[data-act]");
+  if (!el || (e.type === "click" && el.tagName === "FORM")) return;
+  e.preventDefault();
+  const value = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? "";
+  switch (el.dataset.act) {
+    case "find":
+      return void findTvs();
+    case "pick":
+      return void pickTv(el.dataset.host!, el.dataset.name!);
+    case "ip":
+      return void (value("ip") && pickTv(value("ip"), value("ip")));
+    case "code":
+      return void sendCode(value("code"));
+    case "cancel":
+      pairView.pending = null;
+      return showPhone();
+    case "forget":
+      return void forgetTv();
+  }
 }
 
 const sent: Record<string, string> = {};
@@ -194,6 +286,7 @@ function setError(error: string | null) {
 /** Shows a TV status from `tv.status` or a `tv.state` event. */
 function apply(st: TvStatus) {
   s.tvName = st.name;
+  if (!st.paired && !searched) void findTvs(); // look for TVs as soon as the page knows there's none paired
   setError(!st.paired ? ERRORS.not_paired : !st.connected && !s.disconnected ? ERRORS.tv_unreachable : null);
 }
 
@@ -324,6 +417,9 @@ async function main() {
   bridge = await waitForEvenAppBridge();
   await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(remotePage()));
   showPhone();
+  const app = document.getElementById("app")!;
+  app.addEventListener("click", onPage);
+  app.addEventListener("submit", onPage);
   redraw("pad", "buttons", "top");
   bridge.onEvenHubEvent(onRemote);
   aio = new AioClient({

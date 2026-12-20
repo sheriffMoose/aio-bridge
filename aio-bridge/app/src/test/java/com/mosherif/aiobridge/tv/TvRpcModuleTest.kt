@@ -168,4 +168,78 @@ class TvRpcModuleTest {
         assertEquals(true, got[0].second.getBoolean("connected"))
         assertEquals(false, got[1].second.getBoolean("connected"))
     }
+
+    private class FakePairing : TvPairing {
+        var started: String? = null
+        var paired: Triple<String, String, String>? = null
+        var forgot = 0
+        var startFails = false
+
+        override fun find(ms: Long) = listOf("Bedroom TV" to "192.168.1.20")
+
+        override fun start(host: String) {
+            if (startFails) throw PairingFailed("unreachable")
+            started = host
+        }
+
+        override fun finish(host: String, name: String, code: String) {
+            if (code != "ABC123") throw InvalidCodeException("bad")
+            paired = Triple(host, name, code)
+        }
+
+        override fun forget() {
+            forgot++
+        }
+    }
+
+    private val pairing = FakePairing()
+    private val pairable = TvRpcModule({ tv }, { name }, {}, {}, pairing)
+
+    @Test
+    fun findListsTvs() {
+        val tvs = (pairable.call("find", JSONObject()) as JSONObject).getJSONArray("tvs")
+        assertEquals("Bedroom TV", tvs.getJSONObject(0).getString("name"))
+        assertEquals("192.168.1.20", tvs.getJSONObject(0).getString("host"))
+    }
+
+    @Test
+    fun pairThenCode() {
+        pairable.call("pair", JSONObject().put("host", "192.168.1.20").put("name", "Bedroom TV"))
+        assertEquals("192.168.1.20", pairing.started)
+        pairable.call("code", JSONObject().put("code", "ABC123"))
+        assertEquals(Triple("192.168.1.20", "Bedroom TV", "ABC123"), pairing.paired)
+    }
+
+    @Test
+    fun wrongCodeCanBeRetyped() {
+        pairable.call("pair", JSONObject().put("host", "192.168.1.20"))
+        assertEquals(TvRpcModule.WRONG_CODE, errorCode { pairable.call("code", JSONObject().put("code", "nope")) })
+        pairable.call("code", JSONObject().put("code", "ABC123"))
+        assertEquals("192.168.1.20", pairing.paired?.second) // no name given: the host stands in
+    }
+
+    @Test
+    fun codeWithoutPairFails() {
+        assertEquals(TvRpcModule.PAIR_FAILED, errorCode { pairable.call("code", JSONObject().put("code", "ABC123")) })
+    }
+
+    @Test
+    fun unreachableTvFailsToPair() {
+        pairing.startFails = true
+        assertEquals(TvRpcModule.PAIR_FAILED, errorCode { pairable.call("pair", JSONObject().put("host", "10.0.0.9")) })
+    }
+
+    @Test
+    fun forgetForgets() {
+        pairable.call("forget", JSONObject())
+        assertEquals(1, pairing.forgot)
+    }
+
+    @Test
+    fun manifestListsPairingMethods() {
+        val names = (0 until pairable.manifest.getJSONArray("methods").length()).map {
+            pairable.manifest.getJSONArray("methods").getJSONObject(it).getString("name")
+        }
+        assertTrue(names.containsAll(listOf("find", "pair", "code", "forget")))
+    }
 }
