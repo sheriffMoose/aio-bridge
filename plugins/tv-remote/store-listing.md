@@ -26,6 +26,8 @@ then runs in the background. The first time you open TV Remote, tap Allow on you
 
 **Changelog 1.0.4** (≤ 500): The TV list lines up with the page; Pair buttons are blue and line up with the IP box, apart from the green Connect; the phone page no longer zooms.
 
+**Changelog 1.0.5** (≤ 500): The phone page drops the "Connected to" line: the TV list shows which TV is connected.
+
 **Release notes (en)**: First release: navigate, volume and power for Google TV from your G2.
 
 ## Privacy policy

@@ -56,7 +56,9 @@ export function phoneHtml(s: ScreenState, pair?: PairView): string {
     : s.disconnected
       ? `<p class="state off">${symbol("tv_off")}Disconnected from ${name}. Press any key on the glasses to reconnect.</p>`
       : s.tvName
-        ? `<p class="state on">${symbol("tv")}Connected to ${name}</p>`
+        ? multi
+          ? "" // the TVs list marks the connected one
+          : `<p class="state on">${symbol("tv")}Connected to ${name}</p>`
         : `<p class="state off">${symbol("search")}Looking for your TV…</p>`;
   const last = s.last
     ? `<p class="last">Last key: ${esc(LABELS[s.last.key] ?? s.last.key)} ${s.last.ok ? symbol("check") : `${symbol("close")}not sent`}</p>`
