@@ -32,6 +32,7 @@ export const ICON = 48;
 // Brackets round the selected tile's name: a text change, so moving it needs no page rebuild (a border would).
 const OPEN = "【 ";
 const CLOSE = " 】";
+const UNDERLINE = "━━━━━"; // the selected tile's bottom line, when it has no status word
 const SPACE = getTextWidth(" ");
 
 /** The saved picks: a JSON array of device ids; anything else means none. */
@@ -77,7 +78,9 @@ export function tileText(
           ? "offline"
           : d.on === null
             ? "?"
-            : "";
+            : selected
+              ? UNDERLINE
+              : "";
   return `${centre(name, width)}\n\n\n${status ? centre(status, width) : " "}`;
 }
 

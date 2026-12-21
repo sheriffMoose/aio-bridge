@@ -69,6 +69,12 @@ describe("tileText", () => {
     ).toEqual(["MO Outlet", "", "", ""]);
     expect(lines(tileText(d("a", { on: false }), undefined, W))[3]).toBe("");
   });
+  it("underlines the selected tile when it has no status word", () => {
+    expect(lines(tileText(d("a", { on: true }), undefined, W, true))[3]).toBe(
+      "━━━━━",
+    );
+    expect(lines(tileText(d("a"), "busy", W, true))[3]).toBe("…");
+  });
   it("puts the selected tile's name in brackets", () => {
     expect(
       lines(tileText(d("a", { label: "MO Outlet" }), undefined, W, true))[0],
