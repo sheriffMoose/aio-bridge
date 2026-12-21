@@ -24,7 +24,7 @@ then runs in the background. The first time you open TV Remote, tap Allow on you
 
 **Changelog 1.0.3** (≤ 500): The phone page lists your TVs: pair new ones, switch between paired TVs with Connect (no code), forget any of them, or pair by IP address. Switching needs AIO Bridge 1.0.4.
 
-**Changelog 1.0.4** (≤ 500): The TV list lines up with the page, its buttons sit in one column, and the phone page no longer zooms.
+**Changelog 1.0.4** (≤ 500): The TV list lines up with the page; Pair buttons are blue and line up with the IP box, apart from the green Connect; the phone page no longer zooms.
 
 **Release notes (en)**: First release: navigate, volume and power for Google TV from your G2.
 

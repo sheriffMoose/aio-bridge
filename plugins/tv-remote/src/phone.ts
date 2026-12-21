@@ -80,11 +80,11 @@ const notes = (p: PairView) =>
 const codeForm = (p: PairView, title: string) => `<section class="pair"><h2>${title}</h2>
 <p>Type the code ${esc(p.pending!.name)} shows.</p>
 <form data-act="code"><input id="code" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Code" />
-<button>Pair</button></form>
+<button class="pairbtn">Pair</button></form>
 <button class="link" data-act="cancel">Pick another TV</button>${notes(p)}</section>`;
 
 const ipForm = `<form data-act="ip"><input id="ip" inputmode="decimal" autocomplete="off" placeholder="Or type the TV's IP address" />
-<button>Pair</button></form>`;
+<button class="pairbtn">Pair</button></form>`;
 
 const tvRow = (name: string, host: string, action: string) =>
   `<div class="tv row">${symbol("tv")}<span class="name">${esc(name)}<small>${esc(host)}</small></span>${action}</div>`;
@@ -106,7 +106,7 @@ function tvsSection(p: PairView): string {
         tvRow(
           t.name,
           t.host,
-          `<button class="act" data-act="pick" data-host="${esc(t.host)}" data-name="${esc(t.name)}">Pair</button><span class="slot"></span>`,
+          `<span class="slot"></span><button class="pairbtn" data-act="pick" data-host="${esc(t.host)}" data-name="${esc(t.name)}">Pair</button>`,
         ),
       );
   const search =
