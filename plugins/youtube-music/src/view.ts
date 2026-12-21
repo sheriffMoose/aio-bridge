@@ -42,12 +42,24 @@ export function wave(pos: number, dur: number, cols: number): string {
   return played + "▁".repeat(cols - n);
 }
 
+const BL = getTextWidth("【");
+const BR = getTextWidth("】");
+
+/** Spaces filling about `px` (the font has no thinner space). */
+const pad = (px: number) =>
+  " ".repeat(Math.max(0, Math.round(px / getTextWidth(" "))));
+
 /** `left`, then spaces, then `right` ending at ≤ width px. */
 function rightAlign(left: string, right: string, width: number): string {
+  return left + " ".repeat(gapFor(left, right, width)) + right;
+}
+
+/** Spaces between `left` and `right` so the line ends at ≤ width px. */
+function gapFor(left: string, right: string, width: number): number {
   // Whole-line measure: kerning makes the parts' sum differ from the line (the simulator cut "3:20" off).
   let gap = 1;
   while (getTextWidth(left + " ".repeat(gap + 1) + right) <= width) gap++;
-  return left + " ".repeat(gap) + right;
+  return gap;
 }
 
 export function progressText(pos: number, dur: number): string {
@@ -63,9 +75,20 @@ export function controlsText(
   playing: boolean,
   volPct: number,
 ): string {
-  const w = (i: Sel, t: string) => (sel === i ? `【${t}】` : t);
-  const left = `|${w(0, "◀")} ${w(1, playing ? "‖" : "▶")} ${w(2, "▶")}|`;
-  return rightAlign(left, `${w(3, "−")} ${volPct}% ${w(4, "+")}`, WIDTH);
+  // An unselected button sits in spaces as wide as 【 】, so moving the selection moves nothing else.
+  const w = (on: Sel | -1, i: Sel, t: string) =>
+    on === i ? `【${t}】` : `${pad(BL)}${t}${pad(BR)}`;
+  const left = (on: Sel | -1) =>
+    `${w(on, 0, "|◀")} ${w(on, 1, playing ? "‖" : "▶")} ${w(on, 2, "▶|")}`;
+  const right = (on: Sel | -1, vol: string) =>
+    `${w(on, 3, "−")} ${vol} ${w(on, 4, "+")}`;
+  // "−" sits where it would with nothing selected at 100%, so neither the selection nor the volume moves it
+  // (kerning would shift the right group a space); then "+" is pushed right, as far as the box allows.
+  const head =
+    left(sel) +
+    " ".repeat(gapFor(left(-1), right(-1, "100%"), WIDTH)) +
+    w(sel, 3, "−");
+  return rightAlign(head + ` ${volPct}%`, w(sel, 4, "+"), WIDTH);
 }
 
 export const volPct = (s: State): number =>

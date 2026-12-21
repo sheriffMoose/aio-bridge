@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   controlsText,
+  type Sel,
   fit,
   fmt,
   lyricAt,
@@ -50,8 +51,29 @@ describe("view", () => {
     for (let ms = 0; ms <= 600_000; ms += 1_000)
       expect(getTextWidth(progressText(ms, 600_000))).toBeLessThanOrEqual(420);
   });
+  it("controlsText keeps every button in place when the selection moves", () => {
+    // x of the text before each landmark: "▶|" (next), "−", "+" — the same for every selection (±3 px)
+    const xs = (sel: Sel) =>
+      ["▶|", "−", "%", "+"].map((m) => {
+        const t = controlsText(sel, true, 80);
+        return getTextWidth(t.slice(0, t.lastIndexOf(m)));
+      });
+    const base = xs(1);
+    for (const sel of [0, 2, 3, 4] as const)
+      xs(sel).forEach((x, i) =>
+        expect(Math.abs(x - base[i])).toBeLessThanOrEqual(3),
+      );
+    // the volume figure doesn't shift "−" either
+    const minus = (v: number) => {
+      const t = controlsText(1, true, v);
+      return getTextWidth(t.slice(0, t.indexOf("−")));
+    };
+    expect(Math.abs(minus(5) - minus(100))).toBeLessThanOrEqual(3);
+  });
   it("controlsText", () => {
-    expect(controlsText(1, true, 80)).toMatch(/^\|◀ +【‖】 +▶\| +− 80% \+$/);
+    expect(controlsText(1, true, 80)).toMatch(
+      /^ *\|◀ +【‖】 +▶\| +− +80% +\+ *$/,
+    );
     expect(controlsText(4, false, 0)).toMatch(/▶ .*【\+】$/);
     expect(controlsText(3, false, 5)).toContain("【−】");
     for (const sel of [0, 1, 2, 3, 4] as const)
