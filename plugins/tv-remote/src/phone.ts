@@ -87,7 +87,7 @@ const ipForm = `<form data-act="ip"><input id="ip" inputmode="decimal" autocompl
 <button>Pair</button></form>`;
 
 const tvRow = (name: string, host: string, action: string) =>
-  `<div class="tv row">${symbol("tv")}<span>${esc(name)}<small>${esc(host)}</small></span>${action}</div>`;
+  `<div class="tv row">${symbol("tv")}<span class="name">${esc(name)}<small>${esc(host)}</small></span>${action}</div>`;
 
 /** Every paired TV (Connect switches, no code) and every other TV found on the Wi-Fi (Pair), plus the IP box. */
 function tvsSection(p: PairView): string {
@@ -106,7 +106,7 @@ function tvsSection(p: PairView): string {
         tvRow(
           t.name,
           t.host,
-          `<button class="act" data-act="pick" data-host="${esc(t.host)}" data-name="${esc(t.name)}">Pair</button>`,
+          `<button class="act" data-act="pick" data-host="${esc(t.host)}" data-name="${esc(t.name)}">Pair</button><span class="slot"></span>`,
         ),
       );
   const search =
