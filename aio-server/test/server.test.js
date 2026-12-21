@@ -39,3 +39,42 @@ test('GET /v1/metrics: auth, route, touch', async () => {
     server.close();
   }
 });
+
+async function call(allowed, auth) {
+  const metrics = { touch() {}, snapshot: () => ({}) };
+  const server = http.createServer(createHandler({ token: 'secret', metrics, allowed }));
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    return await new Promise((resolve, reject) =>
+      http
+        .get(
+          { port: server.address().port, host: '127.0.0.1', path: '/v1/metrics', headers: { authorization: auth } },
+          (res) => {
+            let b = '';
+            res.on('data', (d) => (b += d));
+            res.on('end', () => resolve({ code: res.statusCode, body: b }));
+          },
+        )
+        .on('error', reject),
+    );
+  } finally {
+    server.close();
+  }
+}
+
+test('refuses a non-allowed caller before the token', async () => {
+  const r = await call(() => false, 'Bearer secret');
+  assert.strictEqual(r.code, 403);
+  assert.deepStrictEqual(JSON.parse(r.body), { error: 'not your device' });
+});
+
+test("allowed caller keeps today's auth", async () => {
+  assert.strictEqual((await call(() => true, 'Bearer nope')).code, 401);
+  assert.strictEqual((await call(() => true, 'Bearer secret')).code, 200);
+});
+
+test("allowed gets the caller's address", async () => {
+  const seen = [];
+  await call((ip) => (seen.push(ip), true), 'Bearer secret');
+  assert.match(seen[0], /^(::ffff:)?127\.0\.0\.1$/);
+});

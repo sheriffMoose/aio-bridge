@@ -4,19 +4,21 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { Metrics } = require('./lib/metrics');
+const { createTailnet } = require('./lib/tailnet');
 
 const send = (res, code, obj) => {
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(obj));
 };
 
-function createHandler({ token, metrics }) {
+function createHandler({ token, metrics, allowed = () => true }) {
   const same = (a, b) => {
     a = Buffer.from(a);
     b = Buffer.from(b);
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   };
   return (req, res) => {
+    if (!allowed(req.socket.remoteAddress)) return send(res, 403, { error: 'not your device' });
     if (!same(req.headers.authorization || '', `Bearer ${token}`)) return send(res, 401, { error: 'unauthorized' });
     if (req.method === 'GET' && req.url.split('?')[0] === '/v1/metrics') {
       metrics.touch(new URL(req.url, 'http://x').searchParams.get('ping')); // validated by Metrics
@@ -26,7 +28,7 @@ function createHandler({ token, metrics }) {
   };
 }
 
-function main() {
+async function main() {
   const file = path.join(__dirname, 'token.txt');
   if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'));
   const token = fs.readFileSync(file, 'utf8').trim();
@@ -34,8 +36,19 @@ function main() {
   const metrics = new Metrics();
   process.on('exit', () => metrics.stop()); // also ends the PresentMon ETW session
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit());
+  let allowed;
+  if (process.env.AIO_TAILNET === '1') {
+    const tailnet = createTailnet({ filter: (d) => d.os === 'android' });
+    await tailnet.refresh();
+    console.log(
+      tailnet.available() ? `tailnet: on, ${tailnet.devices().length} devices` : 'tailnet: unavailable, token only',
+    );
+    const stop = tailnet.start({ app: 'pc', port, token });
+    process.on('exit', stop);
+    allowed = tailnet.allowed;
+  }
   http
-    .createServer(createHandler({ token, metrics }))
+    .createServer(createHandler({ token, metrics, allowed }))
     .listen(port, '0.0.0.0', () => console.log(`aio-server on http://0.0.0.0:${port}/v1/metrics`));
 }
 
