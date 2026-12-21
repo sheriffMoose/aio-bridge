@@ -44,6 +44,9 @@ test('parsePing', () => {
   assert.strictEqual(parsePing('Request timed out.'), null);
   assert.strictEqual(parsePing('Ping request could not find host nope. Please check the name and try again.'), null);
   assert.strictEqual(parsePing(''), null);
+  const unreachable =
+    'Reply from 192.168.1.1: Destination host unreachable.\r\n\r\nPing statistics for 8.8.8.8:\r\n    Packets: Sent = 1, Received = 1, Lost = 0 (0% loss),\r\nApproximate round trip times in milli-seconds:\r\n    Minimum = 0ms, Maximum = 0ms, Average = 0ms\r\n';
+  assert.strictEqual(parsePing(unreachable), null);
 });
 
 test('FpsCounter counts the busiest non-dwm app in the last second', () => {

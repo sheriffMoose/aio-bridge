@@ -50,8 +50,10 @@ function parseVsb(text) {
 
 // ping.exe reply line: "time=15ms" or "time<1ms" (any language). No reply -> null.
 function parsePing(out) {
-  if (/<\s*1\s*ms/i.test(out)) return 1;
-  const m = out.match(/=\s*(\d+)\s*ms/i);
+  const reply = out.split(/\r?\n/).find((l) => /TTL=/i.test(l)); // "Destination host unreachable" replies have no TTL
+  if (!reply) return null;
+  if (/<\s*1\s*ms/i.test(reply)) return 1;
+  const m = reply.match(/=\s*(\d+)\s*ms/i);
   return m ? Number(m[1]) : null;
 }
 
