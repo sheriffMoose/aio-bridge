@@ -91,7 +91,14 @@ test('/pair: local only, no token; /v1/metrics unchanged', async () => {
         .get({ port: server.address().port, host: '127.0.0.1', path, headers }, (res) => {
           let b = '';
           res.on('data', (d) => (b += d));
-          res.on('end', () => resolve({ code: res.statusCode, type: res.headers['content-type'], body: b }));
+          res.on('end', () =>
+            resolve({
+              code: res.statusCode,
+              type: res.headers['content-type'],
+              cache: res.headers['cache-control'],
+              body: b,
+            }),
+          );
         })
         .on('error', reject),
     );
@@ -101,7 +108,11 @@ test('/pair: local only, no token; /v1/metrics unchanged', async () => {
     assert.ok(!refused.body.includes('secret'));
     assert.strictEqual((await get('/pair/qrcode.js')).code, 403);
     self = true;
+    const rebound = await get('/pair', { host: 'evil.example.com' });
+    assert.strictEqual(rebound.code, 403);
+    assert.ok(!rebound.body.includes('secret'));
     const page = await get('/pair');
+    assert.strictEqual(page.cache, 'no-store');
     assert.strictEqual(page.code, 200);
     assert.match(page.type, /^text\/html/);
     const js = await get('/pair/qrcode.js');

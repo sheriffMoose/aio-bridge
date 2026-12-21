@@ -6,7 +6,7 @@ const os = require('os');
 const crypto = require('crypto');
 const { Metrics } = require('./lib/metrics');
 const { createTailnet } = require('./lib/tailnet');
-const { isSelf, pairAddresses, pairPage } = require('./lib/pair');
+const { hostOk, isSelf, pairAddresses, pairPage } = require('./lib/pair');
 
 const qrScript = fs.readFileSync(path.join(__dirname, 'lib', 'vendor', 'qrcode.js'));
 
@@ -24,9 +24,13 @@ function createHandler({ token, metrics, allowed = () => true, pair }) {
   return (req, res) => {
     const route = req.url.split('?')[0];
     if (pair && req.method === 'GET' && (route === '/pair' || route === '/pair/qrcode.js')) {
-      if (!pair.isSelf(req.socket.remoteAddress)) return send(res, 403, { error: 'not your device' });
+      if (!pair.isSelf(req.socket.remoteAddress) || !hostOk(req.headers.host))
+        return send(res, 403, { error: 'not your device' });
       const js = route !== '/pair';
-      res.writeHead(200, { 'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8' });
+      res.writeHead(200, {
+        'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
       return res.end(js ? qrScript : pair.page());
     }
     if (!allowed(req.socket.remoteAddress)) return send(res, 403, { error: 'not your device' });

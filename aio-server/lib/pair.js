@@ -21,6 +21,14 @@ function isSelf(ip, interfaces = os.networkInterfaces()) {
     .some((i) => i && i.family === 'IPv4' && i.address === ip);
 }
 
+// Blocks DNS rebinding: a browser sends the attacker's hostname in Host; only localhost or an IP literal passes.
+function hostOk(hostHeader) {
+  const m = /^(\[[0-9a-f:.]+\]|[^:]+)(:\d+)?$/i.exec(hostHeader || '');
+  if (!m) return false;
+  const h = m[1].toLowerCase();
+  return h === 'localhost' || h.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(h);
+}
+
 function pairAddresses({ port, tailnetOnly = false, interfaces = os.networkInterfaces() }) {
   const ips = ipv4s(interfaces);
   const out = ips.filter(isTailscale).map((ip) => ({ label: 'Tailscale', url: `http://${ip}:${port}` }));
@@ -76,4 +84,4 @@ if (items.length) {
 </script></body></html>`;
 }
 
-module.exports = { isSelf, pairAddresses, pairPayload, pairPage };
+module.exports = { hostOk, isSelf, pairAddresses, pairPayload, pairPage };

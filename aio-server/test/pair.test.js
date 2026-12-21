@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { isSelf, pairAddresses, pairPayload, pairPage } = require('../lib/pair');
+const { hostOk, isSelf, pairAddresses, pairPayload, pairPage } = require('../lib/pair');
 
 const interfaces = {
   lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }],
@@ -45,4 +45,11 @@ test('pairPage embeds each payload and the QR script', () => {
   assert.ok(html.includes('/pair/qrcode.js'));
   assert.ok(html.includes('<select'));
   assert.ok(!pairPage({ ...args, addresses: addresses.slice(0, 1) }).includes('<select'));
+});
+
+test('hostOk: localhost or IP literal only', () => {
+  for (const h of ['127.0.0.1:18795', 'localhost:18795', '100.84.78.41:18795', '[::1]:18795', '[::1]'])
+    assert.strictEqual(hostOk(h), true, h);
+  for (const h of ['evil.example.com', 'evil.example.com:18795', '', undefined])
+    assert.strictEqual(hostOk(h), false, String(h));
 });
