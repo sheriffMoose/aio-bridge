@@ -351,6 +351,14 @@ class MainActivity : Activity() {
             if (end != null) addView(end)
         }
 
+    /** A panel line: text on the left, its button on the far right (Ring, Media, SmartThings). */
+    private fun endRow(text: String, end: View) =
+        LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(secondary(text), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(end)
+        }
+
     private fun toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) =
         Switch(this).apply {
             // Samsung's DeviceDefault switch draws dark-on-dark here; paint it from the phone's accent instead.
@@ -594,21 +602,23 @@ class MainActivity : Activity() {
         val switch = toggle(on, "Let glasses apps use SmartThings") { registry.setBuiltinOn("smartthings", it) }
         return panel("smartthings", R.drawable.ic_panel_home, "SmartThings", status, switch, info = "Turns your SmartThings switches and outlets on and off from the glasses (SmartThings plugin). Sign in once; AIO Bridge keeps you signed in.") {
             listOf(
-                secondary(if (auth.signedIn()) signedInText() else "Sign in with your Samsung account. The browser opens SmartThings' own sign-in page."),
-                if (auth.signedIn())
-                    button("Sign out") {
-                        auth.signOut()
-                        shown = ""
-                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) }
-                else
-                    button("Sign in") {
-                        StLogin.onDone = { main.post { shown = ""; checkSmartThings() } }
-                        try {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StLogin.start(this))))
-                        } catch (e: Exception) { // port 61973 busy, or no browser
-                            Toast.makeText(this, "Couldn't start sign-in: ${e.message}", Toast.LENGTH_LONG).show()
+                endRow(
+                    if (auth.signedIn()) signedInText() else "Sign in with your Samsung account. The browser opens SmartThings' own sign-in page.",
+                    if (auth.signedIn())
+                        button("Sign out") {
+                            auth.signOut()
+                            shown = ""
                         }
-                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
+                    else
+                        button("Sign in") {
+                            StLogin.onDone = { main.post { shown = ""; checkSmartThings() } }
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StLogin.start(this))))
+                            } catch (e: Exception) { // port 61973 busy, or no browser
+                                Toast.makeText(this, "Couldn't start sign-in: ${e.message}", Toast.LENGTH_LONG).show()
+                            }
+                        },
+                ),
             )
         }
     }
@@ -621,10 +631,11 @@ class MainActivity : Activity() {
         val switch = toggle(on, "Let glasses apps see and control what's playing") { registry.setBuiltinOn("media", it) }
         return panel("media", R.drawable.ic_panel_module, "Media", status, switch, info = "Shows what's playing on this phone on the glasses, with controls, cover and lyrics (YouTube Music Player). Works with YouTube Music and any player the notification panel shows. For lyrics, the title and artist of what plays are looked up on music.youtube.com (YouTube Music only) and lrclib.net.") {
             listOf(
-                secondary("Notification access: ${if (access) "On" else "Off"}"),
-                button(if (access) "Notification access settings" else "Allow notification access") {
-                    startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
+                // Android lets only the user switch notification access, in its settings, either way.
+                endRow(
+                    "Notification access: ${if (access) "On" else "Off"}",
+                    button(if (access) "Settings" else "Turn on") { startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                ),
                 secondary("If AIO Bridge's switch there is greyed out: open App info for AIO Bridge, tap the three-dot menu, choose Allow restricted settings, then try again.").apply { setPadding(0, dp(8), 0, 0) },
             )
         }
