@@ -210,7 +210,7 @@ class MainActivity : Activity() {
             val dot =
                 when (status) {
                     "Connected", "On" -> 0xFF43A047.toInt()
-                    "Off" -> grey
+                    "Off", "Not connected" -> grey
                     else -> 0xFFF9A825.toInt()
                 }
             addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(dot) } }, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
@@ -708,24 +708,31 @@ class MainActivity : Activity() {
         val status = if (!on) "Off" else if (BatteryChecklist.needsSetup(rows)) "Needs setup" else "On"
         val appDetails = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
         val bluetoothSettings = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
-        val actions: List<Pair<String, () -> Unit>?> =
-            listOf(
-                "Allow" to { allow(android.Manifest.permission.BLUETOOTH_CONNECT, 2, "asked_nearby", appDetails) },
-                "Turn on" to { startActivity(bluetoothSettings) },
-                if (rows[0].done && rows[1].done) "Open Bluetooth" to { startActivity(bluetoothSettings) } else null,
-                "Allow" to {
+        val actions: Map<String, Pair<String, () -> Unit>> =
+            mapOf(
+                BatteryChecklist.BLUETOOTH to ("Turn on" to { startActivity(bluetoothSettings) }),
+                BatteryChecklist.NEARBY to ("Allow" to { allow(android.Manifest.permission.BLUETOOTH_CONNECT, 2, "asked_nearby", appDetails) }),
+                BatteryChecklist.NOTIFICATIONS to ("Allow" to {
                     allow(android.Manifest.permission.POST_NOTIFICATIONS, 3, "asked_notifications",
                         Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
-                },
-                "Open settings" to { startActivity(appDetails) },
-                null,
+                }),
+                BatteryChecklist.UNRESTRICTED to ("Open settings" to { startActivity(appDetails) }),
             )
+        val ready = rows.first { it.title == BatteryChecklist.BLUETOOTH }.done && rows.first { it.title == BatteryChecklist.NEARBY }.done
         return panel("battery", R.drawable.ic_panel_battery, "Battery Status", status, switch, info = info) {
-            listOf(listBox(rows.mapIndexed { i, r ->
+            listOf(listBox(rows.map { r ->
                 val color = if (r.done) 0xFF43A047.toInt() else if (r.optional) attr(android.R.attr.textColorSecondary) else 0xFFF57F17.toInt()
                 val mark = TextView(this).apply { text = if (r.done) "✓" else if (r.optional) "•" else "!"; setTextColor(color); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER }
-                val action = actions[i]?.takeIf { !r.done && !r.optional }
-                listRow(r.title, r.detail, action?.let { (label, go) -> button(label, go) }, mark)
+                val device = r.title == BatteryChecklist.GLASSES || r.title == BatteryChecklist.RING
+                val end =
+                    when {
+                        // Glasses and ring use the same status badge as the panel headers once they can be checked.
+                        device && ready && (r.done || r.optional) -> badges(if (r.done) "Connected" else "Not connected", null)
+                        r.done || r.optional -> null
+                        r.title == BatteryChecklist.GLASSES -> if (ready) button("Open Bluetooth") { startActivity(bluetoothSettings) } else null
+                        else -> actions[r.title]?.let { (label, go) -> button(label, go) }
+                    }
+                listRow(r.title, r.detail, end, mark)
             }))
         }
     }

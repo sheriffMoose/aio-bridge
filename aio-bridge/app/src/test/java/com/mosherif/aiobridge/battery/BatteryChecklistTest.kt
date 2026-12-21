@@ -19,8 +19,12 @@ class BatteryChecklistTest {
     fun missingNearbyBlocksGlasses() {
         val r = rows(nearby = false)
         assertTrue(BatteryChecklist.needsSetup(r))
-        val glasses = r.first { it.title == "Glasses connected" }
+        val glasses = r.first { it.title == BatteryChecklist.GLASSES }
         assertFalse(glasses.done)
         assertEquals("Needs Nearby devices and Bluetooth", glasses.detail)
     }
+
+    @Test
+    fun rowsInFixOrder() =
+        assertEquals(listOf("Bluetooth", "Nearby devices", "Glasses", "Ring", "Notifications", "Battery unrestricted"), rows().map { it.title })
 }
