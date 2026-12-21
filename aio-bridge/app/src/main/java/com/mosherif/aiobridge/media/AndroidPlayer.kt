@@ -19,7 +19,7 @@ fun videoIdFor(pkg: String, mediaId: String?): String? = mediaId?.takeIf { pkg =
  * [Player] over one media session. Metadata is read once (one binder copy, bitmap included), so track, artId and art
  * always agree; playback state and volume are read live. Binder reads are safe from any thread.
  */
-class AndroidPlayer(private val c: MediaController) : Player {
+class AndroidPlayer(private val c: MediaController, override val app: String) : Player {
     private val meta: MediaMetadata? = c.metadata
     private val art: Bitmap? = meta?.let { it.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) }
 

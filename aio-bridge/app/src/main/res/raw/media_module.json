@@ -50,6 +50,10 @@
             },
             "artId": {
               "type": "string"
+            },
+            "app": {
+              "type": "string",
+              "description": "The player app's name"
             }
           },
           "required": [
@@ -154,6 +158,10 @@
             },
             "artId": {
               "type": "string"
+            },
+            "app": {
+              "type": "string",
+              "description": "The player app's name"
             }
           },
           "required": [

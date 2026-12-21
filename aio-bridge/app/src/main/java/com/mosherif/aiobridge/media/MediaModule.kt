@@ -17,6 +17,7 @@ import org.json.JSONObject
 interface Player {
     val track: Track
     val artId: String
+    val app: String // the player app's name, for the phone page
     val playing: Boolean
     val positionMs: Long
     val positionAt: Long // phone clock ms of positionMs
@@ -107,15 +108,20 @@ class MediaModule(
                 .put("volume", p.volume)
                 .put("maxVolume", p.maxVolume)
                 .put("artId", p.artId)
+                .put("app", p.app)
         }
 
     companion object {
+        /** The app's name; its package name when hidden (only launcher apps are visible) or unknown. */
+        private fun label(c: Context, pkg: String): String =
+            runCatching { c.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrDefault(pkg)
+
         fun create(c: Context): MediaModule {
             val app = c.applicationContext
             return MediaModule(
                 JSONObject(app.resources.openRawResource(R.raw.media_module).bufferedReader().readText()),
                 { MediaListener.accessGranted(app) },
-                { MediaListener.current?.let(::AndroidPlayer) },
+                { MediaListener.current?.let { AndroidPlayer(it, label(app, it.packageName)) } },
                 LyricsFinder(YtLyrics(::post), LrcLib(::get), log = { Log.w("media", it) }),
                 { com.mosherif.aiobridge.core.Bridge.registry(app).builtinOn("media") },
             )

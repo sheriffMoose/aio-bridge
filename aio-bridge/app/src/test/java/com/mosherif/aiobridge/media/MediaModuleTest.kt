@@ -20,6 +20,7 @@ private class FakePlayer(
 ) : Player {
     override val track = Track("vid", "Song", "Artist", "Album", 200_000)
     override var artId = "art1"
+    override val app = "YouTube Music"
     val calls = mutableListOf<String>()
 
     override fun artPng() = byteArrayOf(1, 2, 3)
@@ -47,6 +48,7 @@ class MediaModuleTest {
         val s = module().call("state", JSONObject()) as JSONObject
         assertEquals(true, s.getBoolean("available"))
         assertEquals("Song", s.getString("title"))
+        assertEquals("YouTube Music", s.getString("app"))
         assertEquals("Artist", s.getString("artist"))
         assertEquals("Album", s.getString("album"))
         assertEquals(200_000L, s.getLong("durationMs"))
