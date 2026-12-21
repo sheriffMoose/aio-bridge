@@ -16,8 +16,9 @@ import org.json.JSONObject
 
 /**
  * The built-in `pc` module (PC Stats): `metrics` proxies aio-server's `GET /v1/metrics` on the PC (over Tailscale).
- * Optional params: `ping`, the host aio-server pings; `widget`, the metric keys of the dashboard widget's tiles. Both
- * are kept in [kv] for [widget]. [fetch] gets the full URL, returns the body or throws; [config] is (server url, token).
+ * Optional params: `ping`, the host aio-server pings; `layout`, the plugin's grid ({cols, rows, cells}) for the
+ * dashboard widget. Both are kept in [kv] for [widget]; `widget` (0.1.1's first four keys) is declared but ignored.
+ * [fetch] gets the full URL, returns the body or throws; [config] is (server url, token).
  */
 class PcModule(
     private val fetch: (url: String, token: String) -> String,
@@ -31,13 +32,10 @@ class PcModule(
     @Volatile var status: String = "Not set up"
         private set
 
-    private val widgetData = PcWidget()
-
     override fun call(method: String, params: JSONObject): Any? {
         val host = params.optString("ping").takeIf { HOST.matches(it) }
-        val keys = params.optJSONArray("widget")?.let { a -> (0 until a.length()).map { a.opt(it) }.filterIsInstance<String>().filter { it in PcWidget.KEYS } }
         keep("ping", host)
-        keep("widget", keys?.distinct()?.take(PcWidget.TILES)?.takeIf { it.isNotEmpty() }?.joinToString(","))
+        keep("layout", PcWidget.layout(params.optJSONObject("layout"))?.let { PcWidget.json(it).toString() })
         val (url, token) = config()
         if (url.isBlank() || token.isBlank()) {
             status = "Not set up"
@@ -67,16 +65,16 @@ class PcModule(
      */
     fun widget(wait: Long = 5_000): String {
         val params = JSONObject().apply { kv.get("ping")?.let { put("ping", it) } }
-        val keys = kv.get("widget")?.split(",").orEmpty()
+        val layout = kv.get("layout")?.let { PcWidget.layout(JSONObject(it)) } ?: PcWidget.DEFAULT_LAYOUT
         return try {
             var snap = call("metrics", params) as JSONObject
             if (snap.optJSONObject("values")?.isNull("cpu_pct") != false) {
                 Thread.sleep(wait)
                 snap = call("metrics", params) as JSONObject
             }
-            widgetData.update(snap.optJSONObject("values") ?: JSONObject(), keys)
+            PcWidget.update(snap.optJSONObject("values") ?: JSONObject(), layout)
         } catch (e: AioError) {
-            widgetData.update(null, keys, if (e.code == 1) "Set up PC in AIO Bridge" else "PC offline")
+            PcWidget.update(null, layout, if (e.code == 1) "Set up PC in AIO Bridge" else "PC offline")
         }
     }
 
