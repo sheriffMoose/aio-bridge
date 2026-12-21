@@ -2,15 +2,17 @@
 
 Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 
-| Part                          | What it is                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in modules: Google TV, Battery Status. |
-| `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                                 |
-| `aio-bridge/samples/battery/` | An example module app for other developers: `sample.level` and the `sample.changed` event.                                                                                           |
-| `protocol/`                   | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                                                          |
-| `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                                            |
-| `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                                 |
-| `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                            |
+| Part                          | What it is                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aio-bridge/`                 | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Glasses plugins call phone features through it. Built-in modules: Google TV, Battery Status, PC Stats.                                                                                                                                                                          |
+| `aio-bridge/sdk/`             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                                                                                                                                                                                                                                    |
+| `aio-bridge/samples/battery/` | An example module app for other developers: `sample.level` and the `sample.changed` event.                                                                                                                                                                                                                                                                              |
+| `protocol/`                   | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                                                                                                                                                                                                                                             |
+| `plugins/aio-client/`         | A one-file TypeScript client for plugins.                                                                                                                                                                                                                                                                                                                               |
+| `plugins/tv-remote/`          | **TV Remote**, an Even Hub plugin (TypeScript). A Google TV remote on the glasses: D-pad, volume, Home, Power, Mute.                                                                                                                                                                                                                                                    |
+| `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                                                                                                                                                                                                               |
+| `plugins/pc-stats/`           | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone page, or a text view.                                                                                                                                                                                                                                      |
+| `aio-server/`                 | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats, read by AIO Bridge's **PC Stats** panel.                                                                                                                                                                                                                      |
 | `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications**, server `http://<PC Tailscale IP>:18789`, the token from even-agent's `token.txt`, switch on. |
 
 ## Build and install
@@ -59,6 +61,31 @@ address (`http://<PC Tailscale IP>:18789`) and its token (`token.txt`), and tap 
 worker must be running. Tap on the glasses to talk and tap again to stop; double-tap exits.
 
 To package: `npm run build`, then `evenhub pack app.json dist -o agent.ehpk`.
+
+### PC Stats (glasses)
+
+On the PC (Node 24):
+
+1. `cd aio-server`, `node server.js` once: it creates `token.txt` (git-ignored). Stop it, then from an admin
+   PowerShell: `pm2 start server.js --name aio-server`, `pm2 save`. Admin is needed for FPS.
+2. CPU temperature: HWiNFO in **Sensors-only** mode with **Auto Start**, and in its sensor settings **Enable reporting
+   to Gadget** for **DTS → CPU Package**.
+3. FPS: PresentMon 2.6.1 console at `C:\Tools\PresentMon\PresentMon.exe`. GPU metrics come from `nvidia-smi`
+   (NVIDIA only). Anything missing shows `--`.
+
+In AIO Bridge: **PC Stats**, server `http://<PC Tailscale IP>:18795` and the token from `aio-server/token.txt`.
+
+```powershell
+cd plugins\pc-stats
+npm install
+npm test
+npm run dev
+```
+
+Open the dev URL in the Even app (`evenhub qr --url http://<PC IP>:5173`). On the glasses, tap switches grid ↔ text
+and double-tap exits. The phone page is the layout editor: grid size and the metric in each cell.
+
+To package: `npm run build`, then `evenhub pack app.json dist -o pc-stats.ehpk`.
 
 ## Pair the TV (once)
 
