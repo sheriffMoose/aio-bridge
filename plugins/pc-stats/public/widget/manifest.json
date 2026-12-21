@@ -33,7 +33,6 @@
       "e1": "$.e1",
       "e2": "$.e2",
       "e3": "$.e3",
-      "more": "$.more",
       "status": "$.status"
     }
   },
@@ -48,7 +47,6 @@
       "e1": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
       "e2": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
       "e3": "iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAAAAABVicqIAAAAIUlEQVR4nO3BgQAAAADDoPlTX+EAVQEAAAAAAAAAAACPASd0AAEsXIkWAAAAAElFTkSuQmCC",
-      "more": "",
       "status": ""
     }
   },
@@ -76,9 +74,6 @@
     },
     "e3": {
       "from": "data.e3"
-    },
-    "more": {
-      "from": "data.more"
     },
     "status": {
       "from": "data.status"

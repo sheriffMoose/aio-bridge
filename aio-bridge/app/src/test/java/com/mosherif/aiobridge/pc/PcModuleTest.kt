@@ -58,20 +58,33 @@ class PcModuleTest {
     }
 
     @Test
-    fun keepsTheWidgetKeysAndPingHostForTheWidget() {
+    fun keepsAValidLayoutAndPingHostForTheWidgetAndIgnoresWidgetKeys() {
         val kv = MemoryKeyValue()
         val m = PcModule({ _, _ -> "{}" }, { "" to "" }, manifest, kv) // kept even before the PC is set up
-        runCatching { m.call("metrics", JSONObject().put("ping", "1.1.1.1").put("widget", JSONArray(listOf("fps", "bogus", "fps", 3, "gpu_w", "cpu_pct", "ram_gb")))) }
-        assertEquals("fps,gpu_w,cpu_pct,ram_gb", kv.get("widget"))
+        val layout = JSONObject("""{"cols":2,"rows":2,"cells":["fps",null,"gpu_w","fps"]}""")
+        runCatching { m.call("metrics", JSONObject().put("ping", "1.1.1.1").put("layout", layout).put("widget", JSONArray(listOf("cpu_w")))) }
+        assertEquals(PcWidget.Layout(2, 2, listOf("fps", null, "gpu_w", "fps")), PcWidget.layout(JSONObject(kv.get("layout")!!)))
         assertEquals("1.1.1.1", kv.get("ping"))
-        runCatching { m.call("metrics", JSONObject().put("ping", "-t").put("widget", JSONArray(listOf("bogus")))) }
-        assertEquals("fps,gpu_w,cpu_pct,ram_gb", kv.get("widget")) // nothing valid: keep the last
+        assertEquals(null, kv.get("widget"))
+        for (bad in listOf(
+            """{"cols":5,"rows":1,"cells":[null,null,null,null,null]}""",
+            """{"cols":2,"rows":2,"cells":["fps"]}""",
+            """{"cols":1,"rows":1,"cells":["bogus"]}""",
+            """{"cols":1,"rows":1,"cells":[3]}""",
+            """{"rows":1,"cells":["fps"]}""",
+        )) {
+            runCatching { m.call("metrics", JSONObject().put("ping", "-t").put("layout", JSONObject(bad))) }
+            assertEquals(null, PcWidget.layout(JSONObject(bad)))
+        }
+        assertEquals(PcWidget.Layout(2, 2, listOf("fps", null, "gpu_w", "fps")), PcWidget.layout(JSONObject(kv.get("layout")!!))) // keep the last
         assertEquals("1.1.1.1", kv.get("ping"))
     }
 
     @Test
-    fun manifestDeclaresTheWidgetParam() {
+    fun manifestDeclaresTheLayoutAndOldWidgetParams() {
         val params = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params")
-        assertEquals(listOf("ping", "widget"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
+        assertEquals(listOf("ping", "widget", "layout"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
+        val schema = params.getJSONObject(2).getJSONObject("schema")
+        assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(schema, PcWidget.json(PcWidget.DEFAULT_LAYOUT)))
     }
 }

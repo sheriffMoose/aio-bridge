@@ -14,15 +14,16 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
 - Ping server: choose Google (www.google.com, the default), Cloudflare (1.1.1.1) or Google DNS (8.8.8.8), or type any
   host or URL, such as your game server. Your PC pings it every 2 seconds
 - Tap to switch between tiles and text; double tap to exit
-- Dashboard widget: your first four tiles with a one-hour trend on the Even dashboard, and the other stats when you
-  expand it. Refreshes about once a minute while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server
-  briefly samples your PC once a minute for it
+- Dashboard widget: your phone-page grid on the Even dashboard (no trend line), refreshed about once a minute while
+  AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server briefly samples your PC once a minute for it
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
 GPU, reachable from your phone (for example over Tailscale). Enter the PC's address and token in AIO Bridge → PC Stats.
 CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentMon, with aio-server running as admin or your
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
+
+**Changelog 0.1.2** (≤ 500): The dashboard widget now shows your whole tile grid, the same layout as on the glasses. Needs the latest AIO Bridge.
 
 **Changelog 0.1.1** (≤ 500): Store description added; no app changes.
 
@@ -42,7 +43,7 @@ fetches it with that key. Nothing else is sent: no account, no location, no phon
 only the latest copy. Revoking PC Stats in AIO Bridge stops the uploads, but the relay keeps the last copy it received.
 
 The access key AIO Bridge gives PC Stats and your layout and ping server choices are kept in the app's own storage; the
-key can be revoked in AIO Bridge at any time. AIO Bridge keeps the widget's tile choice and ping server too. No
+key can be revoked in AIO Bridge at any time. AIO Bridge keeps the widget's grid layout and ping server too. No
 analytics, no accounts, no ads.
 
 ## Terms and conditions
@@ -68,6 +69,6 @@ the app means you accept the current terms. Questions: contact the developer thr
 - Screenshots (Even simulator, 576×288): `screenshots/1-grid.png`, `2-text.png`, `3-grid-2x2.png`, `4-grid-4x4.png`,
   `6-pc-offline.png`; `5-phone-editor.png` is the simulator's phone view and predates the Ping server setting
 - Widget: `screenshots/7-widget.png` (expanded, built from AIO Bridge's real widget images per
-  `public/widget/layout.json`, with the border the glasses draw; sample data) and `8-widget-card.png` (dashboard as on
+  `public/widget/layout.json`, with the border the glasses draw; real values from a PC, default 3×4 grid) and `8-widget-card.png` (dashboard as on
   the glasses: 40/60 split, clock from Battery Status' dashboard screenshot, bordered card from the real images)
 - Icon: `icon.png` (24×24, Even Hub icon rules); `icon-preview.png` is a 10× preview, not uploaded
