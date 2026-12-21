@@ -1,7 +1,6 @@
-# SmartThings — G2 plugin design (2026-12-21, draft for review)
+# SmartThings — G2 plugin design (2026-12-21)
 
-Status: **draft**. Written overnight from the Dec 21 spike; the approach (below) is his to pick before anything is
-built.
+Status: **approach picked** (Dec 21): AIO Bridge login on the phone. Written from the Dec 21 spike.
 
 ## Intent
 
@@ -23,7 +22,7 @@ after Dec 30, 2024 expire after 24 hours.
 - The official long-term route (OAuth API Access app) needs a **paid** SmartThings Developer plan, and its consent
   screen is reported broken. Samsung announced paid longer-lived tokens on Dec 14, 2026, no date yet.
 
-## What he sees (proposal)
+## What he sees
 
 - **Glasses:** a list of his favorite devices, one per line: `● MO Outlet   on` / `○ FO Ceiling  off`, offline devices
   marked `offline`. Scroll moves the cursor, tap toggles the selected device (line shows `…` until SmartThings confirms,
@@ -37,9 +36,9 @@ after Dec 30, 2024 expire after 24 hours.
 
 ## Approaches (his pick)
 
-1. **AIO Bridge `smartthings` module, login on the phone (my pick).** The module does the CLI-style PKCE login on the
-   phone itself: it listens on `localhost:61973`, opens the browser at SmartThings' login, catches the redirect, stores
-   the tokens, refreshes them, and calls the SmartThings REST API (`/v1/devices?includeStatus=true`,
+1. **(Picked by him, Dec 21) AIO Bridge `smartthings` module, login on the phone.** The module does the CLI-style PKCE
+   login on the phone itself: it listens on `localhost:61973`, opens the browser at SmartThings' login, catches the
+   redirect, stores the tokens, refreshes them, and calls the SmartThings REST API (`/v1/devices?includeStatus=true`,
    `/v1/devices/{id}/commands`). Plugin whitelist stays `http://127.0.0.1:8770`. Works with the PC off and for other
    people with no PC at all. Cost: Kotlin work in AIO Bridge; borrows the CLI's client identity (unofficial, Samsung can
    close it any time).
@@ -53,17 +52,17 @@ after Dec 30, 2024 expire after 24 hours.
 
 ## Rules
 
-- Tokens never reach the plugin; they stay in AIO Bridge (1) or on the PC (2). Refresh tokens are single-use: save the
-  new pair before using the new access token; on refresh failure, the glasses say "Sign in to SmartThings in AIO Bridge"
-  instead of failing silently.
+- Tokens never reach the plugin; they stay in AIO Bridge. Refresh tokens are single-use: save the new pair before using
+  the new access token; on refresh failure, the glasses say "Sign in to SmartThings in AIO Bridge" instead of failing
+  silently.
 - Validate device ids (UUID) and component ids before building any command.
 - A toggle that fails shows `failed` on that line for 3 s, then the real state.
 
-## Open questions for him
+## My calls (correct me)
 
-1. Approach 1, 2 or 3?
-2. Which devices to select first for testing (he picks them on the phone page)?
-3. Is 5 s polling fine, or does he want instant updates (would need SmartThings subscriptions, much more work)?
+- Polling every 5 s while the plugin is open; instant updates (SmartThings subscriptions) are a non-goal for v1.
+- Glasses list and toggles as above; star + drag on the phone page.
+- He picks the first test devices himself on the phone page.
 
 ## Left to the builder
 
