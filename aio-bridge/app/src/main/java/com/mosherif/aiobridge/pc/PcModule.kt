@@ -88,6 +88,8 @@ class PcModule(
 
         fun url(c: Context): String = prefs(c).getString("url", "") ?: ""
 
+        fun pairedHost(c: Context): String? = prefs(c).getString("paired_host", null)
+
         fun hasToken(c: Context): Boolean = !prefs(c).getString("token", null).isNullOrEmpty()
 
         fun save(c: Context, url: String, token: String?) {
