@@ -13,7 +13,7 @@ Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 | `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                                                                                                                                                                                                               |
 | `plugins/pc-stats/`           | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone page, or a text view.                                                                                                                                                                                                                                      |
 | `aio-server/`                 | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats, read by AIO Bridge's **PC Stats** panel.                                                                                                                                                                                                                      |
-| `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications**, server `http://<PC Tailscale IP>:18789`, the token from even-agent's `token.txt`, switch on. With `AIO_TAILNET=1` on even-agent this happens by itself. |
+| `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications** → tap **Pair** next to your PC, or **Scan QR code** and scan `http://<PC Tailscale IP>:18789/pair` opened on the PC. **Enter manually** takes a server and token instead. |
 
 ## Build and install
 
@@ -73,13 +73,17 @@ On the PC (Node 24):
 3. FPS: PresentMon 2.6.1 console at `C:\Tools\PresentMon\PresentMon.exe`. GPU metrics come from `nvidia-smi`
    (NVIDIA only). Anything missing shows `--`.
 
-In AIO Bridge: **PC Stats**, server `http://<PC Tailscale IP>:18795` and the token from `aio-server/token.txt`.
+In AIO Bridge: **PC Stats** → tap **Pair** next to your PC, or **Scan QR code** and scan the QR from
+`http://127.0.0.1:18795/pair` opened on the PC (the page answers only the PC itself). **Enter manually** takes the
+server `http://<PC Tailscale IP>:18795` and the token from `aio-server/token.txt`. **Forget** unpairs.
 
-**Automatic over Tailscale (opt-in):** start aio-server (and even-agent) with `AIO_TAILNET=1`. Each app finds your
-Android devices with `tailscale status --json` and sends AIO Bridge its address and token (port 8772 on the phone's
-Tailscale address), so the panels fill themselves and show **Paired with <PC name>**. The apps then refuse callers
-that aren't your devices (aio-server: your Android devices only). See
-[the design](docs/superpowers/specs/2026-12-21-tailnet-auto-pairing-design.md).
+**Found over Tailscale (opt-in):** start aio-server (and even-agent) with `AIO_TAILNET=1` (under pm2: add it to the
+app's `env` in `ecosystem.config.js`, or set it and run `pm2 restart <name> --update-env`). Each app finds your
+Android devices with `tailscale status --json` and offers itself to AIO Bridge (port 8772 on the phone's Tailscale
+address). A new PC shows up as a row to **Pair**; nothing is saved until you tap. The PC you're paired with updates
+its address and token by itself, and never switches a panel on or off. The apps then refuse callers that aren't your
+devices (aio-server: your Android devices only). See
+[the design](docs/superpowers/specs/2026-12-21-pair-picker-qr-design.md).
 
 ```powershell
 cd plugins\pc-stats
