@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartThings</title>
+    <style>
+      /* Even Hub APP Guidelines tokens (light mode, the only one published). */
+      :root {
+        --tc-1st: #232323;
+        --tc-2nd: #7b7b7b;
+        --tc-red: #ff453a;
+        --bc-1st: #ffffff;
+        --bc-3rd: #eeeeee;
+        --bc-4th: #e4e4e4;
+      }
+      body {
+        margin: 0;
+        background: var(--bc-3rd);
+        color: var(--tc-1st);
+        /* FK Grotesk Neue isn't bundled (commercial): Helvetica Neue / Arial stand in. */
+        font-family: "FK Grotesk Neue", "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        padding: 12px 12px 32px; /* 12 px screen margin */
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      .status,
+      .note,
+      h3,
+      .sub,
+      .count {
+        font-size: 13px; /* Normal Subtitle */
+        letter-spacing: -0.13px;
+        color: var(--tc-2nd);
+        font-weight: 400;
+      }
+      .status {
+        margin: 0 0 24px;
+      }
+      section + section {
+        margin-top: 24px; /* different subjects */
+      }
+      h2 {
+        font-size: 17px; /* Medium Title */
+        letter-spacing: -0.17px;
+        font-weight: 400;
+        margin: 0 0 12px;
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .note {
+        margin: -6px 0 12px;
+      }
+      h3 {
+        margin: 24px 0 6px;
+      }
+      .card {
+        background: var(--bc-1st);
+        border-radius: 6px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .card.picked:empty {
+        display: none;
+      }
+      .empty {
+        padding: 16px;
+        font-size: 15px; /* Normal Body */
+        font-weight: 300;
+        letter-spacing: -0.15px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 60px;
+        padding: 0 8px 0 16px; /* 16 px card inset; the trailing buttons carry their own padding */
+      }
+      .row + .row {
+        box-shadow: inset 0 1px 0 var(--bc-3rd); /* divider: assumption, the guidelines set 0 px between rows */
+      }
+      .lead {
+        display: flex;
+      }
+      .text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px; /* tightly coupled lines */
+      }
+      .title {
+        font-size: 15px; /* Normal Title */
+        letter-spacing: -0.15px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sub.off {
+        color: var(--tc-red);
+      }
+      .sym {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+        flex: none;
+      }
+      .icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: var(--tc-1st);
+        cursor: pointer;
+      }
+      .icon:active {
+        background: var(--bc-4th);
+      }
+      .icon:disabled {
+        color: var(--bc-4th);
+        cursor: default;
+      }
+      /* Layout picker: a segmented control; the picked one inverted (not colour alone: aria-pressed too). */
+      .layouts {
+        display: flex;
+        gap: 6px;
+        padding: 6px;
+      }
+      .layouts button {
+        flex: 1;
+        height: 44px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--bc-3rd);
+        color: var(--tc-1st);
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .layouts button[aria-pressed="true"] {
+        background: var(--tc-1st);
+        color: var(--bc-1st);
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app">SmartThings</main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

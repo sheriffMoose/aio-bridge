@@ -22,6 +22,7 @@ import com.mosherif.aiobridge.hub.ModuleRegistry
 import com.mosherif.aiobridge.hub.Pairing
 import com.mosherif.aiobridge.hub.PrefsKeyValue
 import com.mosherif.aiobridge.pc.PcModule
+import com.mosherif.aiobridge.smartthings.SmartThingsModule
 import com.mosherif.aiobridge.tv.TvController
 
 /** The process-wide hub: built-in modules plus approved module apps, behind `POST /rpc`. */
@@ -29,6 +30,8 @@ object Bridge {
     @Volatile private var hub: Hub? = null
     @Volatile private var registry: ModuleRegistry? = null
     @Volatile var pc: PcModule? = null
+        private set
+    @Volatile var smartthings: SmartThingsModule? = null
         private set
 
     @Volatile private var relays: List<com.mosherif.aiobridge.battery.WidgetRelay>? = null
@@ -59,7 +62,8 @@ object Bridge {
         val kv = PrefsKeyValue(app.getSharedPreferences("hub", Context.MODE_PRIVATE))
         val battery = BatteryStatusModule(app)
         val pcModule = PcModule.create(app).also { pc = it }
-        val builtins = listOf(TvController.get(app).module, battery, pcModule)
+        val st = SmartThingsModule.create(app).also { smartthings = it }
+        val builtins = listOf(TvController.get(app).module, battery, pcModule, st)
         var reg: ModuleRegistry? = null
         val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
         builtins.forEach(h::attach)

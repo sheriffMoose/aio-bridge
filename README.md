@@ -20,6 +20,7 @@ G2 glasses ── Even app (runs the plugins) ──▶ AIO Bridge on your phone
 | [`plugins/tv-remote/`](plugins/tv-remote/README.md)                       | **TV Remote**, an Even Hub plugin: a Google TV remote on the glasses.                                                                                     |
 | [`plugins/battery/`](plugins/battery/README.md)                           | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices, plus a widget.                                  |
 | [`plugins/pc-stats/`](plugins/pc-stats/README.md)                         | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone, or a text view.                             |
+| [`plugins/smartthings/`](plugins/smartthings/README.md)                   | **SmartThings Hub**, an Even Hub plugin: your SmartThings switches as a grid of bulb tiles (4 layouts); swipe and tap to switch them.                     |
 | [`aio-server/`](aio-server/README.md)                                     | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats.                                                 |
 | [`relay/`](relay/README.md)                                               | A Cloudflare Worker that holds the latest dashboard widget, because Even Hub widgets need an HTTPS address.                                               |
 | [`docs/`](docs/)                                                          | Design specs, plans and notes (`docs/superpowers/`).                                                                                                      |
@@ -32,6 +33,7 @@ G2 glasses ── Even app (runs the plugins) ──▶ AIO Bridge on your phone
    - [TV Remote](plugins/tv-remote/README.md): pair your TV in AIO Bridge first.
    - [Battery Status](plugins/battery/README.md): works right after step 1.
    - [PC Stats](plugins/pc-stats/README.md): also set up [aio-server](aio-server/README.md) on the PC.
+   - [SmartThings Hub](plugins/smartthings/README.md): sign in to SmartThings in AIO Bridge first.
 3. The first time a plugin opens, the glasses say **Tap Allow on your phone**. Tap **Allow** in AIO Bridge.
 
 ## Run a plugin from source
