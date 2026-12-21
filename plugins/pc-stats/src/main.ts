@@ -46,6 +46,7 @@ let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
 let refresh = 1; // seconds between pc.metrics polls
+let off = false; // tap then long press blanks the glasses and pauses polling; a tap wakes them
 
 const capture = () =>
   new TextContainerProperty({
@@ -63,6 +64,7 @@ const QUADS = ["tl", "tr", "bl", "br"] as const;
 
 /** Page for key "m" (one message), "grid" (four 288x144 images) or "t<cols>" (one text per column). */
 function page(key: string) {
+  if (key === "off") return { containerTotalNum: 1, textObject: [capture()] }; // nothing lit
   const textObject = [capture()];
   const imageObject: ImageContainerProperty[] = [];
   if (key === "m")
@@ -113,11 +115,13 @@ function page(key: string) {
 }
 
 const pageKey = () =>
-  message !== null
-    ? "m"
-    : view === "grid" && !gridBroken
-      ? "grid"
-      : `t${layout.cols}`;
+  off
+    ? "off"
+    : message !== null
+      ? "m"
+      : view === "grid" && !gridBroken
+        ? "grid"
+        : `t${layout.cols}`;
 
 let shown = "";
 let sentMsg = "";
@@ -141,6 +145,7 @@ async function renderOnce() {
     sentQuads = [];
     sentCols = [];
   }
+  if (key === "off") return;
   if (message !== null) {
     if (message === sentMsg) return;
     const sent = message;
@@ -253,6 +258,10 @@ const normalise = (s: Snapshot): Snapshot => ({
 
 async function poll() {
   for (;;) {
+    if (off) {
+      await nap(60_000); // a tap ends it
+      continue;
+    }
     const t0 = Date.now();
     try {
       snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
@@ -294,7 +303,17 @@ function onEvent(e: EvenHubEvent) {
   const t = ev.eventType ?? OsEventTypeList.CLICK_EVENT; // CLICK_EVENT is 0, which protobuf JSON may omit
   if (t === OsEventTypeList.DOUBLE_CLICK_EVENT)
     return void bridge.shutDownPageContainer(1); // the glasses' exit dialog
+  if (t === OsEventTypeList.LONG_PRESS_EVENT && !denied && !off) {
+    off = true;
+    return void render();
+  }
   if (t !== OsEventTypeList.CLICK_EVENT) return;
+  if (off) {
+    off = false;
+    lastOk = Date.now(); // the pause isn't an outage
+    wake(); // poll now
+    return void render();
+  }
   if (denied) {
     denied = false;
     void pair();

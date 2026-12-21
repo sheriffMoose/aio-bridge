@@ -30,7 +30,7 @@ On the phone:
 
 ## Use it
 
-- **Glasses:** tap the temple or the ring to switch grid ↔ text. Double tap exits.
+- **Glasses:** tap the temple or the ring to switch grid ↔ text. Tap then hold turns the display off (polling pauses); a tap wakes it. Double tap exits.
 - **Phone page:**
   - **Layout**: pick Columns and Rows (1–4 each), then the metric in each cell. A metric already in use is greyed out.
   - **Ping server**: what PING measures: Google (`www.google.com`, default), Cloudflare, Google DNS, or **Custom…** (any
