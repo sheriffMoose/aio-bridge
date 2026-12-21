@@ -83,3 +83,14 @@ AIO Bridge's PC Stats panel. HWiNFO: Sensors-only, auto start, minimised to tray
 
 Drawing reuses `plugins/battery` `png.ts` (copied, as the plugins don't share code). Hot thresholds in one table
 (CPU °C ≥ 90, GPU °C ≥ 83, PING ≥ 80, FPS < 30, any % ≥ 95).
+
+## Widget (revised 2026-12-20)
+
+The dashboard widget now shows the plugin's whole grid instead of four tiles plus a text line. With every
+`pc.metrics` poll the plugin sends its layout as `layout: {cols, rows, cells}`; AIO Bridge's `pc` module validates
+it (1-4 cols and rows, cols*rows cells, each a metric key or null) and keeps it, defaulting to the plugin's 3×4.
+The old `widget` param (0.1.1's first four keys) stays declared but is ignored. `PcWidget` draws the grid like the
+plugin's grid view on a 200×200 canvas (same cell maths, label, big value + unit, hot frame, `--` when missing,
+blank empty cells, no sparklines, so no per-minute history) and sends it as four 100×100 quarters. Card: the 2×2
+block centred in 352×288. Expanded: the block centred with one status line under it ("PC offline" / "Set up PC in
+AIO Bridge", empty while live).
