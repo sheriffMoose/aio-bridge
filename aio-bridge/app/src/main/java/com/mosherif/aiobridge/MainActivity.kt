@@ -3,9 +3,12 @@ package com.mosherif.aiobridge
 import com.mosherif.aiobridge.agent.AgentListener
 import com.mosherif.aiobridge.pc.PcModule
 import com.mosherif.aiobridge.battery.EvenBle
-import android.animation.LayoutTransition
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.nsd.NsdManager
 import android.net.Uri
@@ -22,6 +25,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -58,6 +62,7 @@ class MainActivity : Activity() {
 
     private lateinit var panels: LinearLayout
     private var open: String? = null // the expanded panel's key
+    private var justOpened: String? = null // the panel to slide open on the next build
     private val found = LinkedHashMap<String, String>() // TVs on the Wi-Fi: host to name
     private var discovery: NsdManager.DiscoveryListener? = null
     private var pairingHost: Pair<String, String>? = null // host to name, while a code is expected
@@ -85,7 +90,6 @@ class MainActivity : Activity() {
 
         panels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutTransition = LayoutTransition()
         }
         // The title stays put above the scrolling content; the root keeps clear of the status and navigation bars.
         setContentView(LinearLayout(this).apply {
@@ -97,14 +101,14 @@ class MainActivity : Activity() {
                 v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
                 insets
             }
-            addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply {
+            addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large, 24f).apply {
                 setPadding(dp(24), dp(16), dp(24), dp(8))
             })
             addView(ScrollView(context).apply {
                 addView(LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(16), 0, dp(16), dp(32))
-                    addView(text("Glasses apps can use the features you turn on here.", android.R.style.TextAppearance_DeviceDefault_Small).apply {
+                    addView(secondary("Glasses apps can use the features you turn on here.").apply {
                         setPadding(dp(8), 0, dp(8), dp(16))
                     })
                     addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(24), dp(8), dp(24), 0) })
@@ -144,14 +148,37 @@ class MainActivity : Activity() {
 
     private fun attr(id: Int) = TypedValue().also { theme.resolveAttribute(id, it, true) }.data
 
-    private fun text(t: CharSequence, style: Int = android.R.style.TextAppearance_DeviceDefault_Medium) =
+    /** Type scale: titles 16 medium, row titles 16, body and details 14, badges and headings 12. */
+    private fun text(t: CharSequence, style: Int = android.R.style.TextAppearance_DeviceDefault_Medium, sp: Float = 16f, medium: Boolean = false) =
         TextView(this).apply {
             text = t
             setTextAppearance(style)
+            textSize = sp
+            if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
 
-    private fun secondary(t: CharSequence) =
-        text(t, android.R.style.TextAppearance_DeviceDefault_Small).apply { setTextColor(attr(android.R.attr.textColorSecondary)) }
+    private fun secondary(t: CharSequence, sp: Float = 14f) =
+        text(t, android.R.style.TextAppearance_DeviceDefault_Small, sp).apply { setTextColor(attr(android.R.attr.textColorSecondary)) }
+
+    private fun heading(t: String) =
+        secondary(t.uppercase(), 12f).apply {
+            letterSpacing = 0.08f
+            setPadding(dp(8), dp(16), dp(8), dp(4))
+        }
+
+    private fun spinner() = ProgressBar(this, null, android.R.attr.progressBarStyleSmall).apply { isIndeterminate = true }
+
+    private fun slide(v: View, from: Int, to: Int, end: () -> Unit) =
+        ValueAnimator.ofInt(from, to).apply {
+            duration = 150
+            addUpdateListener {
+                v.layoutParams.height = it.animatedValue as Int
+                v.requestLayout()
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: Animator) = end()
+            })
+        }.start()
 
     /** A tonal pill in the phone's accent, so buttons stand out from the panel. */
     private fun button(label: String, onClick: () -> Unit) =
@@ -173,33 +200,33 @@ class MainActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
-    /** A small rounded label: the status in green, grey or amber, and the device in an outline. */
+    /** The status as a coloured dot (green, grey or amber) and its text, then the device in an outlined pill. */
     private fun badges(status: String, device: String?) =
         LinearLayout(this).apply {
             val grey = attr(android.R.attr.textColorSecondary)
-            fun pill(t: String, fill: Int, fg: Int, outlined: Boolean = false) =
-                text(t, android.R.style.TextAppearance_DeviceDefault_Small).apply {
-                    setTextColor(fg)
+            gravity = Gravity.CENTER_VERTICAL
+            val dot =
+                when (status) {
+                    "Connected", "On" -> 0xFF43A047.toInt()
+                    "Off" -> grey
+                    else -> 0xFFF9A825.toInt()
+                }
+            addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(dot) } }, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
+            addView(secondary(status, 12f).apply { setPadding(0, 0, dp(10), 0) })
+            device?.let {
+                addView(text(it, android.R.style.TextAppearance_DeviceDefault_Small, 12f).apply {
                     setPadding(dp(8), dp(2), dp(8), dp(2))
                     background = GradientDrawable().apply {
                         cornerRadius = dp(999).toFloat()
-                        if (outlined) setStroke(dp(1), fill) else setColor(fill)
+                        setStroke(dp(1), grey and 0x00FFFFFF or 0x66000000)
                     }
-                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
-                }
-            addView(
-                when (status) {
-                    "Connected", "On" -> pill(status, 0x401E7D32, 0xFF43A047.toInt())
-                    "Off" -> pill(status, grey and 0x00FFFFFF or 0x33000000, grey)
-                    else -> pill(status, 0x40F9A825, 0xFFF57F17.toInt())
-                },
-            )
-            device?.let { addView(pill(it, grey and 0x00FFFFFF or 0x66000000, attr(android.R.attr.textColorPrimary), outlined = true)) }
+                })
+            }
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) }
         }
 
-    /** A panel: a header (title, status and device badges, optional info tooltip and switch, chevron) that opens [body] below it. */
-    private fun panel(key: String, title: String, status: String, switch: Switch?, device: String? = null, info: String? = null, expandable: Boolean = true, body: () -> List<View>) =
+    /** A panel: a header (icon, title, status and device badges, optional info tooltip and switch, chevron) that opens [body] below it. */
+    private fun panel(key: String, icon: Int, title: String, status: String, switch: Switch?, device: String? = null, info: String? = null, expandable: Boolean = true, body: () -> List<View>) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -207,6 +234,7 @@ class MainActivity : Activity() {
                 cornerRadius = dp(20).toFloat()
             }
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+            val card = this
             val expanded = expandable && open == key // nothing to show: no chevron, no tap
             val header =
                 LinearLayout(context).apply {
@@ -218,18 +246,22 @@ class MainActivity : Activity() {
                     if (expandable) background = getDrawable(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
                     contentDescription = if (expandable) "$title, ${if (expanded) "collapse" else "expand"}" else title
                     if (expandable) setOnClickListener {
-                        open = if (expanded) null else key
-                        shown = ""
-                        render()
+                        val body = card.getChildAt(1)
+                        val flip = {
+                            open = if (expanded) null else key
+                            justOpened = open
+                            shown = ""
+                            render()
+                        }
+                        if (expanded && body != null) slide(body, body.height, 0, flip) else flip()
                     }
                     addView(ImageView(context).apply {
-                        setImageResource(R.drawable.ic_chevron)
-                        rotation = if (expanded) 0f else -90f
-                        visibility = if (expandable) View.VISIBLE else View.INVISIBLE
-                    }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(12) })
+                        setImageResource(icon)
+                        imageTintList = android.content.res.ColorStateList.valueOf(attr(android.R.attr.colorAccent))
+                    }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(16) })
                     addView(LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
-                        addView(text(title))
+                        addView(text(title, medium = true))
                         addView(badges(status, device))
                     }, LinearLayout.LayoutParams(0, -2, 1f))
                     if (info != null) addView(ImageView(context).apply {
@@ -239,12 +271,30 @@ class MainActivity : Activity() {
                         setOnClickListener { performLongClick() }
                     }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
                     if (switch != null) addView(switch)
+                    addView(ImageView(context).apply {
+                        setImageResource(R.drawable.ic_chevron)
+                        rotation = if (expanded) 0f else -90f
+                        visibility = if (expandable) View.VISIBLE else View.INVISIBLE
+                    }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginStart = dp(8) })
                 }
             addView(header)
             if (expanded) addView(LinearLayout(context).apply {
+                val box = this
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(20), 0, dp(20), dp(16))
                 body().forEach { addView(it) }
+                // Slide open when just tapped: let it lay out, cancel that frame, then grow the height from 0.
+                if (justOpened == key) {
+                    justOpened = null
+                    viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                        override fun onPreDraw(): Boolean {
+                            viewTreeObserver.removeOnPreDrawListener(this)
+                            layoutParams.height = 0
+                            slide(box, 0, height) { layoutParams.height = -2; requestLayout() }
+                            return false
+                        }
+                    })
+                }
             })
         }
 
@@ -268,11 +318,12 @@ class MainActivity : Activity() {
         }
 
     /** A list row: name, a detail line, and an action at the end. */
-    private fun listRow(title: String, detail: String?, end: View?) =
+    private fun listRow(title: String, detail: String?, end: View?, lead: View? = null) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(60)
             setPadding(dp(16), dp(8), dp(4), dp(8))
+            if (lead != null) addView(lead, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(12) })
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(text(title))
@@ -401,6 +452,7 @@ class MainActivity : Activity() {
         if (key == shown) return
         shown = key
         panels.removeAllViews()
+        panels.addView(heading("On your glasses"))
         panels.addView(tvPanel(state))
         panels.addView(batteryPanel())
         for (m in features) {
@@ -414,7 +466,7 @@ class MainActivity : Activity() {
                     m.state == Approvals.State.ENABLED -> "On"
                     else -> "Off"
                 }
-            panels.addView(panel("module:${m.pkg}", m.title, line, switch, info = m.description.takeIf { it.isNotEmpty() }) {
+            panels.addView(panel("module:${m.pkg}", R.drawable.ic_panel_module, m.title, line, switch, info = m.description.takeIf { it.isNotEmpty() }) {
                 listOfNotNull(
                     m.problem?.let { secondary("Why: $it.").apply { setTextColor(getColor(android.R.color.holo_red_dark)) } },
                     secondary("Added by the ${m.label} app, version ${m.version}.").apply { setPadding(0, dp(8), 0, 0) },
@@ -425,8 +477,10 @@ class MainActivity : Activity() {
                 )
             })
         }
-        panels.addView(agentPanel())
         panels.addView(pcPanel())
+        panels.addView(heading("From your PC"))
+        panels.addView(agentPanel())
+        panels.addView(heading("Privacy"))
         panels.addView(accessPanel(grants))
     }
 
@@ -438,7 +492,7 @@ class MainActivity : Activity() {
             if (!on) "Off"
             else AgentListener.status.let { if (it.startsWith("Can't reach")) "Can't reach" else if (it.startsWith("Needs a server")) "Not set up" else it }
         val info = "When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on."
-        return panel("agent", "Agent notifications", status, switch, pairedName("agent"), info) {
+        return panel("agent", R.drawable.ic_panel_bell, "Agent notifications", status, switch, pairedName("agent"), info) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -470,7 +524,7 @@ class MainActivity : Activity() {
         val on = registry.builtinOn("pc")
         val status = if (!on) "Off" else (Bridge.pc?.status ?: "Not set up").replace("Can't reach the PC", "Can't reach")
         val switch = toggle(on, "Let glasses apps use PC Stats") { registry.setBuiltinOn("pc", it) }
-        return panel("pc", "PC Stats", status, switch, pairedName("pc"), "Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.") {
+        return panel("pc", R.drawable.ic_panel_pc, "PC Stats", status, switch, pairedName("pc"), "Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.") {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -513,7 +567,7 @@ class MainActivity : Activity() {
                 pairing.pair(o)
                 shown = ""
             })
-        if (rows.isEmpty()) rows += listRow("Looking for your PC…", emptyHint, null)
+        if (rows.isEmpty()) rows += listRow("Looking for your PC…", emptyHint, null, spinner())
         val views = mutableListOf<View>(listBox(rows))
         views += LinearLayout(this).apply {
             addView(button("Scan QR code") { scan(app) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
@@ -583,12 +637,12 @@ class MainActivity : Activity() {
                 registry.setBuiltinOn("tv", it)
                 if (it) tv.connect() else tv.disconnect()
             }
-        return panel("tv", "Google TV", line, switch, name, info) {
+        return panel("tv", R.drawable.ic_panel_tv, "Google TV", line, switch, name, info) {
             val views = mutableListOf<View>()
             val rows = mutableListOf<View>()
             if (name != null) rows += listRow(name, line, button("Forget") { confirmForget(name) })
             for ((host, tvName) in found) if (tvName != name) rows += listRow(tvName, host, button("Pair") { startPairing(host, tvName) })
-            if (found.isEmpty()) rows += listRow("Looking for TVs on this Wi-Fi…", null, null)
+            if (found.isEmpty()) rows += listRow("Looking for TVs on this Wi-Fi…", null, null, spinner())
             views += listBox(rows)
             val ip = EditText(this).apply {
                 hint = "Or type the TV's IP address"
@@ -620,7 +674,7 @@ class MainActivity : Activity() {
         val nearby = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
         val info = "Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth."
-        return panel("battery", "Battery Status", if (on) "On" else "Off", switch, info = info, expandable = !nearby) {
+        return panel("battery", R.drawable.ic_panel_battery, "Battery Status", if (on) "On" else "Off", switch, info = info, expandable = !nearby) {
             listOfNotNull(
                 if (nearby) null
                 else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) },
@@ -635,7 +689,7 @@ class MainActivity : Activity() {
             else -> "${grants.size} apps"
         }
         val info = "When an app on your glasses asks to use a feature, you'll be asked to allow it. Allowed apps are listed here."
-        return panel("access", "Access", line, null, info = info, expandable = grants.isNotEmpty()) {
+        return panel("access", R.drawable.ic_panel_shield, "Access", line, null, info = info, expandable = grants.isNotEmpty()) {
             if (grants.isEmpty()) {
                 emptyList()
             } else {
