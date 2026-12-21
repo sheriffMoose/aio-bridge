@@ -1,0 +1,11 @@
+{
+  "name": "aio-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PC metrics service for the PC Stats glasses plugin",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
