@@ -336,12 +336,12 @@ class MainActivity : Activity() {
         }
 
     /** A list row: name, a detail line, and an action at the end. */
-    private fun listRow(title: String, detail: String?, end: View?, lead: View? = null) =
+    private fun listRow(title: String, detail: String?, end: View?, lead: View? = null, leadDp: Int = 16) =
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(60)
             setPadding(dp(16), dp(8), dp(12), dp(8))
-            if (lead != null) addView(lead, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(12) })
+            if (lead != null) addView(lead, LinearLayout.LayoutParams(dp(leadDp), dp(leadDp)).apply { marginEnd = dp(12) })
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 addView(text(title))
