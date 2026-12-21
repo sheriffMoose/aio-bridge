@@ -34,15 +34,15 @@ import {
   type Device,
   type Pending,
 } from "./devices";
-import { drawIcons } from "./draw";
+import { drawIcons, imageRects } from "./draw";
 import { phoneHtml } from "./phone";
 
 // SmartThings allows about 12 requests a minute per device; every 5 s brought HTTP 429s.
 const POLL_MS = 15_000;
 const TILE_ID = 2; // tiles are 2–7, after the capture box
 const BAR_ID = 8;
-const IMAGE_ID = 9; // the four quadrant images are 9–12
-const QUADS = ["tl", "tr", "bl", "br"] as const;
+const IMAGE_ID = 9; // the four icon images are 9–12
+const IMAGES = ["row0ab", "row0c", "row1ab", "row1c"] as const; // see imageRects
 const TEXT_W = tileRect(0, GRID).w - 2 * INSET;
 const BAR_TEXT_W = 568 - 2 * 4; // the bar's width minus padding
 // 3 s over the hub's own limits (smartthings_module.json: 40000 / 25000), so the hub answers first.
@@ -92,15 +92,15 @@ function page(key: string) {
     };
   const tiles = onPage();
   // zOrderIndex is all-or-nothing per page and unique: images at the back (1–4), then capture, tiles, bar.
-  const imageObject = QUADS.map(
-    (name, i) =>
+  const imageObject = imageRects(layout).map(
+    (r, i) =>
       new ImageContainerProperty({
         containerID: IMAGE_ID + i,
-        containerName: name,
-        xPosition: (i % 2) * 288,
-        yPosition: Math.floor(i / 2) * 144,
-        width: 288,
-        height: 144,
+        containerName: IMAGES[i],
+        xPosition: r.x,
+        yPosition: r.y,
+        width: r.w,
+        height: r.h,
         zOrderIndex: 1 + i,
       }),
   );
@@ -185,7 +185,7 @@ let shown = "";
 let sentMsg = "";
 let sentTiles: string[] = [];
 let sentBar = "";
-let sentQuads: string[] = [];
+let sentImages: string[] = [];
 
 /** Sends a text box's new content; true when the glasses took it. */
 const upgrade = (containerID: number, containerName: string, content: string) =>
@@ -210,7 +210,7 @@ async function renderOnce() {
     sentMsg = msg;
     sentTiles = tiles;
     sentBar = bar;
-    sentQuads = []; // a rebuilt page's images are empty
+    sentImages = []; // a rebuilt page's images are empty
     again = true; // send the images, and anything that changed during the rebuild
     return;
   }
@@ -231,20 +231,20 @@ async function renderOnce() {
     )
       sentTiles[k] = content;
   }
-  const quads = await drawIcons(tiles.map(iconOf), layout);
-  for (const [i, imageData] of quads.entries()) {
+  const images = await drawIcons(tiles.map(iconOf), layout);
+  for (const [i, imageData] of images.entries()) {
     const bytes = String(imageData);
-    if (bytes === sentQuads[i]) continue;
+    if (bytes === sentImages[i]) continue;
     if (again) return; // newer state is waiting: draw that instead of finishing a stale picture
     const r = await bridge.updateImageRawData(
       new ImageRawDataUpdate({
         containerID: IMAGE_ID + i,
-        containerName: QUADS[i],
+        containerName: IMAGES[i],
         imageData,
       }),
     );
-    if (r === ImageRawDataUpdateResult.success) sentQuads[i] = bytes;
-    else console.error(`SmartThings: image ${QUADS[i]} refused: ${r}`);
+    if (r === ImageRawDataUpdateResult.success) sentImages[i] = bytes;
+    else console.error(`SmartThings: image ${IMAGES[i]} refused: ${r}`);
   }
 }
 let busy = false;

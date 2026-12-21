@@ -1,3 +1,4 @@
+import { imageOf, imageRects } from "./draw";
 import { getTextWidth } from "@evenrealities/pretext";
 import { describe, expect, it } from "vitest";
 import {
@@ -15,6 +16,7 @@ import {
   iconCentre,
   iconOf,
   TILE_H,
+  ICON,
   INSET,
   AREA_H,
   toggleFavorite,
@@ -143,5 +145,29 @@ describe("grid", () => {
     expect(step(0, 3, -1)).toBe(2);
     expect(step(5, 3, 1)).toBe(0); // the list shrank under the cursor
     expect(step(0, 0, 1)).toBe(0);
+  });
+});
+
+describe("imageRects", () => {
+  it("puts every icon wholly inside one image, within the 20–288 x 20–144 limits", () => {
+    const rects = imageRects(GRID);
+    expect(rects).toHaveLength(4);
+    for (const r of rects) {
+      expect(r.w).toBeGreaterThanOrEqual(20);
+      expect(r.w).toBeLessThanOrEqual(288);
+      expect(r.h).toBeGreaterThanOrEqual(20);
+      expect(r.h).toBeLessThanOrEqual(144);
+    }
+    for (let k = 0; k < 6; k++) {
+      const c = iconCentre(k, GRID);
+      const inside = rects.filter(
+        (r) =>
+          c.x - ICON / 2 >= r.x &&
+          c.x + ICON / 2 <= r.x + r.w &&
+          c.y - ICON / 2 >= r.y &&
+          c.y + ICON / 2 <= r.y + r.h,
+      );
+      expect(inside).toEqual([rects[imageOf(k, GRID)]]); // exactly one, the one imageOf names
+    }
   });
 });
