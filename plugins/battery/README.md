@@ -8,8 +8,9 @@ percentage. A bolt marks what's charging. Also a dashboard widget for the Even d
 
 ## Set up (once)
 
-1. Install AIO Bridge on the phone ([releases](https://github.com/sheriffMoose/aio-bridge/releases/latest)) and open it
-   once. Samsung: Settings → Apps → AIO Bridge → Battery → **Unrestricted**.
+1. Install [AIO Bridge](../../aio-bridge/README.md) on the phone
+   ([releases](https://github.com/sheriffMoose/aio-bridge/releases/latest)) and open it once. Samsung: Settings → Apps →
+   AIO Bridge → Battery → **Unrestricted**.
 2. For earbuds and headphones: allow **Nearby devices** in AIO Bridge.
 3. Open Battery Status on the glasses and tap **Allow** in AIO Bridge when it asks.
 
@@ -18,8 +19,8 @@ percentage. A bolt marks what's charging. Also a dashboard widget for the Even d
 - **Glasses:** the gauges update by themselves while the app is open. Double tap the temple or the ring to exit.
 - **Phone page:** the same gauges, larger, with a **Live on your glasses** line, or a note saying what's missing.
 - **Dashboard widget:** add Battery Status in the Even app's dashboard widgets. AIO Bridge pushes the picture to the
-  relay (`relay/`, Cloudflare) about once a minute when levels change; the widget reads it from there, because Even Hub
-  widgets need an HTTPS address. Revoking the app in AIO Bridge stops the uploads.
+  relay ([`relay/`](../../relay/README.md), Cloudflare) about once a minute when levels change; the widget reads it from
+  there, because Even Hub widgets need an HTTPS address. Revoking the app in AIO Bridge stops the uploads.
 
 Only devices that report their battery show up.
 

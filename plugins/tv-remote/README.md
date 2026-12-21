@@ -7,8 +7,8 @@ Control a Google TV (or Android TV) from the G2 glasses: D-pad, OK, volume, mute
 
 ## Set up (once)
 
-1. Install AIO Bridge on the phone ([releases](https://github.com/sheriffMoose/aio-bridge/releases/latest)) and open it
-   once.
+1. Install [AIO Bridge](../../aio-bridge/README.md) on the phone
+   ([releases](https://github.com/sheriffMoose/aio-bridge/releases/latest)) and open it once.
 2. Pair the TV in AIO Bridge: tap your TV in the list (or type its IP address), type the code the TV shows, tap
    **Pair**. The status line shows **Connected**.
 3. Open TV Remote on the glasses. They say **Tap Allow on your phone**: tap **Allow** in AIO Bridge.

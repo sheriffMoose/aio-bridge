@@ -1,7 +1,7 @@
 # aio-client
 
-One TypeScript file for Even Hub plugins that use phone features through **AIO Bridge** (protocol `aio/1`:
-JSON-RPC 2.0 on `http://127.0.0.1:8770/rpc`). No dependencies: copy `aio-client.ts` into your plugin.
+One TypeScript file for Even Hub plugins that use phone features through **AIO Bridge** (protocol `aio/1`: JSON-RPC 2.0
+on `http://127.0.0.1:8770/rpc`). No dependencies: copy `aio-client.ts` into your plugin.
 
 ```ts
 import { AioClient, AioRpcError, NOT_AUTHORISED } from "./aio-client";
@@ -21,10 +21,11 @@ void aio.events(["battery.changed"], (_, p) => show(`${p.percent}%`), new AbortC
 ```
 
 - `call(method, params?, timeoutMs = 2000)` throws `AioRpcError` with `code`: `BRIDGE_DOWN` (0) when AIO Bridge isn't
-  running, `NOT_AUTHORISED` (-32003) when the token was revoked (the client forgets it: call `pair` again), the
-  JSON-RPC codes, or the module's own codes (1–9999, listed in its manifest).
+  running, `NOT_AUTHORISED` (-32003) when the token was revoked (the client forgets it: call `pair` again), the JSON-RPC
+  codes, or the module's own codes (1–9999, listed in its manifest).
 - `events(topics, onEvent, signal, onLink?)` long-polls and keeps going through bridge restarts; `onLink(false/true)`
   says when the bridge went away and came back.
-- What each module offers: call `rpc.discover`, or read [the protocol](../../protocol/aio-1.md).
+- What each module offers: call `rpc.discover`, or read [the protocol](../../protocol/README.md)
+  ([spec](../../protocol/aio-1.md)).
 
 Tests: from `plugins/tv-remote`, `npx vitest run --root ../aio-client`.
