@@ -2,12 +2,14 @@ package com.mosherif.aiobridge
 
 import com.mosherif.aiobridge.agent.AgentListener
 import com.mosherif.aiobridge.pc.PcModule
+import com.mosherif.aiobridge.battery.BatteryChecklist
 import com.mosherif.aiobridge.battery.EvenBle
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.nsd.NsdManager
@@ -446,7 +448,7 @@ class MainActivity : Activity() {
         val grants = hub.tokens.list()
         val key =
             listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
-                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost,
+                batteryRows().map { it.done }, found, pairingHost,
                 pairing.found.list("pc"), pairing.found.list("agent"), pairing.saved("pc"), pairing.saved("agent"), manual, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
@@ -669,16 +671,62 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** The checklist rows for what Battery Status needs, from the phone's current state. */
+    private fun batteryRows(): List<BatteryChecklist.Row> {
+        val nearby = granted(android.Manifest.permission.BLUETOOTH_CONNECT)
+        val bluetooth = getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.isEnabled == true
+        val ready = nearby && bluetooth
+        return BatteryChecklist.rows(
+            nearby, bluetooth, ready && EvenBle.glassesConnected(this),
+            Build.VERSION.SDK_INT < 33 || granted(android.Manifest.permission.POST_NOTIFICATIONS),
+            getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName),
+            ready && EvenBle.ringConnected(this),
+        )
+    }
+
+    /** Asks for [permission], or opens [settings] when Android won't show the prompt any more (denied for good). */
+    private fun allow(permission: String, code: Int, askedKey: String, settings: Intent) {
+        if (!shouldShowRequestPermissionRationale(permission) && prefs.getBoolean(askedKey, false)) startActivity(settings)
+        else {
+            prefs.edit().putBoolean(askedKey, true).apply()
+            requestPermissions(arrayOf(permission), code)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        shown = ""
+    }
+
     private fun batteryPanel(): View {
         val on = registry.builtinOn("battery")
-        val nearby = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val rows = batteryRows()
         val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
         val info = "Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth."
-        return panel("battery", R.drawable.ic_panel_battery, "Battery Status", if (on) "On" else "Off", switch, info = info, expandable = !nearby) {
-            listOfNotNull(
-                if (nearby) null
-                else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) },
+        val status = if (!on) "Off" else if (BatteryChecklist.needsSetup(rows)) "Needs setup" else "On"
+        val appDetails = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        val bluetoothSettings = Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+        val actions: List<Pair<String, () -> Unit>?> =
+            listOf(
+                "Allow" to { allow(android.Manifest.permission.BLUETOOTH_CONNECT, 2, "asked_nearby", appDetails) },
+                "Turn on" to { startActivity(bluetoothSettings) },
+                if (rows[0].done && rows[1].done) "Open Bluetooth" to { startActivity(bluetoothSettings) } else null,
+                "Allow" to {
+                    allow(android.Manifest.permission.POST_NOTIFICATIONS, 3, "asked_notifications",
+                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+                },
+                "Open settings" to { startActivity(appDetails) },
+                null,
             )
+        return panel("battery", R.drawable.ic_panel_battery, "Battery Status", status, switch, info = info) {
+            listOf(listBox(rows.mapIndexed { i, r ->
+                val color = if (r.done) 0xFF43A047.toInt() else if (r.optional) attr(android.R.attr.textColorSecondary) else 0xFFF57F17.toInt()
+                val mark = TextView(this).apply { text = if (r.done) "✓" else if (r.optional) "•" else "!"; setTextColor(color); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER }
+                val action = actions[i]?.takeIf { !r.done && !r.optional }
+                listRow(r.title, r.detail, action?.let { (label, go) -> button(label, go) }, mark)
+            }))
         }
     }
 

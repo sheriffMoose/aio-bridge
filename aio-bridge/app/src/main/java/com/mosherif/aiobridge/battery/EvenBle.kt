@@ -127,6 +127,14 @@ class EvenBle(private val ask: (timeoutMs: Long) -> EvenLevels, private val cloc
             return EvenLevels(g2Result.get(), ringResult.get(), g2Connected = arms.isNotEmpty(), ringConnected = ring != null)
         }
 
+        @SuppressLint("MissingPermission")
+        private fun connectedNamed(context: Context, match: (String) -> Boolean) =
+            runCatching { context.getSystemService(BluetoothManager::class.java).adapter?.bondedDevices.orEmpty().any { connected(it) && match(it.name ?: "") } }.getOrDefault(false)
+
+        internal fun glassesConnected(context: Context) = connectedNamed(context) { ARM.containsMatchIn(it) }
+
+        internal fun ringConnected(context: Context) = connectedNamed(context) { it.startsWith(RING, ignoreCase = true) }
+
         /** isConnected is hidden API, stable since Android 5; it sees the links the Even app opened. */
         private fun connected(d: BluetoothDevice) = runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false)
 
