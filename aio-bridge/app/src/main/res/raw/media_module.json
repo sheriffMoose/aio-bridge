@@ -1,0 +1,272 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "Media",
+    "version": "1.0.0",
+    "description": "The phone's current media session (YouTube Music, or whatever the notification panel's player shows): what is playing, controls, cover and synced lyrics. Needs notification access for AIO Bridge."
+  },
+  "x-aio-id": "media",
+  "x-aio-protocol": "aio/1",
+  "methods": [
+    {
+      "name": "state",
+      "summary": "What is playing, with the position, volume and cover id",
+      "params": [],
+      "result": {
+        "name": "state",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": "string"
+            },
+            "artist": {
+              "type": "string"
+            },
+            "album": {
+              "type": "string"
+            },
+            "durationMs": {
+              "type": "integer"
+            },
+            "positionMs": {
+              "type": "integer"
+            },
+            "positionAt": {
+              "type": "integer",
+              "description": "Phone clock, ms, at which positionMs was true"
+            },
+            "playing": {
+              "type": "boolean"
+            },
+            "volume": {
+              "type": "integer"
+            },
+            "maxVolume": {
+              "type": "integer"
+            },
+            "artId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "available"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "code": 1,
+          "message": "notification access off"
+        }
+      ]
+    },
+    {
+      "name": "art",
+      "summary": "The cover as a 100x100 PNG, base64",
+      "params": [],
+      "result": {
+        "name": "art",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "artId": {
+              "type": "string"
+            },
+            "png": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "artId",
+            "png"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "code": 1,
+          "message": "notification access off"
+        },
+        {
+          "code": 2,
+          "message": "nothing playing"
+        }
+      ]
+    },
+    {
+      "name": "control",
+      "summary": "Previous, play/pause, next, volume down or up; returns the new state",
+      "params": [
+        {
+          "name": "action",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "prev",
+              "toggle",
+              "next",
+              "volDown",
+              "volUp"
+            ]
+          }
+        }
+      ],
+      "result": {
+        "name": "state",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": "string"
+            },
+            "artist": {
+              "type": "string"
+            },
+            "album": {
+              "type": "string"
+            },
+            "durationMs": {
+              "type": "integer"
+            },
+            "positionMs": {
+              "type": "integer"
+            },
+            "positionAt": {
+              "type": "integer",
+              "description": "Phone clock, ms, at which positionMs was true"
+            },
+            "playing": {
+              "type": "boolean"
+            },
+            "volume": {
+              "type": "integer"
+            },
+            "maxVolume": {
+              "type": "integer"
+            },
+            "artId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "available"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "code": 1,
+          "message": "notification access off"
+        },
+        {
+          "code": 2,
+          "message": "nothing playing"
+        }
+      ]
+    },
+    {
+      "name": "lyrics",
+      "summary": "Time-synced lyrics of the current track (YouTube Music, else LRCLIB); no lines when none are found",
+      "x-aio-timeout-ms": 20000,
+      "params": [],
+      "result": {
+        "name": "lyrics",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ms": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "ms",
+                  "text"
+                ]
+              }
+            }
+          },
+          "required": [
+            "source",
+            "lines"
+          ]
+        }
+      },
+      "errors": [
+        {
+          "code": 1,
+          "message": "notification access off"
+        },
+        {
+          "code": 2,
+          "message": "nothing playing"
+        }
+      ]
+    }
+  ],
+  "x-aio-events": {
+    "state": {
+      "type": "object",
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        },
+        "artist": {
+          "type": "string"
+        },
+        "album": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "positionMs": {
+          "type": "integer"
+        },
+        "positionAt": {
+          "type": "integer",
+          "description": "Phone clock, ms, at which positionMs was true"
+        },
+        "playing": {
+          "type": "boolean"
+        },
+        "volume": {
+          "type": "integer"
+        },
+        "maxVolume": {
+          "type": "integer"
+        },
+        "artId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "available"
+      ]
+    }
+  }
+}
