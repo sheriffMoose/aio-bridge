@@ -109,6 +109,7 @@ class Metrics {
     this.lastPing = -Infinity;
     this.pinging = false;
     this.cpuPrev = null;
+    this.terminating = null; // running --terminate_existing_session child
     let header = null; // PresentMon: index of the Application column
     this.samplers = {
       smi: [
@@ -152,7 +153,7 @@ class Metrics {
   touch() {
     this.lastTouch = this.now();
     for (const [name, [cmd, args, onLine]] of Object.entries(this.samplers)) {
-      if (this.children[name]) continue;
+      if (this.children[name] || (name === 'presentmon' && this.terminating)) continue; // not while its session is being ended
       try {
         const child = this.spawn(cmd, args);
         const gone = () => {
@@ -171,12 +172,21 @@ class Metrics {
   }
 
   stop() {
+    const hadPresentMon = !!this.children.presentmon;
     for (const c of Object.values(this.children)) c.kill();
     this.children = {};
-    try {
-      // A hard-killed PresentMon can leave its ETW session running (costing FPS): end it explicitly.
-      this.spawn(PRESENTMON, ['--terminate_existing_session', '--session_name', SESSION]).on('error', () => {});
-    } catch {}
+    if (hadPresentMon)
+      try {
+        // A hard-killed PresentMon can leave its ETW session running (costing FPS): end it explicitly, and
+        // don't restart PresentMon until that finishes or it would end the new session.
+        const end = this.spawn(PRESENTMON, ['--terminate_existing_session', '--session_name', SESSION]);
+        const done = () => {
+          if (this.terminating === end) this.terminating = null;
+        };
+        end.on('exit', done);
+        end.on('error', done);
+        this.terminating = end;
+      } catch {}
     this.clearInterval(this.timer);
     this.timer = null;
   }

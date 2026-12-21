@@ -138,16 +138,48 @@ test('Metrics: a spawn error (missing exe) is not fatal and respawns later', () 
   assert.doesNotThrow(() => m.touch());
 });
 
-test('Metrics: children are killed 10 s after the last touch', async () => {
+const isEnd = (c) => c.args.includes('--terminate_existing_session');
+const END_ARGS = ['--terminate_existing_session', '--session_name', 'even-pcstats'];
+
+async function idleStop(t, m) {
+  t.now += 11000;
+  await m.tick();
+}
+
+test('Metrics: idle stop kills children and ends the PresentMon session', async () => {
   const { t, children, m } = setup();
   m.touch();
   t.now += 9000;
   await m.tick();
   assert.ok(children.every((c) => !c.killed));
+  const running = [...children];
   t.now += 2000;
   await m.tick();
-  assert.ok(children.slice(0, 3).every((c) => c.killed));
-  const end = children[3];
-  assert.ok(end.cmd.endsWith('PresentMon.exe'));
-  assert.deepStrictEqual(end.args, ['--terminate_existing_session', '--session_name', 'even-pcstats']);
+  assert.ok(running.every((c) => c.killed));
+  const ends = children.filter(isEnd);
+  assert.strictEqual(ends.length, 1);
+  assert.ok(ends[0].cmd.endsWith('PresentMon.exe'));
+  assert.deepStrictEqual(ends[0].args, END_ARGS);
+});
+
+test('Metrics: PresentMon is not respawned while the session is being ended', async () => {
+  const { t, children, m } = setup();
+  m.touch();
+  await idleStop(t, m);
+  const pmCount = () => children.filter((c) => c.cmd.endsWith('PresentMon.exe') && !isEnd(c)).length;
+  assert.strictEqual(pmCount(), 1);
+  m.touch();
+  assert.strictEqual(pmCount(), 1);
+  assert.ok(children.some((c) => c.cmd === 'nvidia-smi' && !c.killed)); // others restart as usual
+  children.find(isEnd).emit('exit');
+  m.touch();
+  assert.strictEqual(pmCount(), 2);
+});
+
+test('Metrics: no terminate when PresentMon never ran', async () => {
+  const { t, children, m } = setup();
+  m.touch();
+  children.find((c) => c.cmd.endsWith('PresentMon.exe')).emit('exit');
+  await idleStop(t, m);
+  assert.strictEqual(children.filter(isEnd).length, 0);
 });
