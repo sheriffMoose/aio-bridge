@@ -20,18 +20,32 @@ object Offers {
         return octets.size == 4 && octets.joinToString(".") == ip && octets[0] == 100 && octets[1] in 64..127
     }
 
+    /** The IPv4 text of a well-formed `http://a.b.c.d:port` url (port 1-65535), else null. */
+    internal fun urlIp(url: String?): String? {
+        val m = url?.let { URL.matchEntire(it) } ?: return null
+        return m.groupValues[1].takeIf { m.groupValues[2].toInt() in 1..65535 }
+    }
+
+    /** Dotted-quad IPv4 with octets 0-255 and no leading zeros or signs. */
+    internal fun canonicalIp(ip: String): Boolean {
+        val octets = ip.split(".").map { it.toIntOrNull()?.takeIf { n -> n in 0..255 } ?: return false }
+        return octets.size == 4 && octets.joinToString(".") == ip
+    }
+
+    internal fun tokenOk(token: String?) =
+        token != null && token.length in 16..256 && token == token.trim() && token.all { it in ' '..'~' }
+
+    internal fun cleanHost(host: String?) = (host ?: "").filterNot { it.isISOControl() }.take(64)
+
     fun check(sourceIp: String, body: String): Check {
         if (!inTailnet(sourceIp)) return Check.No(403, "not your device")
         val o = try { JSONObject(body) } catch (e: Exception) { return Check.No(400, "bad body") }
         val app = o.opt("app") as? String
         val url = o.opt("url") as? String
         val token = o.opt("token") as? String
-        val m = url?.let { URL.matchEntire(it) }
-        val port = m?.groupValues?.get(2)?.toInt() ?: 0
-        val tokenOk = token != null && token.length in 16..256 && token == token.trim() && token.all { it in ' '..'~' }
-        if (app !in setOf("pc", "agent") || m == null || port !in 1..65535 || !tokenOk) return Check.No(400, "bad body")
-        if (m.groupValues[1] != sourceIp) return Check.No(403, "not your device")
-        val host = ((o.opt("host") as? String) ?: "").filterNot { it.isISOControl() }.take(64)
-        return Check.Ok(Offer(app!!, url, token!!, host))
+        val urlIp = urlIp(url)
+        if (app !in setOf("pc", "agent") || urlIp == null || !tokenOk(token)) return Check.No(400, "bad body")
+        if (urlIp != sourceIp) return Check.No(403, "not your device")
+        return Check.Ok(Offer(app!!, url!!, token!!, cleanHost(o.opt("host") as? String)))
     }
 }
