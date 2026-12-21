@@ -2,6 +2,8 @@ package com.mosherif.aiobridge
 
 import com.mosherif.aiobridge.agent.AgentListener
 import com.mosherif.aiobridge.pc.PcModule
+import com.mosherif.aiobridge.smartthings.StAuth
+import com.mosherif.aiobridge.smartthings.StLogin
 import com.mosherif.aiobridge.battery.BatteryChecklist
 import com.mosherif.aiobridge.battery.EvenBle
 import android.animation.Animator
@@ -130,6 +132,7 @@ class MainActivity : Activity() {
         super.onResume()
         shown = ""
         checkPc()
+        checkSmartThings()
         registry.rescan()
         main.post(refresh)
         discovery = tv.discover { name, host -> main.post { found[host] = name } }
@@ -140,6 +143,12 @@ class MainActivity : Activity() {
     private fun checkPc() {
         if (pairing.saved("pc") == null || !registry.builtinOn("pc")) return
         Thread { runCatching { Bridge.pc?.call("metrics", org.json.JSONObject()) }; main.post { shown = "" } }.start()
+    }
+
+    /** Same for SmartThings: ask once so a signed-in phone shows Signed in, or Can't reach. */
+    private fun checkSmartThings() {
+        if (!StAuth.get(this).signedIn() || !registry.builtinOn("smartthings")) return
+        Thread { runCatching { Bridge.smartthings?.call("devices", org.json.JSONObject()) }; main.post { shown = "" } }.start()
     }
 
     override fun onPause() {
@@ -454,7 +463,7 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), registry.builtinOn("smartthings"), Bridge.smartthings?.status, StAuth.get(this).signedIn(), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
                 batteryRows().map { it.done }, found, pairingHost,
                 pairing.found.list("pc"), pairing.found.list("agent"), pairing.saved("pc"), pairing.saved("agent"), manual, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
@@ -487,6 +496,7 @@ class MainActivity : Activity() {
             })
         }
         panels.addView(pcPanel())
+        panels.addView(smartThingsPanel())
         panels.addView(heading("From your PC"))
         panels.addView(agentPanel())
         panels.addView(heading("Privacy"))
@@ -558,6 +568,35 @@ class MainActivity : Activity() {
                     }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
                 )
             }
+        }
+    }
+
+    /** SmartThings: AIO Bridge signs in on this phone (in the browser) and serves the smartthings module. */
+    private fun smartThingsPanel(): View {
+        val on = registry.builtinOn("smartthings")
+        val auth = StAuth.get(this)
+        val status =
+            when {
+                !on -> "Off"
+                !auth.signedIn() -> "Not signed in"
+                Bridge.smartthings?.status == "Can't reach SmartThings" -> "Can't reach"
+                else -> "Signed in"
+            }
+        val switch = toggle(on, "Let glasses apps use SmartThings") { registry.setBuiltinOn("smartthings", it) }
+        return panel("smartthings", R.drawable.ic_panel_home, "SmartThings", status, switch, info = "Turns your SmartThings switches and outlets on and off from the glasses (SmartThings plugin). Sign in once; AIO Bridge keeps you signed in.") {
+            listOf(
+                secondary(if (auth.signedIn()) "Signed in to your SmartThings account on this phone." else "Sign in with your Samsung account. The browser opens SmartThings' own sign-in page."),
+                if (auth.signedIn())
+                    button("Sign out") {
+                        auth.signOut()
+                        shown = ""
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) }
+                else
+                    button("Sign in") {
+                        StLogin.onDone = { main.post { shown = ""; checkSmartThings() } }
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StLogin.start(this))))
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
+            )
         }
     }
 
