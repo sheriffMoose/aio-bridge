@@ -22,6 +22,8 @@ CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentM
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
 
+**Changelog 1.0.7** (≤ 500): The phone page shows the glasses gestures with icons.
+
 **Changelog 1.0.6** (≤ 500): Swipe down turns the display off (tap then hold may open the glasses' menu instead); a tap wakes it.
 
 **Changelog 1.0.5** (≤ 500): Tap then hold turns the display off and pauses updates; a tap wakes it.
