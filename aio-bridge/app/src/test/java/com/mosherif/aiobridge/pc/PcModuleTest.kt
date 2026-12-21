@@ -83,8 +83,24 @@ class PcModuleTest {
     @Test
     fun manifestDeclaresTheLayoutAndOldWidgetParams() {
         val params = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params")
-        assertEquals(listOf("ping", "widget", "layout"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
+        assertEquals(listOf("ping", "widget", "layout", "widgetRefresh"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
         val schema = params.getJSONObject(2).getJSONObject("schema")
         assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(schema, PcWidget.json(PcWidget.DEFAULT_LAYOUT)))
+    }
+
+    @Test
+    fun keepsAValidWidgetRefreshAndIgnoresOthers() {
+        val m = PcModule({ _, _ -> "{}" }, { "http://pc" to "t" }, manifest)
+        assertEquals(60L, m.widgetRefresh())
+        m.call("metrics", JSONObject().put("widgetRefresh", 15))
+        assertEquals(15L, m.widgetRefresh())
+        for (bad in listOf<Any>(20, 0, -1, 3600, "x")) m.call("metrics", JSONObject().put("widgetRefresh", bad))
+        m.call("metrics", JSONObject())
+        assertEquals(15L, m.widgetRefresh()) // keep the last
+        m.call("metrics", JSONObject().put("widgetRefresh", 300))
+        assertEquals(300L, m.widgetRefresh())
+        val schema = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params").getJSONObject(3).getJSONObject("schema")
+        assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(schema, 30))
+        assertEquals(false, com.mosherif.aiobridge.hub.Schema.check(schema, 20) == null)
     }
 }

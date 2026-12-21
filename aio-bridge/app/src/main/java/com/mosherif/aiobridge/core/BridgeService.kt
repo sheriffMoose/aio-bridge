@@ -98,10 +98,20 @@ class BridgeService : Service() {
         if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
         com.mosherif.aiobridge.agent.AgentListener.ensure(this) // even-agent task notifications, when set up
         if (relayTimer == null) {
-            val relays = Bridge.relays(this)
+            val (battery, pc) = Bridge.relays(this)
             // One thread each: PC Stats' push waits ~5 s for aio-server, which mustn't delay Battery's.
-            relayTimer = java.util.concurrent.Executors.newScheduledThreadPool(relays.size).apply {
-                for (r in relays) scheduleWithFixedDelay({ runCatching(r::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
+            relayTimer = java.util.concurrent.Executors.newScheduledThreadPool(2).apply {
+                scheduleWithFixedDelay({ runCatching(battery::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
+                // PC Stats: the plugin's widget refresh, read again after every push; runCatching so the loop never dies.
+                fun pcLoop(delay: Long) {
+                    runCatching {
+                        schedule({
+                            runCatching(pc::push)
+                            pcLoop(runCatching { Bridge.pc?.widgetRefresh() }.getOrNull() ?: 60)
+                        }, delay, java.util.concurrent.TimeUnit.SECONDS)
+                    } // rejected after shutdownNow: stop
+                }
+                pcLoop(5)
             }
         }
         if (offers == null) offers = com.mosherif.aiobridge.pair.OfferServer(this, ::applyOffer).also { it.start() }

@@ -17,7 +17,8 @@ import org.json.JSONObject
 /**
  * The built-in `pc` module (PC Stats): `metrics` proxies aio-server's `GET /v1/metrics` on the PC (over Tailscale).
  * Optional params: `ping`, the host aio-server pings; `layout`, the plugin's grid ({cols, rows, cells}) for the
- * dashboard widget. Both are kept in [kv] for [widget]; `widget` (0.1.1's first four keys) is declared but ignored.
+ * dashboard widget; `widgetRefresh`, seconds between widget pushes (15, 30, 60 or 300). All are kept in [kv] for
+ * [widget] and [widgetRefresh]; `widget` (0.1.1's first four keys) is declared but ignored.
  * [fetch] gets the full URL, returns the body or throws; [config] is (server url, token).
  */
 class PcModule(
@@ -35,6 +36,7 @@ class PcModule(
     override fun call(method: String, params: JSONObject): Any? {
         val host = params.optString("ping").takeIf { HOST.matches(it) }
         keep("ping", host)
+        keep("widgetRefresh", params.optInt("widgetRefresh").takeIf { it in REFRESHES }?.toString())
         keep("layout", PcWidget.layout(params.optJSONObject("layout"))?.let { PcWidget.json(it).toString() })
         val (url, token) = config()
         if (url.isBlank() || token.isBlank()) {
@@ -78,11 +80,16 @@ class PcModule(
         }
     }
 
+    /** Seconds the PC widget relay waits between pushes: the plugin's last choice, else a minute. */
+    fun widgetRefresh(): Long = kv.get("widgetRefresh")?.toIntOrNull()?.takeIf { it in REFRESHES }?.toLong() ?: 60
+
     override fun setEventSink(sink: ((String, JSONObject) -> Unit)?) = Unit // no events
 
     companion object {
         /** Same rule as aio-server: a host name or IPv4, no leading "-". */
         private val HOST = Regex("[a-z0-9][a-z0-9.-]{0,252}")
+
+        private val REFRESHES = setOf(15, 30, 60, 300)
 
         private fun prefs(c: Context) = c.getSharedPreferences("pc", Context.MODE_PRIVATE)
 

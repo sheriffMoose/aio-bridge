@@ -39,6 +39,11 @@
             "required": ["cols", "rows", "cells"],
             "additionalProperties": false
           }
+        },
+        {
+          "name": "widgetRefresh",
+          "required": false,
+          "schema": { "type": "integer", "enum": [15, 30, 60, 300] }
         }
       ],
       "result": {
