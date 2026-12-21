@@ -153,15 +153,52 @@ class MainActivity : Activity() {
     private fun secondary(t: CharSequence) =
         text(t, android.R.style.TextAppearance_DeviceDefault_Small).apply { setTextColor(attr(android.R.attr.textColorSecondary)) }
 
+    /** A tonal pill in the phone's accent, so buttons stand out from the panel. */
     private fun button(label: String, onClick: () -> Unit) =
         Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            val accent = attr(android.R.attr.colorAccent)
             text = label
             isAllCaps = false
+            setTextColor(accent)
+            minWidth = 0
+            minimumHeight = dp(40)
+            setPadding(dp(16), 0, dp(16), 0)
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
+            val pill = GradientDrawable().apply {
+                setColor(accent and 0x00FFFFFF or 0x33000000)
+                cornerRadius = dp(999).toFloat()
+            }
+            background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(accent and 0x00FFFFFF or 0x4D000000), pill, null)
             setOnClickListener { onClick() }
         }
 
-    /** A panel: a header (title, one line of state, optional switch, chevron) that opens [body] below it. */
-    private fun panel(key: String, title: String, state: String, switch: Switch?, paired: String? = null, body: () -> List<View>) =
+    /** A small rounded label: the status in green, grey or amber, and the device in an outline. */
+    private fun badges(status: String, device: String?) =
+        LinearLayout(this).apply {
+            val grey = attr(android.R.attr.textColorSecondary)
+            fun pill(t: String, fill: Int, fg: Int, outlined: Boolean = false) =
+                text(t, android.R.style.TextAppearance_DeviceDefault_Small).apply {
+                    setTextColor(fg)
+                    setPadding(dp(8), dp(2), dp(8), dp(2))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(999).toFloat()
+                        if (outlined) setStroke(dp(1), fill) else setColor(fill)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+                }
+            addView(
+                when (status) {
+                    "Connected", "On" -> pill(status, 0x401E7D32, 0xFF43A047.toInt())
+                    "Off" -> pill(status, grey and 0x00FFFFFF or 0x33000000, grey)
+                    else -> pill(status, 0x40F9A825, 0xFFF57F17.toInt())
+                },
+            )
+            device?.let { addView(pill(it, grey and 0x00FFFFFF or 0x66000000, attr(android.R.attr.textColorPrimary), outlined = true)) }
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) }
+        }
+
+    /** A panel: a header (title, status and device badges, optional info tooltip and switch, chevron) that opens [body] below it. */
+    private fun panel(key: String, title: String, status: String, switch: Switch?, device: String? = null, info: String? = null, body: () -> List<View>) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -191,9 +228,14 @@ class MainActivity : Activity() {
                     addView(LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
                         addView(text(title))
-                        if (state.isNotEmpty()) addView(secondary(state))
-                        if (paired != null) addView(secondary("Paired with $paired"))
+                        addView(badges(status, device))
                     }, LinearLayout.LayoutParams(0, -2, 1f))
+                    if (info != null) addView(ImageView(context).apply {
+                        setImageResource(R.drawable.ic_info)
+                        contentDescription = "About $title"
+                        tooltipText = info
+                        setOnClickListener { performLongClick() }
+                    }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(8) })
                     if (switch != null) addView(switch)
                 }
             addView(header)
@@ -350,7 +392,7 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
                 checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost,
                 pairing.found.list("pc"), pairing.found.list("agent"), pairing.saved("pc"), pairing.saved("agent"), manual, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
@@ -366,18 +408,17 @@ class MainActivity : Activity() {
             val line =
                 when {
                     m.problem != null -> "Can't be used"
-                    m.state == Approvals.State.PENDING -> "New, off until you turn it on"
+                    m.state == Approvals.State.PENDING -> "New"
                     m.state == Approvals.State.ENABLED -> "On"
                     else -> "Off"
                 }
-            panels.addView(panel("module:${m.pkg}", m.title, line, switch) {
+            panels.addView(panel("module:${m.pkg}", m.title, line, switch, info = m.description.takeIf { it.isNotEmpty() }) {
                 listOfNotNull(
-                    m.description.takeIf { it.isNotEmpty() }?.let { text(it, android.R.style.TextAppearance_DeviceDefault_Small) },
                     m.problem?.let { secondary("Why: $it.").apply { setTextColor(getColor(android.R.color.holo_red_dark)) } },
                     secondary("Added by the ${m.label} app, version ${m.version}.").apply { setPadding(0, dp(8), 0, 0) },
                     // A module app with its own screen (settings, permissions) gets a way in from here.
                     packageManager.getLaunchIntentForPackage(m.pkg)?.let { open ->
-                        button("Open ${m.label}") { startActivity(open) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+                        button("Open ${m.label}") { startActivity(open) }
                     },
                 )
             })
@@ -391,7 +432,11 @@ class MainActivity : Activity() {
     private fun agentPanel(): View {
         val on = AgentListener.on(this)
         val switch = toggle(on, "Show your agent's task notifications") { AgentListener.setOn(this, it) }
-        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch, pairedName("agent")) {
+        val status =
+            if (!on) "Off"
+            else AgentListener.status.let { if (it.startsWith("Can't reach")) "Can't reach" else if (it.startsWith("Needs a server")) "Not set up" else it }
+        val info = "When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on."
+        return panel("agent", "Agent notifications", status, switch, pairedName("agent"), info) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -404,8 +449,7 @@ class MainActivity : Activity() {
             val url = field("Server, e.g. http://100.84.78.41:18789", AgentListener.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
             val token =
                 field(if (AgentListener.hasToken(this)) "Token saved (type to replace)" else "Token (even-agent's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-            val intro = text("When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small)
-            listOf(intro) + pairViews("agent", "Start even-agent with AIO_TAILNET=1, or scan the QR from http://<your PC's Tailscale IP>:18789/pair on your PC.") {
+            pairViews("agent", status, "Start even-agent with AIO_TAILNET=1, or scan the QR from http://<your PC's Tailscale IP>:18789/pair on your PC.") {
                 listOf(
                     url,
                     token,
@@ -413,15 +457,18 @@ class MainActivity : Activity() {
                         AgentListener.save(this, url.text.toString(), token.text.toString())
                         getSharedPreferences("agent", MODE_PRIVATE).edit().remove("paired_host").apply()
                         shown = ""
-                    }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
                 )
             }
         }
     }
 
     /** aio-server on the PC: PC Stats for the glasses, over Tailscale. Always available, like Battery; the status is the last call's. */
-    private fun pcPanel(): View =
-        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null, pairedName("pc")) {
+    private fun pcPanel(): View {
+        val on = registry.builtinOn("pc")
+        val status = if (!on) "Off" else (Bridge.pc?.status ?: "Not set up").replace("Can't reach the PC", "Can't reach")
+        val switch = toggle(on, "Let glasses apps use PC Stats") { registry.setBuiltinOn("pc", it) }
+        return panel("pc", "PC Stats", status, switch, pairedName("pc"), "Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.") {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -434,8 +481,7 @@ class MainActivity : Activity() {
             val url = field("Server, e.g. http://100.84.78.41:18795", PcModule.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
             val token =
                 field(if (PcModule.hasToken(this)) "Token saved (type to replace)" else "Token (aio-server's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-            val intro = text("Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small)
-            listOf(intro) + pairViews("pc", "Start aio-server with AIO_TAILNET=1, or scan the QR from http://127.0.0.1:18795/pair on your PC.") {
+            pairViews("pc", status, "Start aio-server with AIO_TAILNET=1, or scan the QR from http://127.0.0.1:18795/pair on your PC.") {
                 listOf(
                     url,
                     token,
@@ -443,35 +489,37 @@ class MainActivity : Activity() {
                         PcModule.save(this, url.text.toString(), token.text.toString())
                         getSharedPreferences("pc", MODE_PRIVATE).edit().remove("paired_host").apply()
                         shown = ""
-                    }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                    }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
                 )
             }
         }
+    }
 
     /** "Paired with <this>" for a panel: the paired host, or the url's host for a typed setup; null when not paired. */
     private fun pairedName(app: String) = pairing.saved(app)?.let { it.pairedHost ?: Uri.parse(it.url).host ?: it.url }
 
     /** The shared pairing body: found PCs with Pair, Forget when paired, Scan QR code, and Enter manually. */
-    private fun pairViews(app: String, emptyHint: String, manualFields: () -> List<View>): List<View> {
+    private fun pairViews(app: String, status: String, emptyHint: String, manualFields: () -> List<View>): List<View> {
         val saved = pairing.saved(app)
-        val rows = pairing.found.list(app).filterNot { Pairing.samePc(saved, it) }.map { o ->
-            listRow(o.host.ifEmpty { "Your PC" }, Uri.parse(o.url).host, button("Pair") {
+        val rows = mutableListOf<View>()
+        if (saved != null) {
+            val name = pairedName(app)!!
+            rows += listRow(name, status, button("Forget") { confirmForgetPc(app, name) })
+        }
+        for (o in pairing.found.list(app).filterNot { Pairing.samePc(saved, it) })
+            rows += listRow(o.host.ifEmpty { "Your PC" }, Uri.parse(o.url).host, button("Pair") {
                 pairing.pair(o)
                 shown = ""
             })
+        if (rows.isEmpty()) rows += listRow("Looking for your PC…", emptyHint, null)
+        val views = mutableListOf<View>(listBox(rows))
+        views += LinearLayout(this).apply {
+            addView(button("Scan QR code") { scan(app) }, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+            addView(button("Enter manually") {
+                if (!manual.add(app)) manual.remove(app)
+                shown = ""
+            })
         }
-        val views = mutableListOf<View>()
-        if (saved != null) {
-            val name = pairedName(app)!!
-            views += listRow("Paired with $name", null, button("Forget") { confirmForgetPc(app, name) })
-        }
-        if (rows.isNotEmpty()) views += listBox(rows)
-        else if (saved == null) views += listBox(listOf(listRow("Looking for your PC…", emptyHint, null)))
-        views += button("Scan QR code") { scan(app) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
-        views += button("Enter manually") {
-            if (!manual.add(app)) manual.remove(app)
-            shown = ""
-        }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
         if (app in manual) views += manualFields()
         return views
     }
@@ -517,28 +565,26 @@ class MainActivity : Activity() {
                 !on -> "Off"
                 name == null -> "No TV paired"
                 else ->
-                    "$name, " +
-                        when (state) {
-                            TvState.CONNECTED -> "connected"
-                            TvState.CONNECTING -> "connecting"
-                            TvState.UNREACHABLE -> "offline"
-                            TvState.NOT_PAIRED -> "needs pairing again"
-                            null -> "not connected"
-                        }
+                    when (state) {
+                        TvState.CONNECTED -> "Connected"
+                        TvState.CONNECTING -> "Connecting"
+                        TvState.UNREACHABLE -> "Offline"
+                        TvState.NOT_PAIRED -> "Needs pairing"
+                        null -> "Not connected"
+                    }
             }
+        val info =
+            if (name != null) "Glasses apps send remote keys to your TV through this phone."
+            else "Pick your TV. It shows a code to type here. The TV and this phone need to be on the same Wi-Fi."
         val switch =
             toggle(on, "Let glasses apps use Google TV") {
                 registry.setBuiltinOn("tv", it)
                 if (it) tv.connect() else tv.disconnect()
             }
-        return panel("tv", "Google TV", line, switch) {
+        return panel("tv", "Google TV", line, switch, name, info) {
             val views = mutableListOf<View>()
-            views += secondary(
-                if (name != null) "Glasses apps send remote keys to your TV through this phone."
-                else "Pick your TV. It shows a code to type here. The TV and this phone need to be on the same Wi-Fi.",
-            ).apply { setPadding(0, 0, 0, dp(12)) }
             val rows = mutableListOf<View>()
-            if (name != null) rows += listRow(name, if (on) line.substringAfter(", ").replaceFirstChar { it.uppercase() } else "Off", button("Forget") { confirmForget(name) })
+            if (name != null) rows += listRow(name, line, button("Forget") { confirmForget(name) })
             for ((host, tvName) in found) if (tvName != name) rows += listRow(tvName, host, button("Pair") { startPairing(host, tvName) })
             if (found.isEmpty()) rows += listRow("Looking for TVs on this Wi-Fi…", null, null)
             views += listBox(rows)
@@ -560,11 +606,7 @@ class MainActivity : Activity() {
                 views += text("Type the code shown on $tvName").apply { setPadding(0, dp(12), 0, 0) }
                 (code.parent as? LinearLayout)?.removeView(code)
                 views += code
-                views += Button(this).apply {
-                    text = "Pair"
-                    isAllCaps = false
-                    setOnClickListener { finishPairing() }
-                }
+                views += button("Pair") { finishPairing() }
             }
             tvError?.let { views += secondary(it).apply { setTextColor(getColor(android.R.color.holo_red_dark)) } }
             views
@@ -575,25 +617,25 @@ class MainActivity : Activity() {
         val on = registry.builtinOn("battery")
         val nearby = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
-        return panel("battery", "Battery Status", if (on) "On" else "Off", switch) {
+        val info = "Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth."
+        return panel("battery", "Battery Status", if (on) "On" else "Off", switch, info = info) {
             listOfNotNull(
-                text("Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth.", android.R.style.TextAppearance_DeviceDefault_Small),
                 if (nearby) null
-                else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) }
-                    .apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) },
             )
         }
     }
 
     private fun accessPanel(grants: List<Grant>): View {
         val line = when (grants.size) {
-            0 -> "No glasses apps yet"
-            1 -> "1 glasses app allowed"
-            else -> "${grants.size} glasses apps allowed"
+            0 -> "None"
+            1 -> "1 app"
+            else -> "${grants.size} apps"
         }
-        return panel("access", "Access", line, null) {
+        val info = "When an app on your glasses asks to use a feature, you'll be asked to allow it. Allowed apps are listed here."
+        return panel("access", "Access", line, null, info = info) {
             if (grants.isEmpty()) {
-                listOf(secondary("When an app on your glasses asks to use a feature, you'll be asked to allow it. Allowed apps are listed here."))
+                emptyList()
             } else {
                 grants.map { g ->
                     LinearLayout(this).apply {
