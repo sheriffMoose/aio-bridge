@@ -1,4 +1,11 @@
-import { MAX_FAVORITES, favorites, type Device } from "./devices";
+import {
+  LAYOUTS,
+  MAX_FAVORITES,
+  favorites,
+  layoutName,
+  type Device,
+  type Layout,
+} from "./devices";
 import { symbol } from "./symbols";
 
 const esc = (s: string) =>
@@ -55,6 +62,7 @@ export function phoneHtml(
   all: Device[],
   ids: string[],
   status: string,
+  layout: Layout,
 ): string {
   const picked = favorites(all, ids);
   const pickedHtml = picked.length
@@ -94,8 +102,13 @@ export function phoneHtml(
           .join("")}</ul>`,
     )
     .join("");
+  const layoutsHtml = LAYOUTS.map(
+    (l) =>
+      `<button data-layout="${layoutName(l)}" aria-pressed="${layoutName(l) === layoutName(layout)}" aria-label="${l.cols} columns, ${l.rows} ${l.rows === 1 ? "row" : "rows"}">${l.cols} × ${l.rows}</button>`,
+  ).join("");
   return (
     `<p class="status">${esc(status)}</p>` +
+    `<section><h2>Tile layout</h2><div class="card layouts">${layoutsHtml}</div></section>` +
     `<section><h2>On your glasses <span class="count">${picked.length}/${MAX_FAVORITES}</span></h2>${pickedHtml}</section>` +
     `<section><h2>Your devices</h2><p class="note">Pick up to ${MAX_FAVORITES}. On the glasses, swipe to move and tap to switch.</p>${roomsHtml}</section>`
   );

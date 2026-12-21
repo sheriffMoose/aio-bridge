@@ -130,6 +130,27 @@
         color: var(--bc-4th);
         cursor: default;
       }
+      /* Layout picker: a segmented control; the picked one inverted (not colour alone: aria-pressed too). */
+      .layouts {
+        display: flex;
+        gap: 6px;
+        padding: 6px;
+      }
+      .layouts button {
+        flex: 1;
+        height: 44px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--bc-3rd);
+        color: var(--tc-1st);
+        font: inherit;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .layouts button[aria-pressed="true"] {
+        background: var(--tc-1st);
+        color: var(--bc-1st);
+      }
     </style>
   </head>
   <body>

@@ -1,6 +1,6 @@
 # SmartThings Hub
 
-An Even Hub plugin: your SmartThings switches and outlets as a 3 × 2 grid of tiles on the G2. Swipe to move, tap to
+An Even Hub plugin: your SmartThings switches and outlets as a grid of tiles on the G2 (3 × 2, 2 × 2, 3 × 1 or 2 × 1, picked on the phone page). Swipe to move, tap to
 turn the selected device on or off, double-tap to exit. More than 6 picks continue on the next page. Errors show in a bar under the tiles; swipes pause until it clears.
 
 It talks only to [AIO Bridge](../../aio-bridge/README.md) on the phone (`http://127.0.0.1:8770`); AIO Bridge signs in to

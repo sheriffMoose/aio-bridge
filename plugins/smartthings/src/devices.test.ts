@@ -15,9 +15,11 @@ import {
   centre,
   iconCentre,
   iconOf,
-  TILE_H,
-  ICON,
   INSET,
+  LAYOUTS,
+  iconSize,
+  linesOf,
+  parseLayout,
   AREA_H,
   toggleFavorite,
   type Device,
@@ -61,6 +63,11 @@ describe("favorites", () => {
 });
 
 describe("tileText", () => {
+  it("puts the status on the last line of a taller tile", () => {
+    const t = lines(tileText(d("a"), "failed", W, false, 8));
+    expect(t).toHaveLength(8);
+    expect(t[7]).toBe("failed");
+  });
   const W = 178; // a 3 x 2 tile's inner width
   const lines = (s: string) => s.split("\n").map((l) => l.trim());
   it("shows the name, room for the icon, and no word when all is well", () => {
@@ -132,13 +139,33 @@ describe("grid", () => {
   const g = GRID;
   it("lays out 4-line tiles above the error bar, with the icon over the middle lines", () => {
     expect(perPage(g)).toBe(6);
-    expect(TILE_H).toBe(4 * 27 + 2 * INSET);
-    expect(tileRect(0, g)).toEqual({ x: 2, y: 1, w: 188, h: TILE_H });
-    expect(tileRect(2, g)).toEqual({ x: 386, y: 1, w: 188, h: TILE_H });
-    expect(tileRect(3, g)).toEqual({ x: 2, y: 123, w: 188, h: TILE_H });
+    const h = 4 * 27 + 2 * INSET;
+    expect(linesOf(g)).toBe(4);
+    expect(tileRect(0, g)).toEqual({ x: 2, y: 1, w: 188, h });
+    expect(tileRect(2, g)).toEqual({ x: 386, y: 1, w: 188, h });
+    expect(tileRect(3, g)).toEqual({ x: 2, y: 123, w: 188, h });
     expect(iconCentre(0, g)).toEqual({ x: 96, y: 1 + INSET + 54 });
-    expect(tileRect(5, g).y + TILE_H).toBeLessThanOrEqual(AREA_H); // the bar (y 245) never covers a tile
+    expect(tileRect(5, g).y + h).toBeLessThanOrEqual(AREA_H); // the bar (y 245) never covers a tile
     expect(tileRect(11, g)).toEqual(tileRect(5, g)); // the next page reuses the same spots
+  });
+  it.each(LAYOUTS)(
+    "keeps $cols x $rows tiles on screen, above the bar",
+    (l) => {
+      expect(perPage(l)).toBeLessThanOrEqual(6); // 8 text boxes: tiles + gesture box + bar
+      for (let k = 0; k < perPage(l); k++) {
+        const r = tileRect(k, l);
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.w).toBeLessThanOrEqual(576);
+        expect(r.y).toBeGreaterThanOrEqual(0);
+        expect(r.y + r.h).toBeLessThanOrEqual(AREA_H);
+        expect(r.h).toBe(linesOf(l) * 27 + 2 * INSET); // text fills the tile: no scrollbar
+      }
+    },
+  );
+  it("reads a saved layout, falling back to 3 x 2", () => {
+    expect(parseLayout("2x1")).toEqual({ cols: 2, rows: 1 });
+    expect(parseLayout("9x9")).toBe(g);
+    expect(parseLayout(null)).toBe(g);
   });
   it("pages by the tiles per page", () => {
     expect(pageOf(5, g)).toBe(0);
@@ -155,25 +182,32 @@ describe("grid", () => {
 });
 
 describe("imageRects", () => {
-  it("puts every icon wholly inside one image, within the 20–288 x 20–144 limits", () => {
-    const rects = imageRects(GRID);
-    expect(rects).toHaveLength(4);
-    for (const r of rects) {
-      expect(r.w).toBeGreaterThanOrEqual(20);
-      expect(r.w).toBeLessThanOrEqual(288);
-      expect(r.h).toBeGreaterThanOrEqual(20);
-      expect(r.h).toBeLessThanOrEqual(144);
-    }
-    for (let k = 0; k < 6; k++) {
-      const c = iconCentre(k, GRID);
-      const inside = rects.filter(
-        (r) =>
-          c.x - ICON / 2 >= r.x &&
-          c.x + ICON / 2 <= r.x + r.w &&
-          c.y - ICON / 2 >= r.y &&
-          c.y + ICON / 2 <= r.y + r.h,
-      );
-      expect(inside).toEqual([rects[imageOf(k, GRID)]]); // exactly one, the one imageOf names
-    }
-  });
+  it.each(LAYOUTS)(
+    "$cols x $rows: every icon wholly inside one image, within the 20–288 x 20–144 limits",
+    (l) => {
+      const rects = imageRects(l);
+      const ICON = iconSize(l);
+      expect(rects.length).toBeLessThanOrEqual(4);
+      for (const r of rects) {
+        expect(r.w).toBeGreaterThanOrEqual(20);
+        expect(r.w).toBeLessThanOrEqual(288);
+        expect(r.h).toBeGreaterThanOrEqual(20);
+        expect(r.h).toBeLessThanOrEqual(144);
+      }
+      for (let k = 0; k < perPage(l); k++) {
+        const c = iconCentre(k, l);
+        const r = tileRect(k, l);
+        expect(c.y - ICON / 2).toBeGreaterThanOrEqual(r.y + INSET + 27); // under the name line
+        expect(c.y + ICON / 2).toBeLessThanOrEqual(r.y + r.h - INSET - 27); // over the status line
+        const inside = rects.filter(
+          (r) =>
+            c.x - ICON / 2 >= r.x &&
+            c.x + ICON / 2 <= r.x + r.w &&
+            c.y - ICON / 2 >= r.y &&
+            c.y + ICON / 2 <= r.y + r.h,
+        );
+        expect(inside).toEqual([rects[imageOf(k, l)]]); // exactly one, the one imageOf names
+      }
+    },
+  );
 });

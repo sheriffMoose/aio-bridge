@@ -10,7 +10,8 @@ Turn your SmartThings lights, outlets and switches on and off without reaching f
 grid of tiles on the glasses, each with a bulb that's lit when the device is on.
 
 - Swipe to move between tiles, tap to switch the selected one, double tap to exit
-- Pick up to 20 devices on the phone page and put them in any order; more than 6 continue on a second page
+- Pick the tile layout on the phone page: 3 × 2, 2 × 2, or 3 or 2 big tiles
+- Pick up to 20 devices on the phone page and put them in any order; more than fit on one screen continue on the next
 - States refresh while the app is open; offline devices show a cloud
 - Problems (signed out, no connection) show in a bar under the tiles, which stay on screen
 
@@ -53,6 +54,6 @@ contact the developer through the Even Hub store page.
 
 - Cover: `screenshots/0-cover.png` (576×288, transparent)
 - Icon: `icon.png` (24×24, Even Hub icon rules); preview `screenshots/icon-preview.png`
-- Screenshots: `screenshots/1-tiles.png`, `2-switch.png`, `3-page-two.png` (simulator captures, 576×288, transparent;
+- Screenshots: `screenshots/1-tiles.png`, `2-switch.png`, `3-page-two.png`, `4-big-tiles.png` (simulator captures, 576×288, transparent;
   generic device names)
 - Remake the cover and icon: `python screenshots/make.py`

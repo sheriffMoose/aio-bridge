@@ -18,14 +18,16 @@ import {
   NOT_AUTHORISED,
 } from "../../aio-client/aio-client";
 import {
-  GRID,
   INSET,
   centre,
   favorites,
   iconOf,
+  layoutName,
+  linesOf,
   move,
   pageOf,
   parseFavorites,
+  parseLayout,
   perPage,
   step,
   tileRect,
@@ -42,8 +44,7 @@ const POLL_MS = 15_000;
 const TILE_ID = 2; // tiles are 2–7, after the capture box
 const BAR_ID = 8;
 const IMAGE_ID = 9; // the four icon images are 9–12
-const IMAGES = ["row0ab", "row0c", "row1ab", "row1c"] as const; // see imageRects
-const TEXT_W = tileRect(0, GRID).w - 2 * INSET;
+const imageName = (i: number) => `img${i}`; // see imageRects
 const BAR_TEXT_W = 568 - 2 * 4; // the bar's width minus padding
 // 3 s over the hub's own limits (smartthings_module.json: 40000 / 25000), so the hub answers first.
 const DEVICES_MS = 43_000;
@@ -54,7 +55,7 @@ let bridge: EvenAppBridge;
 let aio: AioClient;
 let all: Device[] = [];
 let ids: string[] = [];
-const layout = GRID;
+let layout = parseLayout(null);
 let selected = 0;
 const pending = new Map<string, Pending>();
 let message: string | null = "Connecting…"; // null: showing tiles
@@ -96,7 +97,7 @@ function page(key: string) {
     (r, i) =>
       new ImageContainerProperty({
         containerID: IMAGE_ID + i,
-        containerName: IMAGES[i],
+        containerName: imageName(i),
         xPosition: r.x,
         yPosition: r.y,
         width: r.w,
@@ -119,7 +120,7 @@ function page(key: string) {
     }),
     ...tiles.map((d, k) => {
       const r = tileRect(k, layout);
-      // Same thin border on every tile: the selection is the ▶ in the text, so a swipe needs no rebuild.
+      // Same thin border on every tile: the selection is the 【 】 and underline in the text, so a swipe needs no rebuild.
       return new TextContainerProperty({
         containerID: TILE_ID + k,
         containerName: `t${k}`,
@@ -168,9 +169,10 @@ const text = (d: Device, k: number) =>
   tileText(
     d,
     pending.get(d.id),
-    TEXT_W,
+    tileRect(0, layout).w - 2 * INSET,
     notice === null &&
       pageOf(selected, layout) * perPage(layout) + k === selected,
+    linesOf(layout),
   );
 const barText = () => (notice === null ? " " : centre(notice, BAR_TEXT_W));
 /** A new key means rebuild (and resend the images, which a rebuild empties): only a new page or tile count. */
@@ -178,7 +180,7 @@ const pageKey = () => {
   if (message !== null) return "m";
   const n = shownTiles().length;
   const p = pageOf(selected, layout);
-  return `g:${p}:${Math.min(perPage(layout), n - p * perPage(layout))}`;
+  return `g:${layoutName(layout)}:${p}:${Math.min(perPage(layout), n - p * perPage(layout))}`;
 };
 
 let shown = "";
@@ -239,12 +241,12 @@ async function renderOnce() {
     const r = await bridge.updateImageRawData(
       new ImageRawDataUpdate({
         containerID: IMAGE_ID + i,
-        containerName: IMAGES[i],
+        containerName: imageName(i),
         imageData,
       }),
     );
     if (r === ImageRawDataUpdateResult.success) sentImages[i] = bytes;
-    else console.error(`SmartThings: image ${IMAGES[i]} refused: ${r}`);
+    else console.error(`SmartThings: image ${imageName(i)} refused: ${r}`);
   }
 }
 let busy = false;
@@ -272,7 +274,7 @@ function showPhone() {
     message ??
     notice ??
     (shownTiles().length ? "Live on your glasses" : "Pick devices below");
-  const html = phoneHtml(all, ids, status);
+  const html = phoneHtml(all, ids, status, layout);
   if (html === shownPhone) return;
   shownPhone = html;
   document.getElementById("app")!.innerHTML = html;
@@ -427,9 +429,13 @@ function savePicks(next: string[]) {
 async function main() {
   bridge = await waitForEvenAppBridge();
   ids = parseFavorites(await bridge.getLocalStorage("favorites"));
-  // Dev only (stripped from builds): ?seed=id1,id2 pre-picks devices, since the simulator can't tap the phone page.
-  if (import.meta.env.DEV)
-    ids = new URLSearchParams(location.search).get("seed")?.split(",") ?? ids;
+  layout = parseLayout(await bridge.getLocalStorage("layout"));
+  // Dev only (stripped from builds): ?seed=id1,id2 pre-picks devices and ?layout=2x1 picks a layout, since the simulator can't tap the phone page.
+  if (import.meta.env.DEV) {
+    const q = new URLSearchParams(location.search);
+    ids = q.get("seed")?.split(",") ?? ids;
+    layout = q.has("layout") ? parseLayout(q.get("layout")) : layout;
+  }
   const app = document.getElementById("app")!;
   app.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest("button");
@@ -437,6 +443,11 @@ async function main() {
     if (b.dataset.star) savePicks(toggleFavorite(ids, b.dataset.star));
     else if (b.dataset.up) savePicks(move(ids, b.dataset.up, -1));
     else if (b.dataset.down) savePicks(move(ids, b.dataset.down, 1));
+    else if (b.dataset.layout) {
+      layout = parseLayout(b.dataset.layout);
+      void bridge.setLocalStorage("layout", layoutName(layout));
+      void render(); // a new layout is a new page key: one rebuild
+    }
   });
   showPhone();
   const r = await bridge.createStartUpPageContainer(
