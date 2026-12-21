@@ -96,4 +96,15 @@ gallery(
         ("5-break.png", "Instrumental break"),
     ],
 )
+# The root README's gallery: every plugin's cover, two per row (an odd last one centred).
+covers = ["tv-remote", "battery", "pc-stats", "smartthings", "youtube-music"]
+rows = (len(covers) + 1) // 2
+home = Image.new("RGB", (32 * 2 + 576 * 2 + 24, 32 * 2 + rows * 288 + (rows - 1) * 24), BG)
+d = ImageDraw.Draw(home)
+for i, p in enumerate(covers):
+    alone = i == len(covers) - 1 and len(covers) % 2
+    x = 32 + (288 + 12 if alone else (i % 2) * (576 + 24))
+    im, pos = panel(Image.open(S.format(p, "0-cover.png")), 576, 288, d, x, 32 + (i // 2) * (288 + 24))
+    home.paste(im, pos, im)
+home.save("docs/assets/gallery.png", optimize=True)
 print("ok")

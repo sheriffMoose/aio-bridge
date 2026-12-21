@@ -629,7 +629,7 @@ class MainActivity : Activity() {
         val access = MediaListener.accessGranted(this)
         val status = if (!on) "Off" else if (access) "Ready" else "Notification access off"
         val switch = toggle(on, "Let glasses apps see and control what's playing") { registry.setBuiltinOn("media", it) }
-        return panel("media", R.drawable.ic_panel_module, "Media", status, switch, info = "Shows what's playing on this phone on the glasses, with controls, cover and lyrics (YouTube Music Player). Works with YouTube Music and any player the notification panel shows. For lyrics, the title and artist of what plays are looked up on music.youtube.com (YouTube Music only) and lrclib.net.") {
+        return panel("media", R.drawable.ic_panel_music, "Media", status, switch, info = "Shows what's playing on this phone on the glasses, with controls, cover and lyrics (YouTube Music Player). Works with YouTube Music and any player the notification panel shows. For lyrics, the title and artist of what plays are looked up on music.youtube.com (YouTube Music only) and lrclib.net.") {
             listOf(
                 // Android lets only the user switch notification access, in its settings, either way.
                 endRow(

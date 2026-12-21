@@ -37,7 +37,7 @@ type Box = Exclude<keyof Boxes, "message">;
 const BOXES: [Box, number, number, number, number, number][] = [
   ["meta", 2, 132, 8, 428, 64],
   ["progress", 3, 132, 72, 428, 32],
-  ["controls", 4, 132, 110, 428, 36],
+  ["controls", 4, 132, 110, 428, 58], // the buttons, and the selection bar under them
   ["lyric1", 5, 16, 170, 544, 34],
   ["lyric2", 6, 16, 206, 544, 30],
   ["error", 7, 16, 248, 544, 30],

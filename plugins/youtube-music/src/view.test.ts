@@ -54,40 +54,44 @@ describe("view", () => {
   it("pauseIsTwoRectanglesAndPlayKeepsItsWidth", () => {
     expect(controlsText(0, true, 50)).toContain("▌▌");
     const next = (playing: boolean) => {
-      const t = controlsText(0, playing, 50);
+      const [t] = controlsText(0, playing, 50).split("\n");
       return getTextWidth(t.slice(0, t.lastIndexOf("▶|")));
     };
     expect(Math.abs(next(true) - next(false))).toBeLessThanOrEqual(3);
   });
-  it("controlsText keeps every button in place when the selection moves", () => {
-    // x of the text before each landmark: "▶|" (next), "−", "+" — the same for every selection (±3 px)
-    const xs = (sel: Sel) =>
-      ["▶|", "−", "%", "+"].map((m) => {
-        const t = controlsText(sel, true, 80);
-        return getTextWidth(t.slice(0, t.lastIndexOf(m)));
-      });
-    const base = xs(1);
-    for (const sel of [0, 2, 3, 4] as const)
-      xs(sel).forEach((x, i) =>
-        expect(Math.abs(x - base[i])).toBeLessThanOrEqual(3),
-      );
-    // the volume figure doesn't shift "−" either
+  it("controlsText: one button line for every selection, the bar under the selected one", () => {
+    const [line] = controlsText(1, true, 80).split("\n");
+    expect(line).toMatch(/^ *\|◀ +▌▌ +▶\| +▼ +80% +▲ *$/);
+    for (const sel of [0, 1, 2, 3, 4] as const) {
+      const [l, bar] = controlsText(sel, true, 80).split("\n");
+      expect(l).toBe(line);
+      expect(bar.trim()).toBe("━");
+      expect(getTextWidth(l)).toBeLessThanOrEqual(420);
+    }
+    // the bar's centre is within a space of the button's centre
+    const mid = (s: string, from: number, len: number) =>
+      (getTextWidth(s.slice(0, from)) + getTextWidth(s.slice(0, from + len))) /
+      2;
+    const marks: [string, number][] = [
+      ["|◀", 2],
+      ["▌▌", 2],
+      ["▶|", 2],
+      ["▼", 1],
+      ["▲", 1],
+    ];
+    marks.forEach(([m, len], sel) => {
+      const [l, bar] = controlsText(sel as Sel, true, 80).split("\n");
+      const b = bar.indexOf("━");
+      expect(
+        Math.abs(mid(bar, b, 1) - mid(l, l.lastIndexOf(m), len)),
+      ).toBeLessThanOrEqual(5);
+    });
+    // the volume figure doesn't move "▼"
     const minus = (v: number) => {
-      const t = controlsText(1, true, v);
-      return getTextWidth(t.slice(0, t.indexOf("−")));
+      const [t] = controlsText(1, true, v).split("\n");
+      return getTextWidth(t.slice(0, t.indexOf("▼")));
     };
     expect(Math.abs(minus(5) - minus(100))).toBeLessThanOrEqual(3);
-  });
-  it("controlsText", () => {
-    expect(controlsText(1, true, 80)).toMatch(
-      /^ *\|◀ +【 *▌▌ *】 +▶\| +− +80% +\+ *$/,
-    );
-    expect(controlsText(4, false, 0)).toMatch(/▶ .*【\+】$/);
-    expect(controlsText(3, false, 5)).toContain("【−】");
-    for (const sel of [0, 1, 2, 3, 4] as const)
-      expect(getTextWidth(controlsText(sel, true, 100))).toBeLessThanOrEqual(
-        420,
-      );
   });
   it("volPct", () => {
     expect(volPct({ available: true, volume: 7, maxVolume: 15 })).toBe(47);

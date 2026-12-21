@@ -21,7 +21,7 @@ describe("Player", () => {
     const p = new Player();
     p.apply(A);
     expect(p.sel).toBe(1);
-    expect(p.render(0).controls).toMatch(/【 *▶ *】/);
+    expect(p.render(0).controls).toMatch(/\|◀ +▶ +▶\|/);
   });
   it("swipeWraps", () => {
     const p = new Player();

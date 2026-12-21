@@ -21,8 +21,7 @@ see and control what's playing. The first time you open YouTube Music Player, ta
 
 Not made by or affiliated with Google. YouTube Music is a trademark of Google LLC.
 
-**Changelog 1.0.5** (≤ 500): Pause shows as two bars; instrumental breaks show a note; drag the phone page's progress
-bar to seek (needs AIO Bridge 1.0.8).
+**Changelog 1.0.6** (≤ 500): The selected button is underlined instead of bracketed; volume down and up are ▼ and ▲.
 
 **Release notes (en)**: See and control what's playing on your phone, with synced lyrics, on your G2.
 

@@ -87,21 +87,33 @@ export function controlsText(
   playing: boolean,
   volPct: number,
 ): string {
-  // An unselected button sits in spaces as wide as 【 】, so moving the selection moves nothing else.
-  const w = (on: Sel | -1, i: Sel, t: string) =>
-    on === i ? `【${t}】` : `${pad(BL)}${t}${pad(BR)}`;
-  const left = (on: Sel | -1) =>
-    `${w(on, 0, "|◀")} ${w(on, 1, playing ? PAUSE : PLAY)} ${w(on, 2, "▶|")}`;
-  const right = (on: Sel | -1, vol: string) =>
-    `${w(on, 3, "−")} ${vol} ${w(on, 4, "+")}`;
-  // "−" sits where it would with nothing selected at 100%, so neither the selection nor the volume moves it
-  // (kerning would shift the right group a space); then "+" is pushed right, as far as the box allows.
+  // Each button sits in spaces as wide as the old 【 】, which keeps the spacing; the selection is a bar under it,
+  // so the button line itself never changes with the selection.
+  const b = (t: string) => `${pad(BL)}${t}${pad(BR)}`;
+  const toggle = playing ? PAUSE : PLAY;
+  const left = `${b("|◀")} ${b(toggle)} ${b("▶|")}`;
+  // DOWN sits where it would at 100%, so the volume never moves it (kerning would shift the right group a space);
+  // then UP is pushed right, as far as the box allows.
   const head =
-    left(sel) +
-    " ".repeat(gapFor(left(-1), right(-1, "100%"), WIDTH)) +
-    w(sel, 3, "−");
-  return rightAlign(head + ` ${volPct}%`, w(sel, 4, "+"), WIDTH);
+    left + " ".repeat(gapFor(left, `${b(DOWN)} 100% ${b(UP)}`, WIDTH));
+  const line = rightAlign(`${head}${b(DOWN)} ${volPct}%`, b(UP), WIDTH);
+  // Where each button's text starts on the line, and the text.
+  const at: [string, string][] = [
+    [pad(BL), "|◀"],
+    [`${b("|◀")} ${pad(BL)}`, toggle],
+    [`${b("|◀")} ${b(toggle)} ${pad(BL)}`, "▶|"],
+    [head + pad(BL), DOWN],
+    [line.slice(0, line.length - b(UP).length) + pad(BL), UP],
+  ];
+  const [before, t] = at[sel];
+  const centre = (getTextWidth(before) + getTextWidth(before + t)) / 2;
+  return `${line}\n${pad(centre - getTextWidth(BAR) / 2)}${BAR}`;
 }
+
+const BAR = "━";
+// Volume down and up: the font has no plus or minus icon (− + and the full-width ones are thin lines).
+const DOWN = "▼";
+const UP = "▲";
 
 export const volPct = (s: State): number =>
   s.maxVolume ? Math.round(((s.volume ?? 0) / s.maxVolume) * 100) : 0;

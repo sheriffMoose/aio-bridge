@@ -3,7 +3,7 @@
 <p align="center"><img src="../../docs/assets/plugins/youtube-music-cover.png" alt="YouTube Music Player on the G2 display" width="576"></p>
 
 An Even Hub plugin: what's playing on your phone, on the G2. Cover on the left, title and artist, a wave progress bar,
-the controls `|◀ ▌▌ ▶|` and `− 53% +`, and time-synced lyrics under them (YouTube Music first, LRCLIB as a backup).
+the controls `|◀ ▌▌ ▶|` and `▼ 53% ▲`, and time-synced lyrics under them (YouTube Music first, LRCLIB as a backup).
 Made for YouTube Music, it also controls anything else with a player in the notification panel (Spotify, a video in
 the browser…); lyrics are looked up for those too.
 
@@ -17,11 +17,11 @@ module reads the phone's media sessions and fetches the lyrics.
 
 ## Use it
 
-| On the glasses | Does                                             |
-| -------------- | ------------------------------------------------ |
-| Swipe          | Moves the selection (`【 】`) along the controls |
-| Tap            | Previous, play/pause, next, volume down or up    |
-| Double-tap     | Exit                                             |
+| On the glasses | Does                                                            |
+| -------------- | --------------------------------------------------------------- |
+| Swipe          | Moves the selection (the bar under a button) along the controls |
+| Tap            | Previous, play/pause, next, volume down or up                   |
+| Double-tap     | Exit                                                            |
 
 - The clock and progress move every second; volume follows the phone's buttons.
 - Arabic and Hebrew titles and lyrics are drawn as pictures, right to left (the glasses' font has no Arabic).
