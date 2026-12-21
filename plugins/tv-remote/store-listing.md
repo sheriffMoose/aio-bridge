@@ -56,4 +56,4 @@ contact the developer through the Even Hub store page.
 
 - Cover: `screenshots/0-cover.png` (576×288, transparent)
 - Icon: `icon.png` (24×24, Even Hub icon rules)
-- Screenshots for the store: `screenshots/raw/*.png` (simulator captures, 576×288, transparent); marketing mockups in `screenshots/ar/`
+- Screenshots for the store: `screenshots/1-*.png` to `4-*.png` (simulator captures, 576×288, transparent); marketing mockups in `screenshots/ar/`
