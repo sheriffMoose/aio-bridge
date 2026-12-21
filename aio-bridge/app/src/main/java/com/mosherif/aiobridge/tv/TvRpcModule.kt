@@ -16,7 +16,17 @@ interface TvPairing {
     /** Blocking: throws [InvalidCodeException] for a wrong code, anything else when pairing broke. */
     fun finish(host: String, name: String, code: String)
 
-    fun forget()
+    /** Every paired TV as (name, host); the client certificate is shared, so each stays paired until forgotten. */
+    fun paired(): List<Pair<String, String>>
+
+    /** The host keys go to, or null. */
+    fun active(): String?
+
+    /** Switches to a paired TV; false when [host] isn't paired. */
+    fun use(host: String): Boolean
+
+    /** Forgets [host] (the active TV when null); the certificate goes with the last one. */
+    fun forget(host: String?)
 }
 
 /** The built-in `tv` module: Google TV keys, connection state and pairing over aio/1. */
@@ -41,12 +51,12 @@ class TvRpcModule(
         when (method) {
             "key" -> key(params.getString("key"))
             "status" -> status()
-            "connect" -> connect().let { null }
+            "connect" -> params.optString("host").let { if (it.isEmpty()) connect().let { null } else use(it) }
             "disconnect" -> disconnect().let { null }
             "find" -> find()
             "pair" -> pair(params.getString("host"), params.optString("name").ifEmpty { params.getString("host") })
             "code" -> code(params.getString("code"))
-            "forget" -> pairer().forget().let { null }
+            "forget" -> pairer().forget(params.optString("host").ifEmpty { null }).let { null }
             else -> throw IllegalArgumentException(method) // the hub only forwards methods in the manifest
         }
 
@@ -69,6 +79,17 @@ class TvRpcModule(
             .put("paired", tvName() != null && tv?.state != TvState.NOT_PAIRED) // a saved TV stays paired while disconnected
             .put("connected", tv?.state == TvState.CONNECTED)
             .put("name", tvName() ?: JSONObject.NULL)
+            .also { j -> pairing?.let { j.put("tvs", tvs(it)) } } // its presence tells a plugin it can switch TVs
+    }
+
+    private fun tvs(p: TvPairing): JSONArray {
+        val active = p.active()
+        return JSONArray(p.paired().map { (n, h) -> JSONObject().put("name", n).put("host", h).put("active", h == active) })
+    }
+
+    private fun use(host: String): Any? {
+        if (!pairer().use(host)) throw AioError(NOT_PAIRED, "not_paired")
+        return null
     }
 
     private var pending: Pair<String, String>? = null // (host, name) between `pair` and `code`
@@ -126,7 +147,7 @@ class TvRpcModule(
         const val FIND_MS = 3000L
         const val CONNECT_WAIT_MS = 1500L // under the plugin's 2 s call timeout
 
-        private val STATUS = """{"type":"object","properties":{"paired":{"type":"boolean"},"connected":{"type":"boolean"},"name":{"type":["string","null"]}}}"""
+        private val STATUS = """{"type":"object","properties":{"paired":{"type":"boolean"},"connected":{"type":"boolean"},"name":{"type":["string","null"]},"tvs":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"host":{"type":"string"},"active":{"type":"boolean"}}}}}}"""
         private val MANIFEST =
             """
             {"openrpc":"1.3.2","info":{"title":"Google TV","version":"1.0.0"},"x-aio-id":"tv","x-aio-protocol":"aio/1",
@@ -135,7 +156,7 @@ class TvRpcModule(
                "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":3000,
                "errors":[{"code":1,"message":"tv_unreachable"},{"code":2,"message":"not_paired"}]},
               {"name":"status","summary":"Pairing and connection state","params":[],"result":{"name":"status","schema":$STATUS}},
-              {"name":"connect","summary":"Reconnect to the paired TV","params":[],"result":{"name":"none","schema":{"type":"null"}}},
+              {"name":"connect","summary":"Reconnect to the active TV, or switch to the paired TV at host","params":[{"name":"host","schema":{"type":"string"}}],"result":{"name":"none","schema":{"type":"null"}},"errors":[{"code":2,"message":"not_paired"}]},
               {"name":"disconnect","summary":"Drop the connection until the next key or connect","params":[],"result":{"name":"none","schema":{"type":"null"}}},
               {"name":"find","summary":"Google TVs on this Wi-Fi","params":[],"x-aio-timeout-ms":6000,
                "result":{"name":"tvs","schema":{"type":"object","properties":{"tvs":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"host":{"type":"string"}}}}}}}},
@@ -143,7 +164,7 @@ class TvRpcModule(
                "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":15000,"errors":[{"code":3,"message":"pair_failed"}]},
               {"name":"code","summary":"Finish pairing with the code the TV shows","params":[{"name":"code","required":true,"schema":{"type":"string"}}],
                "result":{"name":"none","schema":{"type":"null"}},"x-aio-timeout-ms":15000,"errors":[{"code":3,"message":"pair_failed"},{"code":4,"message":"wrong_code"}]},
-              {"name":"forget","summary":"Forget the paired TV","params":[],"result":{"name":"none","schema":{"type":"null"}}}
+              {"name":"forget","summary":"Forget the TV at host (the active TV when omitted)","params":[{"name":"host","schema":{"type":"string"}}],"result":{"name":"none","schema":{"type":"null"}}}
              ],
              "x-aio-events":{"state":$STATUS}}
             """

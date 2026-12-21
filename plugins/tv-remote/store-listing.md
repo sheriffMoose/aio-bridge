@@ -22,6 +22,8 @@ then runs in the background. The first time you open TV Remote, tap Allow on you
 
 **Changelog 1.0.2** (≤ 500): The phone page shows the glasses gestures with icons.
 
+**Changelog 1.0.3** (≤ 500): The phone page lists your TVs: pair new ones, switch between paired TVs with Connect (no code), forget any of them, or pair by IP address. Switching needs AIO Bridge 1.0.4.
+
 **Release notes (en)**: First release: navigate, volume and power for Google TV from your G2.
 
 ## Privacy policy
