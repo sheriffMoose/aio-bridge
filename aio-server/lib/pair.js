@@ -1,0 +1,79 @@
+// Local-only /pair page: QR codes the AIO Bridge phone app scans to pair this PC app. Shared verbatim with even-agent.
+const os = require('os');
+
+const isTailscale = (ip) => {
+  const [a, b] = ip.split('.').map(Number);
+  return a === 100 && b >= 64 && b <= 127;
+};
+
+const ipv4s = (interfaces) =>
+  Object.values(interfaces)
+    .flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal)
+    .map((i) => i.address);
+
+function isSelf(ip, interfaces = os.networkInterfaces()) {
+  if (!ip) return false;
+  ip = ip.replace(/^::ffff:/, '');
+  if (ip === '::1' || ip === '127.0.0.1') return true;
+  return Object.values(interfaces)
+    .flat()
+    .some((i) => i && i.family === 'IPv4' && i.address === ip);
+}
+
+function pairAddresses({ port, tailnetOnly = false, interfaces = os.networkInterfaces() }) {
+  const ips = ipv4s(interfaces);
+  const out = ips.filter(isTailscale).map((ip) => ({ label: 'Tailscale', url: `http://${ip}:${port}` }));
+  if (!tailnetOnly)
+    out.push(
+      ...ips.filter((ip) => !isTailscale(ip)).map((ip) => ({ label: 'Wi-Fi/LAN', url: `http://${ip}:${port}` })),
+    );
+  return out;
+}
+
+const pairPayload = ({ app, url, token, host }) =>
+  `aiobridge:pair?app=${encodeURIComponent(app)}&url=${encodeURIComponent(url)}&token=${encodeURIComponent(token)}` +
+  `&host=${encodeURIComponent(host)}`;
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function pairPage({ app, title, panel, host, token, addresses }) {
+  const items = addresses.map((a) => ({
+    label: a.label,
+    url: a.url,
+    payload: pairPayload({ app, url: a.url, token, host }),
+  }));
+  const data = JSON.stringify(items).replace(/</g, '\\u003c');
+  const options = items.map((a, i) => `<option value="${i}">${esc(a.label)} · ${esc(a.url)}</option>`).join('');
+  const picker = items.length > 1 ? `<select id="pick">${options}</select>` : '';
+  const body = items.length
+    ? `${picker}<div id="qr"></div><p id="addr"></p>`
+    : '<p>No network address found for this PC.</p>';
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} pairing</title>
+<style>body{background:#111;color:#eee;font:16px system-ui,sans-serif;text-align:center;padding:2em}
+#qr{background:#fff;display:inline-block;padding:16px;margin:1em 0}#qr svg{width:280px;height:280px}
+select{font:inherit;padding:.4em;display:block;margin:1em auto}</style></head>
+<body><h1>${esc(title)}</h1>
+<p>On your phone: AIO Bridge, ${esc(panel)}, Scan QR code.</p>
+${body}
+<script src="/pair/qrcode.js"></script>
+<script>
+var items = ${data};
+function draw(i) {
+  var q = qrcode(0, 'M');
+  q.addData(items[i].payload);
+  q.make();
+  document.getElementById('qr').innerHTML = q.createSvgTag(8, 0);
+  document.getElementById('addr').textContent = items[i].url;
+}
+if (items.length) {
+  draw(0);
+  var pick = document.getElementById('pick');
+  if (pick) pick.onchange = function () { draw(Number(pick.value)); };
+}
+</script></body></html>`;
+}
+
+module.exports = { isSelf, pairAddresses, pairPayload, pairPage };

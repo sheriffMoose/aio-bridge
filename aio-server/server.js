@@ -2,25 +2,36 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
 const { Metrics } = require('./lib/metrics');
 const { createTailnet } = require('./lib/tailnet');
+const { isSelf, pairAddresses, pairPage } = require('./lib/pair');
+
+const qrScript = fs.readFileSync(path.join(__dirname, 'lib', 'vendor', 'qrcode.js'));
 
 const send = (res, code, obj) => {
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(obj));
 };
 
-function createHandler({ token, metrics, allowed = () => true }) {
+function createHandler({ token, metrics, allowed = () => true, pair }) {
   const same = (a, b) => {
     a = Buffer.from(a);
     b = Buffer.from(b);
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   };
   return (req, res) => {
+    const route = req.url.split('?')[0];
+    if (pair && req.method === 'GET' && (route === '/pair' || route === '/pair/qrcode.js')) {
+      if (!pair.isSelf(req.socket.remoteAddress)) return send(res, 403, { error: 'not your device' });
+      const js = route !== '/pair';
+      res.writeHead(200, { 'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8' });
+      return res.end(js ? qrScript : pair.page());
+    }
     if (!allowed(req.socket.remoteAddress)) return send(res, 403, { error: 'not your device' });
     if (!same(req.headers.authorization || '', `Bearer ${token}`)) return send(res, 401, { error: 'unauthorized' });
-    if (req.method === 'GET' && req.url.split('?')[0] === '/v1/metrics') {
+    if (req.method === 'GET' && route === '/v1/metrics') {
       metrics.touch(new URL(req.url, 'http://x').searchParams.get('ping')); // validated by Metrics
       return send(res, 200, metrics.snapshot());
     }
@@ -47,9 +58,20 @@ async function main() {
     process.on('exit', stop);
     allowed = tailnet.allowed;
   }
-  http
-    .createServer(createHandler({ token, metrics, allowed }))
-    .listen(port, '0.0.0.0', () => console.log(`aio-server on http://0.0.0.0:${port}/v1/metrics`));
+  const tailnetOnly = process.env.AIO_TAILNET === '1';
+  const page = () =>
+    pairPage({
+      app: 'pc',
+      title: 'aio-server',
+      panel: 'PC Stats',
+      host: os.hostname(),
+      token,
+      addresses: pairAddresses({ port, tailnetOnly }),
+    });
+  http.createServer(createHandler({ token, metrics, allowed, pair: { page, isSelf } })).listen(port, '0.0.0.0', () => {
+    console.log(`aio-server on http://0.0.0.0:${port}/v1/metrics`);
+    console.log(`pair: open http://127.0.0.1:${port}/pair on this PC`);
+  });
 }
 
 if (require.main === module) main();

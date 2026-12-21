@@ -161,3 +161,4 @@ Debug builds only, for tests without touching the phone:
 The TV protocol code is ported from [androidtvremote2](https://github.com/tronikos/androidtvremote2) (Apache-2.0).
 Icons are [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). See
 `aio-bridge/NOTICE`.
+QR codes on the pairing page use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
