@@ -129,10 +129,17 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         shown = ""
+        checkPc()
         registry.rescan()
         main.post(refresh)
         discovery = tv.discover { name, host -> main.post { found[host] = name } }
         pairing.found.onChange = { main.post { shown = "" } }
+    }
+
+    /** PC Stats' status only changes when a glasses app asks for stats; ask once here so a paired PC shows Connected. */
+    private fun checkPc() {
+        if (pairing.saved("pc") == null || !registry.builtinOn("pc")) return
+        Thread { runCatching { Bridge.pc?.call("metrics", org.json.JSONObject()) }; main.post { shown = "" } }.start()
     }
 
     override fun onPause() {
@@ -545,6 +552,7 @@ class MainActivity : Activity() {
                     token,
                     button("Save") {
                         PcModule.save(this, url.text.toString(), token.text.toString())
+                        checkPc()
                         getSharedPreferences("pc", MODE_PRIVATE).edit().remove("paired_host").apply()
                         shown = ""
                     }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
@@ -567,6 +575,7 @@ class MainActivity : Activity() {
         for (o in pairing.found.list(app).filterNot { Pairing.samePc(saved, it) })
             rows += listRow(o.host.ifEmpty { "Your PC" }, Uri.parse(o.url).host, button("Pair") {
                 pairing.pair(o)
+                checkPc()
                 shown = ""
             })
         if (rows.isEmpty()) rows += listRow("Looking for your PC…", emptyHint, null, spinner())
@@ -602,6 +611,7 @@ class MainActivity : Activity() {
                 when (val r = Qr.parse(code.rawValue ?: "", app)) {
                     is Check.Ok -> {
                         pairing.pair(r.offer)
+                        checkPc()
                         shown = ""
                     }
                     is Check.No ->
