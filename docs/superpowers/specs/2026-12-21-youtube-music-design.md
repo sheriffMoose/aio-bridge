@@ -9,6 +9,11 @@ out: cover, title, artist, a wave-style progress bar, player controls and synced
 
 ## Goals
 
+- **Any player, like the notification panel (his ask, Dec 21):** built for YouTube Music, but it shows and controls
+  whatever media session the phone's notification panel shows (a browser video, Spotify…). Picked like the panel:
+  the first *playing* session in `getActiveSessions` order, else the first session. Lyrics are tried for any of them
+  (often none for browser videos); the YouTube Music videoId shortcut only applies to YouTube Music's session.
+
 - Now playing: cover art (left), title, artist, wave progress with `m:ss / m:ss`.
 - A control row (his picks, Dec 21): `|◀  ▶/‖  ▶|` on the left (previous, play/pause, next) and `−  80%  +` aligned
   right (volume down, current volume, volume up). No mute button (removed by him).
@@ -17,7 +22,6 @@ out: cover, title, artist, a wave-style progress bar, player controls and synced
 ## Non-goals (v1)
 
 - Browsing, search, playlists, likes, queue.
-- Other players (Spotify etc.). The module reads only YouTube Music's media session.
 - A phone page. Everything is on the glasses; the AIO Bridge panel only shows the notification-access state.
 - Lyrics neither YouTube Music nor LRCLIB has synced.
 
@@ -67,7 +71,7 @@ Built into AIO Bridge (like SmartThings), not a separate module app over Binder:
   and `‖` when playing. Volume shows between `−` and `+` as `NN%` (`0%` at the bottom); the percent is not selectable, so swipes go `|◀ ‖ ▶| − +`.
 - Lyrics: current line + next line; if no synced lyrics: plain lyrics are not shown (they can't follow the song);
   the area says `No lyrics`.
-- Nothing playing / YouTube Music closed: `Open YouTube Music on your phone`.
+- Nothing playing / YouTube Music closed: `Nothing playing on your phone`.
 - Notification access not granted: `Allow notification access in AIO Bridge`.
 - Errors: the error bar under the content (SmartThings' spot), cleared on the next good state.
 
@@ -109,7 +113,6 @@ last 20 tracks cached. Any failure in step 1 (Google changes the API) falls thro
 
 ## My calls (correct me)
 
-- Only YouTube Music, not "whatever is playing".
 - No phone page in v1.
 - Package `com.mosherif.youtubemusic`, folder `plugins/youtube-music`, name "YouTube Music Player" (the store may
   refuse a name that is just a Google trademark; builder checks the listing rules).

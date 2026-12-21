@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Show and control YouTube Music (playing on his Fold) on the G2: cover, title, artist, wave progress,
+**Goal:** Show and control YouTube Music, or whatever else the notification panel's player shows, on the G2: cover, title, artist, wave progress,
 `|◀ ▶/‖ ▶|` + `− NN% +`, synced lyrics (YouTube Music first, LRCLIB backup).
 
 **Architecture:** A new built-in AIO Bridge module `media` reads YouTube Music's media session (notification-listener
@@ -17,14 +17,16 @@ calls it through `AioClient` and draws one page of 7 text boxes + 1 image.
 ## Global Constraints
 
 - Branch `youtube-music` in `even-labs`. Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- YouTube Music package: `com.google.android.apps.youtube.music`. Only its session is used.
+- Any media session, picked like the notification panel: first playing session in `getActiveSessions` order, else the
+  first; none → unavailable. `videoId` from `METADATA_KEY_MEDIA_ID` only when the session's package is
+  `com.google.android.apps.youtube.music`.
 - No emoji anywhere. Glyphs used: `▁▂▃▄▅▆▇█ ▶ ◀ ‖ | 【 】 ♪ − +` (all in the G2 font). Never `⏮ ⏭ ⏯ ░`.
 - Selection order (wraps): `prev, toggle, next, volDown, volUp`; starts on `toggle`. Double-tap always exits
   (`bridge.shutDownPageContainer(1)`).
 - Cover: 100 × 100, 16 greys, sent only when `artId` changes (or after a rebuild). One image send at a time.
 - Plugin whitelist stays `["http://127.0.0.1:8770"]`. Package `com.mosherif.youtubemusic`, name "YouTube Music Player".
-- Copy: `Open YouTube Music on your phone`, `Allow notification access in AIO Bridge`, `No lyrics`, `failed: <what>` (3 s).
-- Module errors: code 1 `notification access off`, code 2 `YouTube Music not playing`; invalid `action` → invalid params.
+- Copy: `Nothing playing on your phone`, `Allow notification access in AIO Bridge`, `No lyrics`, `failed: <what>` (3 s).
+- Module errors: code 1 `notification access off`, code 2 `nothing playing`; invalid `action` → invalid params.
 - Format: Kotlin as the surrounding code; TS with Prettier.
 - Build/test: `aio-bridge\gradlew.bat testDebugUnitTest assembleDebug` (PowerShell); plugin `npm test`, `npm run build`.
 
@@ -129,6 +131,7 @@ calls it through `AioClient` and draws one page of 7 text boxes + 1 image.
       fun prev(); fun toggle(); fun next(); fun volDown(); fun volUp()
   }
   class MediaModule(manifest: JSONObject, access: () -> Boolean, player: () -> Player?, lyrics: LyricsFinder) : Module
+  fun pickSession(playing: List<Boolean>): Int?   // top-level in MediaModule.kt: index per Global Constraints, null if empty
   fun MediaModule.changed()     // called by Task 4's listener on any session/metadata/playback/volume change
   ```
 - `state` → `{ available:true, title, artist, album, durationMs, positionMs, positionAt, playing, volume, maxVolume, artId }`;
@@ -138,7 +141,7 @@ calls it through `AioClient` and draws one page of 7 text boxes + 1 image.
 - [ ] **Step 1: Write failing tests** (with a `FakePlayer`): `stateMapsPlayer`, `stateUnavailableWithoutSession`,
   `accessOffIsError1` (code 1), `controlNoSessionIsError2`, `controlRunsEachAction` (all five), `controlRejectsUnknown`
   (`"mute"` → invalid-params `AioError`, nothing called), `volUpAtMaxStillReturnsState`, `artIsBase64`,
-  `changedEmitsStateEvent` (sink receives `"state"` with the same JSON as `state`), `pausedPositionAtIsSessionTime`.
+  `pickSessionLikePanel` (`[]`→null, `[false,false]`→0, `[false,true,true]`→1), `changedEmitsStateEvent` (sink receives `"state"` with the same JSON as `state`), `pausedPositionAtIsSessionTime`.
 - [ ] **Step 2: Run** `--tests "*MediaModuleTest"` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `media: aio/1 module`.
 
@@ -146,17 +149,17 @@ calls it through `AioClient` and draws one page of 7 text boxes + 1 image.
 
 **Files:**
 - Create: `.../media/MediaListener.kt` (`NotificationListenerService`; on connect/disconnect and
-  `MediaSessionManager.OnActiveSessionsChangedListener` it finds the YouTube Music controller and registers a
-  `MediaController.Callback` that calls `module.changed()`)
+  `MediaSessionManager.OnActiveSessionsChangedListener` it registers a `MediaController.Callback` on every active
+  session; each callback re-picks with `pickSession` and calls `module.changed()`)
 - Create: `.../media/AndroidPlayer.kt` (`Player` over `MediaController`: transport controls; volume through
   `controller.adjustVolume(ADJUST_LOWER|ADJUST_RAISE, 0)` and `playbackInfo.currentVolume/maxVolume`; `positionAt`
   from `PlaybackState.lastPositionUpdateTime` converted from elapsedRealtime to wall clock; `artId` = hash of
   title+artist+album; art from `METADATA_KEY_ART` or `ALBUM_ART`, scaled to 100 × 100, PNG; `videoId` from
-  `METADATA_KEY_MEDIA_ID` only if it matches `^[A-Za-z0-9_-]{11}$`)
+  `METADATA_KEY_MEDIA_ID` only for YouTube Music's package and only if it matches `^[A-Za-z0-9_-]{11}$`)
 - Modify: `AndroidManifest.xml` (service with `BIND_NOTIFICATION_LISTENER_SERVICE` permission and the
   `android.service.notification.NotificationListenerService` intent filter)
 - Modify: `core/BridgeService.kt` (`MediaModule.create(app)` in `builtins`, `@Volatile var media`)
-- Modify: `MainActivity.kt` (`mediaPanel()` after `smartThingsPanel()`: toggle "Let glasses apps use YouTube Music",
+- Modify: `MainActivity.kt` (`mediaPanel()` after `smartThingsPanel()`: toggle "Let glasses apps see and control what's playing",
   status `Ready` / `Notification access off`, button opening
   `Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS`, info text mentioning "Allow restricted settings" in App info if
   the switch is greyed out; icon: reuse an existing panel drawable or add `ic_panel_music` from Material Symbols)
