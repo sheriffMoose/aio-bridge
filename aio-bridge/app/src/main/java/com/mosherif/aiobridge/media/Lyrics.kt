@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 data class Line(val ms: Long, val text: String)
 
-data class Track(val videoId: String?, val title: String, val artist: String, val album: String, val durationMs: Long)
+data class Track(val videoId: String?, val title: String, val artist: String, val album: String, val durationMs: Long, val ytMusic: Boolean = false)
 
 private val TIME_TAG = Regex("""\[(\d+):(\d+(?:\.\d+)?)]""")
 
@@ -31,7 +31,7 @@ class LrcLib(private val http: (url: String) -> String?) {
     }
 }
 
-/** YouTube Music first, LRCLIB second; remembers the last 20 tracks (misses too). */
+/** YouTube Music first (only for its own sessions: a search would find the wrong song for videos), LRCLIB second; remembers the last 20 tracks (misses too). */
 class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private val log: (String) -> Unit = {}) {
     private val cache = object : LinkedHashMap<String, Pair<String?, List<Line>>>(32, 0.75f, true) {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Pair<String?, List<Line>>>) = size > 20
@@ -49,7 +49,7 @@ class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private va
             failed = true
             null
         }
-        attempt { yt.synced(t.videoId, t.title, t.artist) }?.let { return remember(key, "ytmusic" to it) }
+        if (t.ytMusic) attempt { yt.synced(t.videoId, t.title, t.artist) }?.let { return remember(key, "ytmusic" to it) }
         attempt { lrc.synced(t.title, t.artist, t.album, t.durationMs) }?.let { return remember(key, "lrclib" to it) }
         return if (failed) null to emptyList() else remember(key, null to emptyList())
     }

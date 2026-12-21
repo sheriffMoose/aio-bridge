@@ -12,7 +12,11 @@ class YtLyrics(private val post: (endpoint: String, body: String) -> String) {
     fun synced(videoId: String?, title: String, artist: String): List<Line>? {
         val id = videoId ?: parse(
             post("search", body("WEB_REMIX", "1.20241127.01.00", """"query":${JSONObject.quote("$title $artist")},"params":"EgWKAQIIAWoKEAkQBRAKEAMQBA=="""")),
-        ) { it.first { k, v -> k == "videoId" && v is String } as String } ?: return null
+        ) { search ->
+            // The first song result's title run: {text, navigationEndpoint.watchEndpoint.videoId}; it must be this title.
+            val runs = search.first { k, v -> k == "runs" && v is JSONArray && v.optJSONObject(0)?.watchId() != null } as JSONArray
+            runs.getJSONObject(0).takeIf { it.optString("text").trim().equals(title.trim(), ignoreCase = true) }?.watchId()
+        } ?: return null
         val nextBody = body("ANDROID_MUSIC", "7.27.52", """"videoId":${JSONObject.quote(id)}""")
         val browseId = parse(post("next", nextBody)) {
             it.first { k, v -> k == "browseId" && v is String && v.startsWith("MPLY") } as String
@@ -33,6 +37,8 @@ class YtLyrics(private val post: (endpoint: String, body: String) -> String) {
         null // odd JSON from Google: fall through to LRCLIB
     }
 }
+
+private fun JSONObject.watchId(): String? = optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId")?.ifEmpty { null }
 
 /** Depth-first search for the first value whose key matches. */
 private fun Any?.first(match: (String, Any?) -> Boolean): Any? {

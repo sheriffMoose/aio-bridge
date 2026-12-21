@@ -21,7 +21,7 @@ class YtLyricsTest {
     }
 
     private val lrcLib = LrcLib { """{"syncedLyrics":"[00:01.00] lrc"}""" }
-    private val track = Track(null, "Blinding Lights", "The Weeknd", "After Hours", 200_000)
+    private val track = Track(null, "Blinding Lights", "The Weeknd", "After Hours", 200_000, ytMusic = true)
 
     @Test
     fun searchesWhenNoVideoId() {
@@ -29,6 +29,24 @@ class YtLyricsTest {
         assertEquals(listOf("search", "next", "browse"), calls.map { it.first })
         assertTrue(calls[1].second.contains("\"videoId\":\"J7p4bzqLvCw\""))
         assertTrue(calls[1].second.contains("ANDROID_MUSIC"))
+    }
+
+    @Test
+    fun searchRejectsTitleMismatch() {
+        assertNull(yt().synced(null, "Save Your Tears", "The Weeknd"))
+        assertEquals(listOf("search"), calls.map { it.first })
+    }
+
+    @Test
+    fun searchMatchesTitleIgnoringCase() {
+        yt().synced(null, " blinding LIGHTS ", "The Weeknd")
+        assertEquals(listOf("search", "next", "browse"), calls.map { it.first })
+    }
+
+    @Test
+    fun searchSkippedForOtherApps() {
+        assertEquals("lrclib", LyricsFinder(yt(), lrcLib).find(track.copy(ytMusic = false)).first)
+        assertTrue(calls.isEmpty())
     }
 
     @Test

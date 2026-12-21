@@ -15,24 +15,29 @@ private val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
 /** YouTube Music's media id is the video id; other apps' ids mean nothing to the lyrics lookup. */
 fun videoIdFor(pkg: String, mediaId: String?): String? = mediaId?.takeIf { pkg == YT_MUSIC && VIDEO_ID.matches(it) }
 
-/** [Player] over one media session. Every getter reads the controller live (binder reads, safe from any thread). */
+/**
+ * [Player] over one media session. Metadata is read once (one binder copy, bitmap included), so track, artId and art
+ * always agree; playback state and volume are read live. Binder reads are safe from any thread.
+ */
 class AndroidPlayer(private val c: MediaController) : Player {
-    private val meta: MediaMetadata? get() = c.metadata
+    private val meta: MediaMetadata? = c.metadata
+    private val art: Bitmap? = meta?.let { it.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) }
 
     private fun text(vararg keys: String): String = keys.firstNotNullOfOrNull { meta?.getString(it)?.takeIf(String::isNotEmpty) } ?: ""
 
-    override val track: Track
-        get() =
-            Track(
-                videoIdFor(c.packageName, meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)),
-                text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
-                text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE),
-                text(MediaMetadata.METADATA_KEY_ALBUM),
-                (meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0).coerceAtLeast(0), // live streams report -1 or 0
-            )
+    override val track: Track by lazy {
+        Track(
+            videoIdFor(c.packageName, meta?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)),
+            text(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
+            text(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE),
+            text(MediaMetadata.METADATA_KEY_ALBUM),
+            (meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0).coerceAtLeast(0), // live streams report -1 or 0
+            c.packageName == YT_MUSIC,
+        )
+    }
 
-    override val artId: String
-        get() = track.let { "%08x".format("${it.title}|${it.artist}|${it.album}".hashCode()) }
+    // The art's size is in the id: players often publish the bitmap after the text, and the cover must refetch then.
+    override val artId: String by lazy { track.let { "%08x".format("${it.title}|${it.artist}|${it.album}|${art?.width}x${art?.height}".hashCode()) } }
 
     override val playing: Boolean get() = c.playbackState?.state == PlaybackState.STATE_PLAYING
 
@@ -51,7 +56,7 @@ class AndroidPlayer(private val c: MediaController) : Player {
     override val maxVolume: Int get() = c.playbackInfo?.maxVolume ?: 0
 
     override fun artPng(): ByteArray {
-        val src = meta?.let { it.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) }
+        val src = art
         val out =
             if (src == null) {
                 Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }
