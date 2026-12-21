@@ -45,6 +45,7 @@ class MediaModule(
     private val access: () -> Boolean,
     private val player: () -> Player?,
     private val lyrics: LyricsFinder,
+    private val on: () -> Boolean = { true }, // the panel's switch; the hub doesn't filter built-in events by it
 ) : Module {
     override val id = "media"
 
@@ -83,9 +84,9 @@ class MediaModule(
         this.sink = sink
     }
 
-    /** Called by the session listener on any session, metadata, playback or volume change. Nothing is emitted while access is off. */
+    /** Called by the session listener on any session, metadata, playback or volume change. Nothing is emitted while switched off or access is off. */
     fun changed() {
-        if (access()) sink?.invoke("state", state(player()))
+        if (on() && access()) sink?.invoke("state", state(player()))
     }
 
     private fun state(p: Player?): JSONObject =
@@ -114,6 +115,7 @@ class MediaModule(
                 { MediaListener.accessGranted(app) },
                 { MediaListener.current?.let(::AndroidPlayer) },
                 LyricsFinder(YtLyrics(::post), LrcLib(::get), log = { Log.w("media", it) }),
+                { com.mosherif.aiobridge.core.Bridge.registry(app).builtinOn("media") },
             )
         }
 

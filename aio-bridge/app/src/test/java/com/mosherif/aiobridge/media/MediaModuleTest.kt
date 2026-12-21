@@ -34,7 +34,7 @@ class MediaModuleTest {
     private val manifest = JSONObject(File("src/main/res/raw/media_module.json").readText())
     private val finder = LyricsFinder(YtLyrics { _, _ -> "{}" }, LrcLib { """{"syncedLyrics":"[00:01.00]hi"}""" })
 
-    private fun module(p: FakePlayer? = FakePlayer(), access: Boolean = true) = MediaModule(manifest, { access }, { p }, finder)
+    private fun module(p: FakePlayer? = FakePlayer(), access: Boolean = true, on: Boolean = true) = MediaModule(manifest, { access }, { p }, finder, { on })
 
     private fun code(f: () -> Unit): Int {
         try { f() } catch (e: AioError) { return e.code }
@@ -137,6 +137,15 @@ class MediaModuleTest {
         m.changed()
         assertEquals("state", got!!.first)
         assertEquals((m.call("state", JSONObject()) as JSONObject).toString(), got!!.second.toString())
+    }
+
+    @Test
+    fun changedSilentWhenSwitchedOff() {
+        val m = module(on = false)
+        var got: Pair<String, JSONObject>? = null
+        m.setEventSink { e, p -> got = e to p }
+        m.changed()
+        assertNull(got)
     }
 
     @Test
