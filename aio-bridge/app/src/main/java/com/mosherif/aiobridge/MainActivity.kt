@@ -79,7 +79,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setOnApplyWindowInsetsListener { v, insets ->
                 val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                // Edge-to-edge ignores adjustResize: pad for the keyboard too, so the ScrollView shrinks and scrolls the field into view.
+                val ime = insets.getInsets(android.view.WindowInsets.Type.ime())
+                v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
                 insets
             }
             addView(text("AIO Bridge", android.R.style.TextAppearance_DeviceDefault_Large).apply {
