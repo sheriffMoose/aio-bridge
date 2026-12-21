@@ -7,10 +7,12 @@ const isTailscale = (ip) => {
 };
 
 const ipv4s = (interfaces) =>
-  Object.values(interfaces)
-    .flat()
-    .filter((i) => i && i.family === 'IPv4' && !i.internal)
-    .map((i) => i.address);
+  Object.entries(interfaces).flatMap(([name, list]) =>
+    (list || []).filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => ({ name, ip: i.address })),
+  );
+
+const isApipa = (ip) => ip.startsWith('169.254.');
+const isVirtual = (name) => /^(vEthernet|VirtualBox|VMware)/i.test(name) || /WSL/i.test(name);
 
 function isSelf(ip, interfaces = os.networkInterfaces()) {
   if (!ip) return false;
@@ -30,12 +32,15 @@ function hostOk(hostHeader) {
 }
 
 function pairAddresses({ port, tailnetOnly = false, interfaces = os.networkInterfaces() }) {
-  const ips = ipv4s(interfaces);
-  const out = ips.filter(isTailscale).map((ip) => ({ label: 'Tailscale', url: `http://${ip}:${port}` }));
-  if (!tailnetOnly)
-    out.push(
-      ...ips.filter((ip) => !isTailscale(ip)).map((ip) => ({ label: 'Wi-Fi/LAN', url: `http://${ip}:${port}` })),
-    );
+  const all = ipv4s(interfaces).filter((i) => !isApipa(i.ip));
+  const entry = (label, ip) => ({ label, url: `http://${ip}:${port}` });
+  const out = all.filter((i) => isTailscale(i.ip)).map((i) => entry('Tailscale', i.ip));
+  if (!tailnetOnly) {
+    const lan = all.filter((i) => !isTailscale(i.ip));
+    // Stable sort: real adapters first, Hyper-V/WSL/VM adapters last.
+    lan.sort((x, y) => isVirtual(x.name) - isVirtual(y.name));
+    out.push(...lan.map((i) => entry(i.name, i.ip)));
+  }
   return out;
 }
 
