@@ -58,8 +58,10 @@ class MediaModule(
         return when (method) {
             "art" -> JSONObject().put("artId", p.artId).put("png", Base64.getEncoder().encodeToString(p.artPng()))
             "lyrics" -> {
+                val artId = p.artId // the track asked about; the plugin drops the reply if it has moved on
                 val (source, lines) = lyrics.find(p.track)
                 JSONObject()
+                    .put("artId", artId)
                     .put("source", source ?: JSONObject.NULL)
                     .put("lines", JSONArray(lines.map { JSONObject().put("ms", it.ms).put("text", it.text) }))
             }

@@ -26,8 +26,8 @@ class MediaListener : NotificationListenerService() {
     override fun onListenerConnected() {
         val msm = getSystemService(MediaSessionManager::class.java)
         val me = ComponentName(this, MediaListener::class.java)
-        msm.addOnActiveSessionsChangedListener(sessionsChanged, me, main)
-        watch(msm.getActiveSessions(me))
+        // SecurityException if access is revoked while connecting: treat as no sessions.
+        watch(runCatching { msm.addOnActiveSessionsChangedListener(sessionsChanged, me, main); msm.getActiveSessions(me) }.getOrDefault(emptyList()))
     }
 
     override fun onListenerDisconnected() {

@@ -19,7 +19,7 @@ private class FakePlayer(
     override val maxVolume: Int = 15,
 ) : Player {
     override val track = Track("vid", "Song", "Artist", "Album", 200_000)
-    override val artId = "art1"
+    override var artId = "art1"
     val calls = mutableListOf<String>()
 
     override fun artPng() = byteArrayOf(1, 2, 3)
@@ -120,6 +120,14 @@ class MediaModuleTest {
         val r = module().call("lyrics", JSONObject()) as JSONObject
         assertEquals("hi", r.getJSONArray("lines").getJSONObject(0).getString("text"))
         assertEquals(1000L, r.getJSONArray("lines").getJSONObject(0).getLong("ms"))
+    }
+
+    @Test
+    fun lyricsCarriesArtId() {
+        val p = FakePlayer()
+        val moving = LyricsFinder(YtLyrics { _, _ -> "{}" }, LrcLib { p.artId = "art2"; """{"syncedLyrics":"[00:01.00]hi"}""" })
+        val r = MediaModule(manifest, { true }, { p }, moving).call("lyrics", JSONObject()) as JSONObject
+        assertEquals("art1", r.getString("artId")) // the track it looked up, even though the player moved on meanwhile
     }
 
     @Test

@@ -182,6 +182,9 @@
         "schema": {
           "type": "object",
           "properties": {
+            "artId": {
+              "type": "string"
+            },
             "source": {
               "type": [
                 "string",
@@ -208,6 +211,7 @@
             }
           },
           "required": [
+            "artId",
             "source",
             "lines"
           ]
