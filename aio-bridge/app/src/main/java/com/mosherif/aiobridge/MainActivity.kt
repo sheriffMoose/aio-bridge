@@ -324,7 +324,7 @@ class MainActivity : Activity() {
         LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(60)
-            setPadding(dp(16), dp(8), dp(4), dp(8))
+            setPadding(dp(16), dp(8), dp(12), dp(8))
             if (lead != null) addView(lead, LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(12) })
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
