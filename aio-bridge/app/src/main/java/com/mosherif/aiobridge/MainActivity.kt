@@ -146,7 +146,7 @@ class MainActivity : Activity() {
         }
 
     /** A panel: a header (title, one line of state, optional switch, chevron) that opens [body] below it. */
-    private fun panel(key: String, title: String, state: String, switch: Switch?, body: () -> List<View>) =
+    private fun panel(key: String, title: String, state: String, switch: Switch?, paired: String? = null, body: () -> List<View>) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -177,6 +177,7 @@ class MainActivity : Activity() {
                         orientation = LinearLayout.VERTICAL
                         addView(text(title))
                         if (state.isNotEmpty()) addView(secondary(state))
+                        if (paired != null) addView(secondary("Paired with $paired"))
                     }, LinearLayout.LayoutParams(0, -2, 1f))
                     if (switch != null) addView(switch)
                 }
@@ -374,7 +375,7 @@ class MainActivity : Activity() {
     private fun agentPanel(): View {
         val on = AgentListener.on(this)
         val switch = toggle(on, "Show your agent's task notifications") { AgentListener.setOn(this, it) }
-        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch) {
+        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch, AgentListener.pairedHost(this)) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -393,6 +394,7 @@ class MainActivity : Activity() {
                 token,
                 button("Save") {
                     AgentListener.save(this, url.text.toString(), token.text.toString())
+                    getSharedPreferences("agent", MODE_PRIVATE).edit().remove("paired_host").apply()
                     shown = ""
                 }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
             )
@@ -401,7 +403,7 @@ class MainActivity : Activity() {
 
     /** aio-server on the PC: PC Stats for the glasses, over Tailscale. Always available, like Battery; the status is the last call's. */
     private fun pcPanel(): View =
-        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null) {
+        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null, PcModule.pairedHost(this)) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -420,6 +422,7 @@ class MainActivity : Activity() {
                 token,
                 button("Save") {
                     PcModule.save(this, url.text.toString(), token.text.toString())
+                    getSharedPreferences("pc", MODE_PRIVATE).edit().remove("paired_host").apply()
                     shown = ""
                 }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
             )

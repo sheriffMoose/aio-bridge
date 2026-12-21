@@ -79,6 +79,7 @@ class BridgeService : Service() {
     private var server: BridgeServer? = null
     private var secure: BridgeServer? = null
     private var relayTimer: java.util.concurrent.ScheduledExecutorService? = null
+    private var offers: com.mosherif.aiobridge.pair.OfferServer? = null
 
     /** The same front door over HTTPS on 8771, with a self-signed certificate for 127.0.0.1: Even Hub widgets need HTTPS. */
     private fun secureServer(hub: com.mosherif.aiobridge.hub.Hub): BridgeServer {
@@ -103,6 +104,7 @@ class BridgeService : Service() {
                 for (r in relays) scheduleWithFixedDelay({ runCatching(r::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
             }
         }
+        if (offers == null) offers = com.mosherif.aiobridge.pair.OfferServer(this, ::applyOffer).also { it.start() }
         if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
         if (server == null) {
             val s = BridgeServer(hub.front)
@@ -117,12 +119,27 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        offers?.stop()
+        offers = null
         relayTimer?.shutdownNow()
         relayTimer = null
         server?.stop()
         server = null
         secure?.stop()
         secure = null
+    }
+
+    /** A PC app's offer: save it like the panel's Save does, switch the panel on, and remember who it came from. */
+    private fun applyOffer(o: com.mosherif.aiobridge.pair.Offer) {
+        val prefs = getSharedPreferences(o.app, Context.MODE_PRIVATE)
+        if (o.app == "pc") {
+            PcModule.save(this, o.url, o.token)
+            Bridge.registry(this).setBuiltinOn("pc", true)
+        } else {
+            com.mosherif.aiobridge.agent.AgentListener.save(this, o.url, o.token)
+            com.mosherif.aiobridge.agent.AgentListener.setOn(this, true)
+        }
+        prefs.edit().putString("paired_host", o.host.ifEmpty { "your PC" }).apply()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
