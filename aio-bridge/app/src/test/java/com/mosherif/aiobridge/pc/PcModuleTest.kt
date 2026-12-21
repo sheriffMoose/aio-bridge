@@ -30,7 +30,7 @@ class PcModuleTest {
     }
 
     @Test
-    fun returnsTheAgentJson() {
+    fun returnsTheServerJson() {
         var seen = ""
         val m = module(fetch = { u, t -> seen = "$u $t"; """{"ts":1,"values":{}}""" })
         assertEquals(1, (m.call("metrics", JSONObject()) as JSONObject).getInt("ts"))

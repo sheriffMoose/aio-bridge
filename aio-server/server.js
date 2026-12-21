@@ -31,8 +31,11 @@ function main() {
   if (!fs.existsSync(file)) fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'));
   const token = fs.readFileSync(file, 'utf8').trim();
   const port = Number(process.env.PORT || 18795);
+  const metrics = new Metrics();
+  process.on('exit', () => metrics.stop()); // also ends the PresentMon ETW session
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit());
   http
-    .createServer(createHandler({ token, metrics: new Metrics() }))
+    .createServer(createHandler({ token, metrics }))
     .listen(port, '0.0.0.0', () => console.log(`aio-server on http://0.0.0.0:${port}/v1/metrics`));
 }
 

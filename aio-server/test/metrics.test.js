@@ -183,3 +183,14 @@ test('Metrics: no terminate when PresentMon never ran', async () => {
   await idleStop(t, m);
   assert.strictEqual(children.filter(isEnd).length, 0);
 });
+
+test('Metrics: idle stop empties the history', async () => {
+  const { t, m } = setup();
+  m.touch();
+  t.now += 1000;
+  await m.tick();
+  assert.strictEqual(m.snapshot().history.ram_pct.length, 1);
+  await idleStop(t, m);
+  for (const k of KEYS) assert.deepStrictEqual(m.snapshot().history[k], []);
+  assert.strictEqual(m.cpuPrev, null);
+});

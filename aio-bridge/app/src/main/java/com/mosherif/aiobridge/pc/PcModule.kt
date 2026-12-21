@@ -66,8 +66,8 @@ class PcModule(
             val conn = URL("$url/v1/metrics").openConnection() as HttpURLConnection
             try {
                 conn.setRequestProperty("Authorization", "Bearer $token")
-                conn.connectTimeout = 2_000
-                conn.readTimeout = 2_000
+                conn.connectTimeout = 1_500
+                conn.readTimeout = 1_500 // both under the plugin's 4.5 s call timeout
                 if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode}") // 401 too
                 return conn.inputStream.bufferedReader().readText()
             } finally {

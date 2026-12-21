@@ -67,7 +67,7 @@ function realDeps() {
     spawn: (cmd, args) => cp.spawn(cmd, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }),
     regQuery: () =>
       new Promise((resolve, reject) =>
-        cp.execFile('reg', ['query', 'HKCU\\Software\\HWiNFO64\\VSB'], { windowsHide: true }, (e, out) =>
+        cp.execFile('reg', ['query', 'HKCU\\Software\\HWiNFO64\\VSB'], { windowsHide: true, timeout: 900 }, (e, out) =>
           e ? reject(e) : resolve(out),
         ),
       ),
@@ -189,6 +189,9 @@ class Metrics {
       } catch {}
     this.clearInterval(this.timer);
     this.timer = null;
+    // the next session starts fresh: no sparkline joining hours-old samples to now
+    this.history = Object.fromEntries(KEYS.map((k) => [k, []]));
+    this.cpuPrev = null;
   }
 
   async tick() {

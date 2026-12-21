@@ -121,6 +121,7 @@ async function renderOnce() {
       gridBroken = true;
       return renderOnce();
     }
+    if (!ok) return; // the next render retries
     shown = key;
     sentMsg = message ?? "";
     sentQuads = [];
@@ -128,21 +129,21 @@ async function renderOnce() {
   }
   if (message !== null) {
     if (message === sentMsg) return;
-    sentMsg = message;
-    await bridge.textContainerUpgrade(
+    const sent = message;
+    const ok = await bridge.textContainerUpgrade(
       new TextContainerUpgrade({
         containerID: 2,
         containerName: "msg",
-        content: message,
+        content: sent,
       }),
     );
+    if (ok) sentMsg = sent;
   } else if (!snap) return;
   else if (key === "grid") {
     const quads = await drawGrid(layout, snap);
     for (const [i, imageData] of quads.entries()) {
       const bytes = String(imageData);
       if (bytes === sentQuads[i]) continue;
-      sentQuads[i] = bytes;
       const r = await bridge.updateImageRawData(
         new ImageRawDataUpdate({
           containerID: 2 + i,
@@ -150,7 +151,10 @@ async function renderOnce() {
           imageData,
         }),
       );
-      if (r === ImageRawDataUpdateResult.success) continue;
+      if (r === ImageRawDataUpdateResult.success) {
+        sentQuads[i] = bytes;
+        continue;
+      }
       console.error(`PC Stats: image ${QUADS[i]} refused: ${r}`);
       if (r === ImageRawDataUpdateResult.imageSizeInvalid) gridBroken = true;
     }
@@ -158,14 +162,14 @@ async function renderOnce() {
     for (const [c, s] of textGrid(layout, snap).entries()) {
       const content = s || " "; // the glasses ignore an empty update
       if (content === sentCols[c]) continue;
-      sentCols[c] = content;
-      await bridge.textContainerUpgrade(
+      const ok = await bridge.textContainerUpgrade(
         new TextContainerUpgrade({
           containerID: 2 + c,
           containerName: `c${c}`,
           content,
         }),
       );
+      if (ok) sentCols[c] = content;
     }
   }
 }
@@ -218,7 +222,7 @@ async function poll() {
   for (;;) {
     const t0 = Date.now();
     try {
-      snap = normalise(await aio.call<Snapshot>("pc.metrics"));
+      snap = normalise(await aio.call<Snapshot>("pc.metrics", {}, 4500));
       lastOk = Date.now();
       say(null);
     } catch (e) {
