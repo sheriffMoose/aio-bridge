@@ -225,8 +225,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             val dot =
                 when (status) {
-                    "Connected", "On" -> 0xFF43A047.toInt()
-                    "Off", "Not connected" -> grey
+                    "Connected", "On", "Signed in" -> 0xFF43A047.toInt()
+                    "Off", "Not connected", "Not signed in" -> grey
                     else -> 0xFFF9A825.toInt()
                 }
             addView(View(context).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(dot) } }, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(6) })
