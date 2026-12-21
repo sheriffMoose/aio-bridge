@@ -248,14 +248,21 @@ function renderPhone() {
   });
   if (html === shownHtml) return;
   const app = document.getElementById("app")!;
+  // Only the lyrics card scrolls (the player stays put): keep its place across redraws, then centre a new line.
+  const kept = app.querySelector(".lyrics")?.scrollTop ?? 0;
   app.innerHTML = shownHtml = html;
+  const list = app.querySelector<HTMLElement>(".lyrics");
+  if (!list) return void (shownLine = -1);
+  list.scrollTop = kept;
   const line = player.lines
     ? currentIndex(player.lines, positionNow(s, now))
     : -1;
-  if (line !== shownLine && line >= 0)
-    app
-      .querySelector('[aria-current="true"]')
-      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  const li = list.querySelector<HTMLElement>('[aria-current="true"]');
+  if (line !== shownLine && li)
+    list.scrollTo({
+      top: li.offsetTop - (list.clientHeight - li.offsetHeight) / 2,
+      behavior: "smooth",
+    });
   shownLine = line;
 }
 
