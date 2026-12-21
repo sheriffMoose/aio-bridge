@@ -37,8 +37,23 @@ as `null`. The server keeps the last 60 samples per metric for the sparklines.
    reporting to Gadget** for **DTS → CPU Package**.
 4. FPS: put the PresentMon 2.6.1 console build at `C:\Tools\PresentMon\PresentMon.exe`. FPS shows only while a game is
    in front.
-5. On the phone, in AIO Bridge → **PC Stats**: server `http://<PC Tailscale IP>:18795` and the contents of `token.txt`.
-   Tap **Save**.
+5. Pair the phone (see Pairing): start aio-server with `AIO_TAILNET=1`, then in AIO Bridge → **PC Stats** tap **Pair**
+   next to your PC. Or **Scan QR code** from `http://127.0.0.1:18795/pair`, or **Enter manually**: server
+   `http://<PC Tailscale IP>:18795` and the contents of `token.txt`.
+
+## Pairing
+
+- **`AIO_TAILNET=1`**: aio-server looks at your Tailscale devices and offers itself to your Android phones (port 8772
+  on the phone, over Tailscale), so the PC shows up in AIO Bridge with a **Pair** button. Nothing is saved on the phone
+  until you tap it. Under pm2, set it in the shell and run
+  `pm2 restart aio-server --update-env`.
+- **QR code**: `http://127.0.0.1:18795/pair` shows a QR for AIO Bridge → PC Stats → **Scan QR code**. Only the PC
+  itself gets this page; any other caller gets 403.
+- **Refusals**: with `AIO_TAILNET=1`, aio-server answers only your Android devices on the tailnet (127.0.0.1 is always
+  allowed); anyone else gets 403 `not your device`. The log line `tailnet: refused <ip>` means a caller that isn't one of
+  your Android devices was turned away (logged at most once an hour per address). If Tailscale can't be read it logs
+  `tailnet: unavailable, token only` and falls back to the token alone.
+- Pairing never switches the PC Stats panel on or off. **Forget** in the panel unpairs.
 
 ## API
 
@@ -52,6 +67,7 @@ curl.exe -H "Authorization: Bearer <token>" "http://localhost:18795/v1/metrics?p
 | ----------------------------- | ---------------------------------------------------------------------------- |
 | `GET /v1/metrics[?ping=host]` | `{ts, values: {<metric>: number or null}, history: {<metric>: [60 values]}}` |
 | wrong or missing token        | 401 `{"error":"unauthorized"}`                                               |
+| `GET /pair` (this PC only)    | The pairing QR page; 403 `{"error":"not your device"}` from anywhere else    |
 | anything else                 | 404 `{"error":"not found"}`                                                  |
 
 `ping` is a host name or IPv4 (letters, digits, dots and dashes, not starting with a dash). Anything else is ignored.
@@ -62,6 +78,7 @@ Changing it clears the PING history.
 | You see                         | Do this                                                                                   |
 | ------------------------------- | ----------------------------------------------------------------------------------------- |
 | PC Stats says "PC offline"      | `pm2 ls` shows `aio-server`? Tailscale up on both? Address and token in AIO Bridge match? |
+| `tailnet: refused <ip>` in the log | That caller isn't one of your Android devices on Tailscale. Expected for strangers; if it is your phone, check it is signed in to the same tailnet. |
 | `cpu_temp` is `null`            | Start HWiNFO (Sensors-only) with Gadget reporting on for CPU Package.                     |
 | `fps` is `null`                 | Run under an admin pm2, check the PresentMon path, and have a game in front.              |
 | `gpu_*` and `vram_*` are `null` | `nvidia-smi` must work in a terminal. NVIDIA GPUs only.                                   |
@@ -74,4 +91,4 @@ npm test
 npm start
 ```
 
-`npm test` runs `node --test` over `test/`. Code: `server.js` (HTTP and token check), `lib/metrics.js` (samplers).
+`npm test` runs `node --test` over `test/`. Code: `server.js` (HTTP and token check), `lib/metrics.js` (samplers), `lib/pair.js` and `lib/tailnet.js` (pairing).

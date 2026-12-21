@@ -15,6 +15,7 @@
         { "name": "ping", "required": false, "schema": { "type": "string" } },
         {
           "name": "widget",
+          "description": "ignored (old plugin versions send it)",
           "required": false,
           "schema": {
             "type": "array",
@@ -24,6 +25,7 @@
         },
         {
           "name": "layout",
+          "description": "ignored (old plugin versions send it)",
           "required": false,
           "schema": {
             "type": "object",
@@ -42,6 +44,7 @@
         },
         {
           "name": "widgetRefresh",
+          "description": "ignored (old plugin versions send it)",
           "required": false,
           "schema": { "type": "integer", "enum": [15, 30, 60, 300] }
         }

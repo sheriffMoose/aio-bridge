@@ -86,3 +86,48 @@ describe("pairing on the phone page", () => {
     expect(phoneHtml(ok, { ...view, supported: false })).not.toContain('data-act="forget"');
   });
 });
+
+describe("switching TVs (AIO Bridge 1.0.4+)", () => {
+  const paired = [
+    { name: "Living room", host: "192.168.1.40", active: true },
+    { name: "Bedroom", host: "192.168.1.52", active: false },
+  ];
+  const view = {
+    supported: true,
+    tvs: [
+      { name: "Bedroom", host: "192.168.1.52" },
+      { name: "Office TV", host: "192.168.1.61" },
+    ],
+    pending: null,
+    busy: null,
+    error: null,
+    paired,
+  };
+  const on = { tvName: "Living room", last: null, error: null };
+
+  it("lists paired TVs with Connect and found TVs with Pair, while connected", () => {
+    const h = phoneHtml(on, view);
+    expect(h).toContain("Connected");
+    expect(h).not.toContain("Connected to"); // the list already says which TV is connected
+    expect(h).toContain('data-act="use" data-host="192.168.1.52"');
+    expect(h).toContain('data-act="pick" data-host="192.168.1.61"');
+    expect(h).not.toContain('data-act="pick" data-host="192.168.1.52"'); // already paired: Connect, not Pair
+    expect(h.match(/data-act="forget"/g)).toHaveLength(2);
+    expect(h).toContain('id="ip"');
+  });
+
+  it("asks for the code in place of the list while pairing", () => {
+    const h = phoneHtml(on, { ...view, pending: { host: "192.168.1.61", name: "Office TV" } });
+    expect(h).toContain('id="code"');
+    expect(h).not.toContain('data-act="use"');
+  });
+
+  it("offers the other paired TVs once the active one is forgotten", () => {
+    const h = phoneHtml(
+      { tvName: null, last: null, error: ERRORS.not_paired },
+      { ...view, paired: [{ ...paired[1] }] },
+    );
+    expect(h).toContain("Connect one of your TVs below");
+    expect(h.match(/<h2>TVs<\/h2>/g)).toHaveLength(1);
+  });
+});

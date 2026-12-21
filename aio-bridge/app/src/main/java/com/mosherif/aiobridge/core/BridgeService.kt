@@ -37,6 +37,19 @@ object Bridge {
 
     fun registry(context: Context): ModuleRegistry = registry ?: init(context).let { registry!! }
 
+    @Volatile private var pairing: com.mosherif.aiobridge.pair.PairStore? = null
+
+    @Synchronized
+    fun pairing(context: Context): com.mosherif.aiobridge.pair.PairStore = pairing ?: run {
+        val app = context.applicationContext
+        com.mosherif.aiobridge.pair.PairStore(
+            { PrefsKeyValue(app.getSharedPreferences(it, Context.MODE_PRIVATE)) },
+            com.mosherif.aiobridge.pair.FoundList(),
+            { a, on -> if (a == "pc") registry(app).setBuiltinOn("pc", on) else com.mosherif.aiobridge.agent.AgentListener.setOn(app, on) },
+            { a -> if (a == "agent") com.mosherif.aiobridge.agent.AgentListener.reload(app) },
+        )
+    }.also { pairing = it }
+
     fun relays(context: Context): List<com.mosherif.aiobridge.battery.WidgetRelay> = relays ?: init(context).let { relays!! }
 
     @Synchronized
@@ -53,7 +66,6 @@ object Bridge {
         h.front.widgets["battery"] = { battery.widget() }
         relays = listOf(
             com.mosherif.aiobridge.battery.WidgetRelay({ h.tokens.hashes("battery") }, battery::widget),
-            com.mosherif.aiobridge.battery.WidgetRelay({ h.tokens.hashes("pc") }, { pcModule.widget() }, com.mosherif.aiobridge.battery.WidgetRelay.PC_URL_BASE),
         )
         reg = ModuleRegistry(app, Approvals(kv), builtins, h.events, h::attach)
         registry = reg
@@ -98,23 +110,12 @@ class BridgeService : Service() {
         if (Bridge.registry(this).builtinOn("tv")) TvController.get(this).connect() // switched off: stay disconnected
         com.mosherif.aiobridge.agent.AgentListener.ensure(this) // even-agent task notifications, when set up
         if (relayTimer == null) {
-            val (battery, pc) = Bridge.relays(this)
-            // One thread each: PC Stats' push waits ~5 s for aio-server, which mustn't delay Battery's.
-            relayTimer = java.util.concurrent.Executors.newScheduledThreadPool(2).apply {
+            val (battery) = Bridge.relays(this)
+            relayTimer = java.util.concurrent.Executors.newScheduledThreadPool(1).apply {
                 scheduleWithFixedDelay({ runCatching(battery::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
-                // PC Stats: the plugin's widget refresh, read again after every push; runCatching so the loop never dies.
-                fun pcLoop(delay: Long) {
-                    runCatching {
-                        schedule({
-                            runCatching(pc::push)
-                            pcLoop(runCatching { Bridge.pc?.widgetRefresh() }.getOrNull() ?: 60)
-                        }, delay, java.util.concurrent.TimeUnit.SECONDS)
-                    } // rejected after shutdownNow: stop
-                }
-                pcLoop(5)
             }
         }
-        if (offers == null) offers = com.mosherif.aiobridge.pair.OfferServer(this, ::applyOffer).also { it.start() }
+        if (offers == null) offers = com.mosherif.aiobridge.pair.OfferServer(this, Bridge.pairing(this)::handle).also { it.start() }
         if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
         if (server == null) {
             val s = BridgeServer(hub.front)
@@ -137,19 +138,6 @@ class BridgeService : Service() {
         server = null
         secure?.stop()
         secure = null
-    }
-
-    /** A PC app's offer: save it like the panel's Save does, switch the panel on, and remember who it came from. */
-    private fun applyOffer(o: com.mosherif.aiobridge.pair.Offer) {
-        val prefs = getSharedPreferences(o.app, Context.MODE_PRIVATE)
-        if (o.app == "pc") {
-            PcModule.save(this, o.url, o.token)
-            Bridge.registry(this).setBuiltinOn("pc", true)
-        } else {
-            com.mosherif.aiobridge.agent.AgentListener.save(this, o.url, o.token)
-            com.mosherif.aiobridge.agent.AgentListener.setOn(this, true)
-        }
-        prefs.edit().putString("paired_host", o.host.ifEmpty { "your PC" }).apply()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

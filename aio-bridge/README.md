@@ -4,13 +4,13 @@ An Android app that lets Even Hub plugins on your G2 glasses use your phone. It 
 (`127.0.0.1:8770`); plugins call it with the [aio/1 protocol](../protocol/README.md), and it talks to the TV, the
 batteries and your PC.
 
-- Package: `com.mosherif.aiobridge`, version `1.0.3` (`app/build.gradle.kts`). Android 8.0 (API 26) or newer.
+- Package: `com.mosherif.aiobridge`, version `1.0.5` (`app/build.gradle.kts`). Android 8.0 (API 26) or newer.
 - Needs for the build: JDK 17 and the Android SDK.
 - It keeps running in the background (a foreground service with a notification). After a reboot it starts by itself.
 
 ## Install
 
-Easiest: the APK from the [latest release](https://github.com/sheriffMoose/aio-bridge/releases/latest). To build it:
+Easiest: the APK from the [latest release](https://github.com/sheriffMoose/even-labs/releases/latest). To build it:
 
 ```powershell
 cd aio-bridge
@@ -20,37 +20,46 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ## Set up (once)
 
-1. Open **AIO Bridge**. It starts its service and asks for **Notifications** and **Nearby devices**: allow both (see
-   Permissions).
-2. Samsung: **Settings → Apps → AIO Bridge → Battery → Unrestricted**, or Samsung's battery saver stops the service.
-   Samsung also delivers the boot signal about 2 minutes after a reboot, so give it that long.
-3. Turn on the panels you use (next section).
+1. Open **AIO Bridge**. It starts its service and asks for **Notifications**: allow it (see Permissions).
+2. Turn on the panels you use (next section). Battery Status shows a checklist; tap the button next to each item that
+   isn't done. Samsung: its **Battery unrestricted** button opens **Settings → Apps → AIO Bridge → Battery →
+   Unrestricted**; without it Samsung's battery saver stops the service. Samsung also delivers the boot signal about 2
+   minutes after a reboot, so give it that long.
+3. PC Stats and Agent notifications: start [aio-server](../aio-server/README.md) / even-agent on the PC with
+   `AIO_TAILNET=1`, then tap **Pair** next to your PC in the panel (or use **Scan QR code** / **Enter manually**).
 4. Open a glasses plugin. The glasses say **Tap Allow on your phone** and AIO Bridge shows **Allow `<plugin>` to use
    `<modules>`?** (also as a notification with **Allow** and **Deny**). Tap **Allow**. Only allow apps you just opened.
 5. Optional: tap the picture of the glasses at the top and pick your frame and colour.
 
 ## Panels
 
-| Panel                   | What it does                                                                                                                                       | Set up                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Google TV**           | Sends remote keys from [TV Remote](../plugins/tv-remote/README.md) to your TV.                                                                     | Phone and TV on the same Wi-Fi. Tap your TV in the list (or type its IP), type the code the TV shows, tap **Pair**. **Forget** removes it. |
-| **Battery Status**      | Shares the phone's, earbuds' and watch's battery, and the glasses' and ring's over Bluetooth, with [Battery Status](../plugins/battery/README.md). | Switch on. Tap **Allow Nearby devices** if asked.                                                                                          |
-| **Agent notifications** | Shows even-agent's background task results (done, failed, needs your OK) as phone notifications, which the Even app mirrors to the glasses.        | Server `http://<PC Tailscale IP>:18789`, token from even-agent's `token.txt`, **Save**, switch on. Phone needs Tailscale.                  |
-| **PC Stats**            | Reads your PC's numbers from [aio-server](../aio-server/README.md) for [PC Stats](../plugins/pc-stats/README.md).                                  | Server `http://<PC Tailscale IP>:18795`, token from `aio-server/token.txt`, **Save**. Status shows Connected or Can't reach the PC.        |
-| **Access**              | Lists the glasses apps you allowed and what each can use. **Remove** takes access back; it asks again next time.                                   | none                                                                                                                                       |
+Each panel has a switch (Access has none); tap the **ⓘ** for a short description. The header badges show the status and
+the paired device. Panels are grouped as **On your glasses** (Google TV, Battery Status and any module apps), **From
+your PC** (Agent notifications) and **Privacy** (Access); PC Stats sits after the module apps.
+
+| Panel                   | What it does                                                                                                                                       | Set up                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Google TV**           | Sends remote keys from [TV Remote](../plugins/tv-remote/README.md) to your TV.                                                                     | Phone and TV on the same Wi-Fi. Tap your TV in the list (or type its IP), type the code the TV shows, tap **Pair**. **Forget** removes it. TV Remote's phone page can also pair, switch and forget TVs (see its README). |
+| **Battery Status**      | Shares the phone's, earbuds' and watch's battery, and the glasses' and ring's over Bluetooth, with [Battery Status](../plugins/battery/README.md). | Switch on and open it: a checklist (Bluetooth, Nearby devices, Glasses, Ring (optional), Notifications, Battery unrestricted) with a button for each missing item.                                                       |
+| **Agent notifications** | Shows even-agent's background task results (done, failed, needs your OK) as phone notifications, which the Even app mirrors to the glasses.        | Pick or scan: tap **Pair** next to your PC (even-agent started with `AIO_TAILNET=1`), or **Scan QR code** from `http://<PC Tailscale IP>:18789/pair`, or **Enter manually** (server and token from `token.txt`). Needs Tailscale on the phone. |
+| **PC Stats**            | Reads your PC's numbers from [aio-server](../aio-server/README.md) for [PC Stats](../plugins/pc-stats/README.md).                                  | Pick or scan: tap **Pair** next to your PC (aio-server started with `AIO_TAILNET=1`), or **Scan QR code** from `http://127.0.0.1:18795/pair` on the PC, or **Enter manually** (`http://<PC Tailscale IP>:18795`, `aio-server/token.txt`). Status shows Connected or Can't reach the PC. |
+| **Access**              | Lists the glasses apps you allowed and what each can use. **Remove** takes access back; it asks again next time. An app that asks again under the same name replaces its old entry. | none                                                                                                                                                                                                                    |
+
+**Forget** on a paired PC unpairs it. Found PCs offer themselves to the phone over Tailscale; nothing is saved until you
+tap **Pair**. The paired PC updates its own address and token, and never switches a panel on or off.
 
 The glasses and ring cells at the top show each device's battery and whether it is connected.
 
-Dashboard widgets: Battery Status and PC Stats widgets are uploaded by this app to the [relay](../relay/README.md)
-(Battery about every minute, PC Stats at the plugin's **Widget refresh**), because Even Hub widgets need an HTTPS
-address. Removing an app in **Access** stops its uploads.
+Dashboard widget: the Battery Status widget is uploaded by this app to the [relay](../relay/README.md) about every
+minute, because Even Hub widgets need an HTTPS address. Removing an app in **Access** stops its uploads. (PC Stats has no
+widget since plugin 1.0.4.)
 
 ## Permissions
 
 | Permission                 | Why                                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Internet, network state    | Talk to the TV, aio-server, even-agent and the relay.                                                                       |
-| Nearby devices (Bluetooth) | Earbuds' battery, and whether the glasses and ring are connected. Without it those show "Allow Nearby devices to see this". |
+| Nearby devices (Bluetooth) | Earbuds' battery, and whether the glasses and ring are connected. Without it those show "Allow Nearby devices to see this" (Battery Status's checklist has the button). |
 | Notifications              | Pairing requests and agent notifications.                                                                                   |
 | Foreground service, boot   | Keep the hub running, and start it after a reboot.                                                                          |
 
@@ -76,10 +85,13 @@ Full spec: [protocol/aio-1.md](../protocol/aio-1.md). Send `POST http://127.0.0.
 | `hub.events {topics, after}`               | Long-poll for events: `tv.state`, `battery.changed`, `battery.devices_changed`                                  |
 | `rpc.discover`                             | OpenRPC document of every enabled module                                                                        |
 | `tv.key {key}`                             | `up down left right ok back home playpause volup voldown mute power`. Errors 1 `tv_unreachable`, 2 `not_paired` |
-| `tv.status`                                | `{paired, connected, name}`                                                                                     |
-| `tv.connect` / `tv.disconnect`             | Re-open or drop the TV link (the next key also reconnects)                                                      |
+| `tv.status`                                | `{paired, connected, name, tvs?}`                                                                                   |
+| `tv.connect {host?}` / `tv.disconnect`     | Re-open or drop the TV link (the next key also reconnects); with `host`, switch to that paired TV (error 2)     |
+| `tv.find`                                  | Google TVs on this Wi-Fi: `{tvs: [{name, host}]}`                                                               |
+| `tv.pair {host, name?}`, `tv.code {code}`  | Start pairing (the TV shows a code), then finish it. Errors 3 `pair_failed`, 4 `wrong_code`                     |
+| `tv.forget {host?}`                        | Forget the TV at `host` (the active one if omitted)                                                             |
 | `battery.level`, `battery.devices`         | The phone's battery, and every device that reports one                                                          |
-| `pc.metrics {ping, layout, widgetRefresh}` | One poll of aio-server (error 1 not configured, 2 PC unreachable)                                               |
+| `pc.metrics {ping}`                        | One poll of aio-server (error 1 not configured, 2 PC unreachable). `layout`, `widget`, `widgetRefresh` are accepted and ignored |
 
 ## Add your own module
 

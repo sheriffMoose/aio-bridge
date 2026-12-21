@@ -1,13 +1,15 @@
 # PC Stats
 
 Live PC metrics on the G2 glasses: up to 12 tiles with 60 s sparklines in a grid you lay out on the phone, or a plain
-text view. Also a dashboard widget.
+text view. The dashboard widget was removed in 1.0.4: the live view on the glasses is the point, and a
+once-a-minute snapshot defeats it.
 
 - Package: `com.mosherif.pcstats` (Even Hub beta, version in `app.json`)
 - Needs: **[AIO Bridge](../../aio-bridge/README.md)** on the Android phone, and
   **[aio-server](../../aio-server/README.md)** on a Windows PC with an NVIDIA GPU, reachable from the phone (Tailscale).
 
-Metrics: CPU % · CPU °C · CPU W · RAM % · RAM GB · PING ms · VRAM % · VRAM GB · FPS · GPU % · GPU °C · GPU W. A tile
+Metrics (the default 3×4 grid, row by row): CPU % · CPU °C · CPU W / RAM % · RAM GB · PING ms / GPU % · GPU °C · GPU W /
+VRAM % · VRAM GB · FPS. A tile
 turns "hot" past its limit (for example CPU ≥ 95 %, GPU ≥ 83 °C, FPS < 30). Anything the PC can't read shows `--`.
 
 ## Set up (once)
@@ -23,21 +25,19 @@ On the PC (details in the [aio-server README](../../aio-server/README.md)) (Node
 
 On the phone:
 
-4. AIO Bridge → **PC Stats**: server `http://<PC Tailscale IP>:18795`, token from `aio-server/token.txt`.
+4. AIO Bridge → **PC Stats**: tap **Pair** next to your PC (needs aio-server started with `AIO_TAILNET=1` and
+   Tailscale on both), or tap **Scan QR code** and scan the QR from `http://127.0.0.1:18795/pair` opened on the PC.
+   **Enter manually** takes the server `http://<PC Tailscale IP>:18795` and the token from `aio-server/token.txt`.
 5. Open PC Stats on the glasses and tap **Allow** in AIO Bridge when it asks.
 
 ## Use it
 
-- **Glasses:** tap the temple or the ring to switch grid ↔ text. Double tap exits.
+- **Glasses:** tap the temple or the ring to switch grid ↔ text. Swipe down (or tap then hold) turns the display off (polling pauses); a tap wakes it. Double tap exits.
 - **Phone page:**
   - **Layout**: pick Columns and Rows (1–4 each), then the metric in each cell. A metric already in use is greyed out.
   - **Ping server**: what PING measures: Google (`www.google.com`, default), Cloudflare, Google DNS, or **Custom…** (any
     host or URL).
-  - **Glasses refresh**: how often the glasses poll (1, 2 or 5 s; default 1 s). **Widget refresh**: how often AIO Bridge
-    updates the dashboard widget (15 s, 30 s, 1 min or 5 min; default 1 min).
-- **Dashboard widget:** add PC Stats in the Even app's dashboard widgets. AIO Bridge sends its pictures to the relay at
-  the widget refresh rate; the widget reads them from there. The [relay](../../relay/README.md) keeps the last copy
-  after you remove the app in AIO Bridge.
+  - **Glasses refresh**: 1, 2 or 5 s.
 
 ## Troubleshooting
 
@@ -57,8 +57,7 @@ npm test
 npm run dev
 ```
 
-Open the dev URL in the Even app: `evenhub qr --url http://<PC IP>:5173`. Widget files: `public/widget/` (`fixture.json`
-is sample data).
+Open the dev URL in the Even app: `evenhub qr --url http://<PC IP>:5173`.
 
 Package: `npm run build`, then `evenhub pack app.json dist -o pc-stats.ehpk`. Store text and assets:
 [store-listing.md](store-listing.md).

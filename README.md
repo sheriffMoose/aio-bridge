@@ -19,7 +19,7 @@ G2 glasses ── Even app (runs the plugins) ──▶ AIO Bridge on your phone
 | [`plugins/aio-client/`](plugins/aio-client/README.md)                     | A one-file TypeScript client for plugins.                                                                                                                 |
 | [`plugins/tv-remote/`](plugins/tv-remote/README.md)                       | **TV Remote**, an Even Hub plugin: a Google TV remote on the glasses.                                                                                     |
 | [`plugins/battery/`](plugins/battery/README.md)                           | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices, plus a widget.                                  |
-| [`plugins/pc-stats/`](plugins/pc-stats/README.md)                         | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone, plus a widget.                              |
+| [`plugins/pc-stats/`](plugins/pc-stats/README.md)                         | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone, or a text view.                             |
 | [`aio-server/`](aio-server/README.md)                                     | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats.                                                 |
 | [`relay/`](relay/README.md)                                               | A Cloudflare Worker that holds the latest dashboard widget, because Even Hub widgets need an HTTPS address.                                               |
 | [`docs/`](docs/)                                                          | Design specs, plans and notes (`docs/superpowers/`).                                                                                                      |
@@ -52,4 +52,5 @@ dev server kept running. To package: `npm run build`, then `evenhub pack app.jso
 
 The TV protocol code is ported from [androidtvremote2](https://github.com/tronikos/androidtvremote2) (Apache-2.0). Icons
 are [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). See
-[`aio-bridge/NOTICE`](aio-bridge/NOTICE).
+[`aio-bridge/NOTICE`](aio-bridge/NOTICE). QR codes on the pairing page use
+[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).

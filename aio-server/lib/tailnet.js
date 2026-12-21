@@ -4,6 +4,7 @@ const { execFile } = require('child_process');
 const WIN_PATH = 'C:\\Program Files\\Tailscale\\tailscale.exe';
 const OFFER_PORT = 8772;
 const LOG_EVERY_MS = 3600000;
+const ACK_TTL_MS = 600000;
 
 const ipv4 = (d) => (d.TailscaleIPs || []).find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a));
 const toDevice = (d) => ({ name: d.HostName, os: d.OS, ip: ipv4(d), online: !!d.Online });
@@ -47,19 +48,27 @@ async function defaultPost(url, body) {
 function createTailnet({ status = runStatus, post = defaultPost, filter, log = console.log, now = Date.now }) {
   let state = null; // last good parseStatus result
   let fails = 0;
-  const acked = new Set();
+  const acked = new Map(); // key -> time of the 200 ack; expires so a restarted phone is re-offered
+  const badReply = new Set(); // ips already logged for a non-200/202 reply
+  let wasOn = null; // last logged mode; null until the first refresh (main() logs the start mode)
   const logged = new Map(); // ip -> time of last "refused" log
 
   async function refresh() {
+    let ok = true;
     try {
       state = parseStatus(await status());
       fails = 0;
-      return true;
     } catch {
       // One missed poll is not an outage: keep the previous list once.
       if (++fails >= 2) state = null;
-      return false;
+      ok = false;
     }
+    const on = state !== null;
+    if (wasOn !== null && on !== wasOn) {
+      log(on ? `tailnet: on, ${state.devices.length} devices` : 'tailnet: unavailable, token only');
+    }
+    wasOn = on;
+    return ok;
   }
 
   const available = () => state !== null;
@@ -82,10 +91,14 @@ function createTailnet({ status = runStatus, post = defaultPost, filter, log = c
     for (const d of state.devices) {
       if (d.os !== 'android' || !d.online) continue;
       const key = `${d.ip}|${token}|${url}`;
-      if (acked.has(key)) continue;
+      if (now() - (acked.get(key) ?? -Infinity) < ACK_TTL_MS) continue;
       try {
         const code = await post(`http://${d.ip}:${OFFER_PORT}/v1/offer`, { app, url, token, host: state.self.name });
-        if (code === 200) acked.add(key);
+        if (code === 200) acked.set(key, now());
+        else if (code !== 202 && !badReply.has(d.ip)) {
+          badReply.add(d.ip);
+          log(`tailnet: offer to ${d.ip} got ${code}`);
+        }
       } catch {
         // retried on the next offer
       }

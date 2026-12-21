@@ -9,7 +9,7 @@ percentage. A bolt marks what's charging. Also a dashboard widget for the Even d
 ## Set up (once)
 
 1. Install [AIO Bridge](../../aio-bridge/README.md) on the phone
-   ([releases](https://github.com/sheriffMoose/aio-bridge/releases/latest)) and open it once. Samsung: Settings → Apps →
+   ([releases](https://github.com/sheriffMoose/even-labs/releases/latest)) and open it once. Samsung: Settings → Apps →
    AIO Bridge → Battery → **Unrestricted**.
 2. For earbuds and headphones: allow **Nearby devices** in AIO Bridge.
 3. Open Battery Status on the glasses and tap **Allow** in AIO Bridge when it asks.

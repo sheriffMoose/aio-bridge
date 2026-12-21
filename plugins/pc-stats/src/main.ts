@@ -29,7 +29,6 @@ import {
   readRefresh,
   REFRESHES,
   seconds,
-  WIDGET_REFRESHES,
 } from "./phone";
 import { textGrid, type Snapshot } from "./text";
 
@@ -47,7 +46,7 @@ let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
 let refresh = 1; // seconds between pc.metrics polls
-let widgetRefresh = 60; // seconds between AIO Bridge's widget pushes, sent with every poll
+let off = false; // swipe down (or tap then long press) blanks the glasses and pauses polling; a tap wakes them
 
 const capture = () =>
   new TextContainerProperty({
@@ -65,6 +64,23 @@ const QUADS = ["tl", "tr", "bl", "br"] as const;
 
 /** Page for key "m" (one message), "grid" (four 288x144 images) or "t<cols>" (one text per column). */
 function page(key: string) {
+  if (key === "off")
+    // one full-screen space: nothing lit (a lone 0x0 container may be refused)
+    return {
+      containerTotalNum: 1,
+      textObject: [
+        new TextContainerProperty({
+          containerID: 1,
+          containerName: "capture",
+          xPosition: 0,
+          yPosition: 0,
+          width: 576,
+          height: 288,
+          isEventCapture: 1,
+          content: " ",
+        }),
+      ],
+    };
   const textObject = [capture()];
   const imageObject: ImageContainerProperty[] = [];
   if (key === "m")
@@ -115,11 +131,13 @@ function page(key: string) {
 }
 
 const pageKey = () =>
-  message !== null
-    ? "m"
-    : view === "grid" && !gridBroken
-      ? "grid"
-      : `t${layout.cols}`;
+  off
+    ? "off"
+    : message !== null
+      ? "m"
+      : view === "grid" && !gridBroken
+        ? "grid"
+        : `t${layout.cols}`;
 
 let shown = "";
 let sentMsg = "";
@@ -143,6 +161,7 @@ async function renderOnce() {
     sentQuads = [];
     sentCols = [];
   }
+  if (key === "off") return;
   if (message !== null) {
     if (message === sentMsg) return;
     const sent = message;
@@ -221,7 +240,6 @@ function showPhone() {
     pingError,
     pingTyped,
     refresh,
-    widgetRefresh,
   );
   if (html !== shownPhone) {
     shownPhone = html;
@@ -256,15 +274,13 @@ const normalise = (s: Snapshot): Snapshot => ({
 
 async function poll() {
   for (;;) {
+    if (off) {
+      await nap(60_000); // a tap ends it
+      continue;
+    }
     const t0 = Date.now();
     try {
-      snap = normalise(
-        await aio.call<Snapshot>(
-          "pc.metrics",
-          { ping, layout, widgetRefresh },
-          4500,
-        ),
-      );
+      snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
       lastOk = Date.now();
       say(null);
     } catch (e) {
@@ -272,7 +288,8 @@ async function poll() {
       if (c === NOT_AUTHORISED) return pair();
       if (c === BRIDGE_DOWN) say("Open AIO Bridge on your phone");
       else if (c === 1) say("Set up the PC in AIO Bridge");
-      else if (c === -32602) say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
+      else if (c === -32602)
+        say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
       else if (c === 2 || Date.now() - lastOk > refresh * 1000 + 2000)
         say("PC offline");
     }
@@ -302,7 +319,20 @@ function onEvent(e: EvenHubEvent) {
   const t = ev.eventType ?? OsEventTypeList.CLICK_EVENT; // CLICK_EVENT is 0, which protobuf JSON may omit
   if (t === OsEventTypeList.DOUBLE_CLICK_EVENT)
     return void bridge.shutDownPageContainer(1); // the glasses' exit dialog
+  const sleepGesture =
+    t === OsEventTypeList.SCROLL_BOTTOM_EVENT || // swipe down
+    t === OsEventTypeList.LONG_PRESS_EVENT; // tap then long press (the OS may keep it for its menu)
+  if (sleepGesture && !denied && !off) {
+    off = true;
+    return void render();
+  }
   if (t !== OsEventTypeList.CLICK_EVENT) return;
+  if (off) {
+    off = false;
+    lastOk = Date.now(); // the pause isn't an outage
+    wake(); // poll now
+    return void render();
+  }
   if (denied) {
     denied = false;
     void pair();
@@ -319,17 +349,11 @@ async function main() {
   ping =
     cleanHost((await bridge.getLocalStorage("ping")) || "") ?? DEFAULT_PING;
   refresh = seconds(await bridge.getLocalStorage("refresh"), REFRESHES, 1);
-  widgetRefresh = seconds(
-    await bridge.getLocalStorage("widgetRefresh"),
-    WIDGET_REFRESHES,
-    60,
-  );
   app.addEventListener("change", (e) => {
     const id = (e.target as HTMLElement).id;
-    if (id === "refresh" || id === "widget-refresh") {
-      ({ refresh, widgetRefresh } = readRefresh(app));
+    if (id === "refresh") {
+      refresh = readRefresh(app);
       void bridge.setLocalStorage("refresh", String(refresh));
-      void bridge.setLocalStorage("widgetRefresh", String(widgetRefresh));
       wake(); // poll now at the new rate
       return showPhone();
     }

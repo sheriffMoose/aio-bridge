@@ -58,49 +58,22 @@ class PcModuleTest {
     }
 
     @Test
-    fun keepsAValidLayoutAndPingHostForTheWidgetAndIgnoresWidgetKeys() {
-        val kv = MemoryKeyValue()
-        val m = PcModule({ _, _ -> "{}" }, { "" to "" }, manifest, kv) // kept even before the PC is set up
-        val layout = JSONObject("""{"cols":2,"rows":2,"cells":["fps",null,"gpu_w","fps"]}""")
-        runCatching { m.call("metrics", JSONObject().put("ping", "1.1.1.1").put("layout", layout).put("widget", JSONArray(listOf("cpu_w")))) }
-        assertEquals(PcWidget.Layout(2, 2, listOf("fps", null, "gpu_w", "fps")), PcWidget.layout(JSONObject(kv.get("layout")!!)))
-        assertEquals("1.1.1.1", kv.get("ping"))
-        assertEquals(null, kv.get("widget"))
-        for (bad in listOf(
-            """{"cols":5,"rows":1,"cells":[null,null,null,null,null]}""",
-            """{"cols":2,"rows":2,"cells":["fps"]}""",
-            """{"cols":1,"rows":1,"cells":["bogus"]}""",
-            """{"cols":1,"rows":1,"cells":[3]}""",
-            """{"rows":1,"cells":["fps"]}""",
-        )) {
-            runCatching { m.call("metrics", JSONObject().put("ping", "-t").put("layout", JSONObject(bad))) }
-            assertEquals(null, PcWidget.layout(JSONObject(bad)))
-        }
-        assertEquals(PcWidget.Layout(2, 2, listOf("fps", null, "gpu_w", "fps")), PcWidget.layout(JSONObject(kv.get("layout")!!))) // keep the last
-        assertEquals("1.1.1.1", kv.get("ping"))
-    }
-
-    @Test
-    fun manifestDeclaresTheLayoutAndOldWidgetParams() {
+    fun oldWidgetParamsAreDeclaredAndIgnored() {
         val params = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params")
         assertEquals(listOf("ping", "widget", "layout", "widgetRefresh"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
-        val schema = params.getJSONObject(2).getJSONObject("schema")
-        assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(schema, PcWidget.json(PcWidget.DEFAULT_LAYOUT)))
-    }
-
-    @Test
-    fun keepsAValidWidgetRefreshAndIgnoresOthers() {
-        val m = PcModule({ _, _ -> "{}" }, { "http://pc" to "t" }, manifest)
-        assertEquals(60L, m.widgetRefresh())
-        m.call("metrics", JSONObject().put("widgetRefresh", 15))
-        assertEquals(15L, m.widgetRefresh())
-        for (bad in listOf<Any>(20, 0, -1, 3600, "x")) m.call("metrics", JSONObject().put("widgetRefresh", bad))
-        m.call("metrics", JSONObject())
-        assertEquals(15L, m.widgetRefresh()) // keep the last
-        m.call("metrics", JSONObject().put("widgetRefresh", 300))
-        assertEquals(300L, m.widgetRefresh())
-        val schema = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params").getJSONObject(3).getJSONObject("schema")
-        assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(schema, 30))
-        assertEquals(false, com.mosherif.aiobridge.hub.Schema.check(schema, 20) == null)
+        val old = JSONObject()
+            .put("ping", "1.1.1.1")
+            .put("widget", JSONArray(listOf("cpu_pct")))
+            .put("layout", JSONObject("""{"cols":2,"rows":1,"cells":["fps",null]}"""))
+            .put("widgetRefresh", 60)
+        for (i in 0 until params.length()) {
+            val p = params.getJSONObject(i)
+            assertEquals(null, com.mosherif.aiobridge.hub.Schema.check(p.getJSONObject("schema"), old.get(p.getString("name")))) // the hub accepts them
+        }
+        val kv = MemoryKeyValue()
+        val m = PcModule({ _, _ -> """{"ts":1}""" }, { "http://pc" to "t" }, manifest, kv)
+        assertEquals(1, (m.call("metrics", old) as JSONObject).getInt("ts"))
+        assertEquals("1.1.1.1", kv.get("ping"))
+        for (k in listOf("widget", "layout", "widgetRefresh")) assertEquals(null, kv.get(k))
     }
 }

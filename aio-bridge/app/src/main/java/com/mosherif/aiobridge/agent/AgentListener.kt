@@ -60,6 +60,8 @@ object AgentListener {
         }
     }
 
+    fun reload(c: Context) = restart(c)
+
     @Synchronized
     private fun restart(c: Context) {
         thread?.interrupt()

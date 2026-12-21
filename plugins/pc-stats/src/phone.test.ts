@@ -177,20 +177,19 @@ describe("refresh rates", () => {
   const value = (root: HTMLElement, id: string) =>
     root.querySelector<HTMLSelectElement>(`#${id}`)!.value;
 
-  it("defaults to 1 s on the glasses and 1 min for the widget", () => {
+  it("defaults to 1 s on the glasses, with no widget refresh", () => {
     const root = editor(phoneHtml(DEFAULT_LAYOUT, ""));
     expect(value(root, "refresh")).toBe("1");
-    expect(value(root, "widget-refresh")).toBe("60");
-    expect(readRefresh(root)).toEqual({ refresh: 1, widgetRefresh: 60 });
-    expect(root.textContent).toContain("about once a minute");
+    expect(readRefresh(root)).toBe(1);
+    expect(root.querySelector("#widget-refresh")).toBeNull();
   });
 
-  it("shows and reads the chosen rates", () => {
+  it("shows and reads the chosen rate", () => {
     const html = phoneHtml(DEFAULT_LAYOUT, "", undefined, false, false, "", 5);
     const root = editor(html);
     expect(value(root, "refresh")).toBe("5");
-    pick(root, "#widget-refresh", "300");
-    expect(readRefresh(root)).toEqual({ refresh: 5, widgetRefresh: 300 });
+    pick(root, "#refresh", "2");
+    expect(readRefresh(root)).toBe(2);
   });
 
   it("falls back on a stored value that isn't offered", () => {

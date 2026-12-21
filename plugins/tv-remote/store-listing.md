@@ -20,6 +20,14 @@ then runs in the background. The first time you open TV Remote, tap Allow on you
 
 **Changelog 1.0.0** (≤ 500): First release.
 
+**Changelog 1.0.2** (≤ 500): The phone page shows the glasses gestures with icons.
+
+**Changelog 1.0.3** (≤ 500): The phone page lists your TVs: pair new ones, switch between paired TVs with Connect (no code), forget any of them, or pair by IP address. Switching needs AIO Bridge 1.0.4.
+
+**Changelog 1.0.4** (≤ 500): The TV list lines up with the page; Pair buttons are blue and line up with the IP box, apart from the green Connect; the phone page no longer zooms.
+
+**Changelog 1.0.5** (≤ 500): The phone page drops the "Connected to" line: the TV list shows which TV is connected.
+
 **Release notes (en)**: First release: navigate, volume and power for Google TV from your G2.
 
 ## Privacy policy
@@ -42,7 +50,7 @@ contact the developer through the Even Hub store page.
   keys to your TV"
 - Data collection: none (no location, no AI)
 - Third-party services: leave empty (listing AIO Bridge there makes the generated policy say data is shared)
-- AIO Bridge link: https://github.com/sheriffMoose/aio-bridge/releases/latest
+- AIO Bridge link: https://github.com/sheriffMoose/even-labs/releases/latest
 
 ## Assets
 
