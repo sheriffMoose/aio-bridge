@@ -26,6 +26,10 @@ import {
   phoneHtml,
   readEditor,
   readPing,
+  readRefresh,
+  REFRESHES,
+  seconds,
+  WIDGET_REFRESHES,
 } from "./phone";
 import { textGrid, type Snapshot } from "./text";
 
@@ -42,6 +46,8 @@ let ping = DEFAULT_PING; // the host aio-server pings
 let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
+let refresh = 1; // seconds between pc.metrics polls
+let widgetRefresh = 60; // seconds between AIO Bridge's widget pushes, sent with every poll
 
 const capture = () =>
   new TextContainerProperty({
@@ -207,7 +213,16 @@ let shownPhone = "";
 /** Rebuilds the form only when it changed; a status flip touches only the status line, so typing isn't lost. */
 function showPhone() {
   const app = document.getElementById("app")!;
-  const html = phoneHtml(layout, "", ping, pingCustom, pingError, pingTyped);
+  const html = phoneHtml(
+    layout,
+    "",
+    ping,
+    pingCustom,
+    pingError,
+    pingTyped,
+    refresh,
+    widgetRefresh,
+  );
   if (html !== shownPhone) {
     shownPhone = html;
     app.innerHTML = html;
@@ -221,6 +236,13 @@ function say(text: string | null) {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let wake = () => {};
+/** The poll's wait; a new glasses refresh rate ends it early. */
+const nap = (ms: number) =>
+  new Promise<void>((r) => {
+    wake = r;
+    setTimeout(r, ms);
+  });
 const code = (e: unknown) => (e instanceof AioRpcError ? e.code : BRIDGE_DOWN);
 
 // An omitted key must read as null ("--"), not undefined ("NaN").
@@ -237,7 +259,11 @@ async function poll() {
     const t0 = Date.now();
     try {
       snap = normalise(
-        await aio.call<Snapshot>("pc.metrics", { ping, layout }, 4500),
+        await aio.call<Snapshot>(
+          "pc.metrics",
+          { ping, layout, widgetRefresh },
+          4500,
+        ),
       );
       lastOk = Date.now();
       say(null);
@@ -246,9 +272,10 @@ async function poll() {
       if (c === NOT_AUTHORISED) return pair();
       if (c === BRIDGE_DOWN) say("Open AIO Bridge on your phone");
       else if (c === 1) say("Set up the PC in AIO Bridge");
-      else if (c === 2 || Date.now() - lastOk > 3000) say("PC offline");
+      else if (c === 2 || Date.now() - lastOk > refresh * 1000 + 2000)
+        say("PC offline");
     }
-    await sleep(Math.max(0, 1000 - (Date.now() - t0)));
+    await nap(Math.max(0, refresh * 1000 - (Date.now() - t0)));
   }
 }
 
@@ -290,7 +317,21 @@ async function main() {
   const app = document.getElementById("app")!;
   ping =
     cleanHost((await bridge.getLocalStorage("ping")) || "") ?? DEFAULT_PING;
+  refresh = seconds(await bridge.getLocalStorage("refresh"), REFRESHES, 1);
+  widgetRefresh = seconds(
+    await bridge.getLocalStorage("widgetRefresh"),
+    WIDGET_REFRESHES,
+    60,
+  );
   app.addEventListener("change", (e) => {
+    const id = (e.target as HTMLElement).id;
+    if (id === "refresh" || id === "widget-refresh") {
+      ({ refresh, widgetRefresh } = readRefresh(app));
+      void bridge.setLocalStorage("refresh", String(refresh));
+      void bridge.setLocalStorage("widgetRefresh", String(widgetRefresh));
+      wake(); // poll now at the new rate
+      return showPhone();
+    }
     if ((e.target as HTMLElement).id.startsWith("ping")) {
       const r = readPing(app);
       pingCustom = r.custom;

@@ -20,6 +20,8 @@ without alt-tabbing or looking down. Data reaches the glasses through AIO Bridge
   at once. A metric may appear in only one cell.
 - **Ping server (phone page):** Google `www.google.com` (default), Cloudflare `1.1.1.1`, Google DNS `8.8.8.8`, or
   Custom (a host or URL, reduced to its host name). Saved in local storage and sent with every poll.
+- **Refresh (phone page):** glasses 1 s (default), 2 s or 5 s between polls; widget 15 s, 30 s, 1 min (default) or
+  5 min, sent with every poll as `widgetRefresh` and kept by AIO Bridge, whose PC relay waits that long between pushes.
 - **Offline:** PC unreachable for >3 s → "PC offline", never frozen numbers. A metric with no reading (FPS with no
   game, HWiNFO not running) shows "--" on its tile only.
 

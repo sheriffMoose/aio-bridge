@@ -48,7 +48,46 @@ ${error ? `<p class="error">Not a valid host name</p>` : ""}
 </section>`;
 };
 
-/** The Even app's phone page: what the glasses show, the layout editor, then the ping server. */
+export const REFRESHES: [number, string][] = [
+  [1, "1 s"],
+  [2, "2 s"],
+  [5, "5 s"],
+];
+export const WIDGET_REFRESHES: [number, string][] = [
+  [15, "15 s"],
+  [30, "30 s"],
+  [60, "1 min"],
+  [300, "5 min"],
+];
+
+/** Seconds from storage or the page if it is one of [opts], else [def]. */
+export const seconds = (v: unknown, opts: [number, string][], def: number) =>
+  opts.find(([n]) => n === Number(v))?.[0] ?? def;
+
+const choice = (id: string, opts: [number, string][], v: number) =>
+  `<select id="${id}">${opts
+    .map(
+      ([n, label]) =>
+        `<option value="${n}"${n === v ? " selected" : ""}>${label}</option>`,
+    )
+    .join("")}</select>`;
+
+const refreshCard = (refresh: number, widget: number) =>
+  `<section class="card"><h2>Glasses refresh</h2>${choice("refresh", REFRESHES, refresh)}</section>
+<section class="card"><h2>Widget refresh</h2>${choice("widget-refresh", WIDGET_REFRESHES, widget)}
+<p class="note">The Even app shows the widget's newest copy about once a minute.</p></section>`;
+
+/** The refresh selects: glasses poll and widget push intervals, in seconds. */
+export function readRefresh(root: HTMLElement) {
+  const v = (id: string) =>
+    root.querySelector<HTMLSelectElement>(`#${id}`)!.value;
+  return {
+    refresh: seconds(v("refresh"), REFRESHES, 1),
+    widgetRefresh: seconds(v("widget-refresh"), WIDGET_REFRESHES, 60),
+  };
+}
+
+/** The Even app's phone page: what the glasses show, the layout editor, the ping server, then the refresh rates. */
 export function phoneHtml(
   layout: Layout,
   status: string,
@@ -56,6 +95,8 @@ export function phoneHtml(
   custom = false,
   error = false,
   typed = "",
+  refresh = 1,
+  widgetRefresh = 60,
 ): string {
   const cell = (key: string | null) =>
     `<select class="cell"><option value="">empty</option>${METRICS.map(
@@ -68,6 +109,7 @@ export function phoneHtml(
 <div class="cells" style="grid-template-columns: repeat(${layout.cols}, 1fr)">${layout.cells.map(cell).join("")}</div>
 </section>
 ${pingCard(ping, custom, error, typed)}
+${refreshCard(refresh, widgetRefresh)}
 <section class="help"><h2>How to use</h2><ul>
 <li>Tap the temple or the ring to switch between tiles and plain text.</li>
 <li>Double tap to exit.</li>

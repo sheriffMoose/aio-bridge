@@ -15,8 +15,10 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
   host or URL, such as your game server. Your PC pings it every 2 seconds
 - Tap to switch between tiles and text; double tap to exit
 - Dashboard widget: the card shows your phone-page tile grid (no trend line); expanded, the same stats as text across the
-  full panel. Refreshed about once a minute while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server
-  briefly samples your PC once a minute for it
+  full panel. Refreshed while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server briefly samples your
+  PC for it at the widget refresh rate
+- Refresh settings on the phone page: the glasses every 1, 2 or 5 seconds; the widget every 15 s, 30 s, 1 min or 5 min.
+  The Even app shows the widget's newest copy about once a minute
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
 GPU, reachable from your phone (for example over Tailscale). Enter the PC's address and token in AIO Bridge → PC Stats.
@@ -24,7 +26,7 @@ CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentM
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
 
-**Changelog 1.0.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles.
+**Changelog 1.0.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles. Choose how often the glasses and the widget refresh.
 
 **Changelog 0.1.2** (≤ 500): The dashboard widget now shows your whole tile grid, the same layout as on the glasses. Needs the latest AIO Bridge.
 
@@ -41,12 +43,13 @@ read its CPU, GPU, memory and FPS figures. aio-server pings the ping server you 
 
 The dashboard widget can't reach your phone directly (Even Hub widgets need a public HTTPS address), so AIO Bridge
 sends the widget's pictures of your PC stats (the figures above, as images and text) to a small relay run by the
-developer on Cloudflare, about once a minute. It is stored under a one-way hash of the access key, and the widget
+developer on Cloudflare, at the widget refresh rate you choose (15 seconds to 5 minutes, default once a minute). It is stored under a one-way hash of the access key, and the widget
 fetches it with that key. Nothing else is sent: no account, no location, no phone or PC identifiers. The relay keeps
 only the latest copy. Revoking PC Stats in AIO Bridge stops the uploads, but the relay keeps the last copy it received.
 
-The access key AIO Bridge gives PC Stats and your layout and ping server choices are kept in the app's own storage; the
-key can be revoked in AIO Bridge at any time. AIO Bridge keeps the widget's grid layout and ping server too. No
+The access key AIO Bridge gives PC Stats and your layout, ping server and refresh choices are kept in the app's own
+storage; the key can be revoked in AIO Bridge at any time. AIO Bridge keeps the widget's grid layout, ping server and
+refresh rate too. No
 analytics, no accounts, no ads.
 
 ## Terms and conditions

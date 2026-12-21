@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LAYOUT } from "./layout";
-import { cleanHost, phoneHtml, readEditor, readPing } from "./phone";
+import {
+  cleanHost,
+  phoneHtml,
+  readEditor,
+  readPing,
+  readRefresh,
+  REFRESHES,
+  seconds,
+} from "./phone";
 
 const editor = (html: string) => {
   const root = document.createElement("main");
@@ -162,5 +170,33 @@ describe("ping server", () => {
   it("shows the error line", () => {
     const html = phoneHtml(DEFAULT_LAYOUT, "", "www.google.com", true, true);
     expect(editor(html).querySelector(".error")).not.toBeNull();
+  });
+});
+
+describe("refresh rates", () => {
+  const value = (root: HTMLElement, id: string) =>
+    root.querySelector<HTMLSelectElement>(`#${id}`)!.value;
+
+  it("defaults to 1 s on the glasses and 1 min for the widget", () => {
+    const root = editor(phoneHtml(DEFAULT_LAYOUT, ""));
+    expect(value(root, "refresh")).toBe("1");
+    expect(value(root, "widget-refresh")).toBe("60");
+    expect(readRefresh(root)).toEqual({ refresh: 1, widgetRefresh: 60 });
+    expect(root.textContent).toContain("about once a minute");
+  });
+
+  it("shows and reads the chosen rates", () => {
+    const html = phoneHtml(DEFAULT_LAYOUT, "", undefined, false, false, "", 5);
+    const root = editor(html);
+    expect(value(root, "refresh")).toBe("5");
+    pick(root, "#widget-refresh", "300");
+    expect(readRefresh(root)).toEqual({ refresh: 5, widgetRefresh: 300 });
+  });
+
+  it("falls back on a stored value that isn't offered", () => {
+    expect(seconds("2", REFRESHES, 1)).toBe(2);
+    expect(seconds("3", REFRESHES, 1)).toBe(1);
+    expect(seconds(null, REFRESHES, 1)).toBe(1);
+    expect(seconds("", REFRESHES, 1)).toBe(1);
   });
 });

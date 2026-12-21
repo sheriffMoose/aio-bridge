@@ -33,8 +33,9 @@ On the phone:
   - **Layout**: pick Columns and Rows (1–4 each), then the metric in each cell. A metric already in use is greyed out.
   - **Ping server**: what PING measures: Google (`www.google.com`, default), Cloudflare, Google DNS, or **Custom…** (any
     host or URL).
+  - **Glasses refresh** (1, 2 or 5 s) and **Widget refresh** (15 s to 5 min, default 1 min).
 - **Dashboard widget:** add PC Stats in the Even app's dashboard widgets. AIO Bridge sends its pictures to the relay
-  about once a minute; the widget reads them from there. The relay keeps the last copy after you revoke the app.
+  at the widget refresh rate; the widget reads them from there. The relay keeps the last copy after you revoke the app.
 
 ## Troubleshooting
 
