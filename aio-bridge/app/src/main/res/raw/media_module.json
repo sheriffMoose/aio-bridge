@@ -103,7 +103,7 @@
     },
     {
       "name": "control",
-      "summary": "Previous, play/pause, next, volume down or up; returns the new state",
+      "summary": "Previous, play/pause, next, volume down or up, or seek to positionMs; returns the new state",
       "params": [
         {
           "name": "action",
@@ -115,8 +115,18 @@
               "toggle",
               "next",
               "volDown",
-              "volUp"
+              "volUp",
+              "seek"
             ]
+          }
+        },
+        {
+          "name": "positionMs",
+          "required": false,
+          "description": "Where to seek to (action seek only)",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       ],

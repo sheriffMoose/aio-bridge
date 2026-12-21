@@ -35,6 +35,8 @@ interface Player {
     fun volDown()
 
     fun volUp()
+
+    fun seekTo(ms: Long)
 }
 
 /** Like the notification panel: the first playing session, else the first; null if there are none. */
@@ -74,7 +76,12 @@ class MediaModule(
                         "next" -> p::next
                         "volDown" -> p::volDown
                         "volUp" -> p::volUp
-                        else -> throw HubError(-32602, "action must be prev, toggle, next, volDown or volUp")
+                        "seek" -> {
+                            val ms = params.optLong("positionMs", -1)
+                            if (ms < 0) throw HubError(-32602, "seek needs positionMs >= 0")
+                            ({ p.seekTo(ms) })
+                        }
+                        else -> throw HubError(-32602, "action must be prev, toggle, next, volDown, volUp or seek")
                     }
                 run()
                 state(p)

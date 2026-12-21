@@ -78,4 +78,6 @@ class AndroidPlayer(private val c: MediaController, override val app: String) : 
     override fun volDown() = c.adjustVolume(AudioManager.ADJUST_LOWER, 0)
 
     override fun volUp() = c.adjustVolume(AudioManager.ADJUST_RAISE, 0)
+
+    override fun seekTo(ms: Long) = c.transportControls.seekTo(ms)
 }

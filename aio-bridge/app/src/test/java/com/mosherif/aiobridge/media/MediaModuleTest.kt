@@ -29,6 +29,7 @@ private class FakePlayer(
     override fun next() { calls += "next" }
     override fun volDown() { calls += "volDown"; if (volume > 0) volume-- }
     override fun volUp() { calls += "volUp"; if (volume < maxVolume) volume++ }
+    override fun seekTo(ms: Long) { calls += "seek $ms" }
 }
 
 class MediaModuleTest {
@@ -88,6 +89,20 @@ class MediaModuleTest {
         val actions = listOf("prev", "toggle", "next", "volDown", "volUp")
         for (a in actions) m.call("control", JSONObject().put("action", a))
         assertEquals(actions, p.calls)
+    }
+
+    @Test
+    fun controlSeeks() {
+        val p = FakePlayer()
+        val m = module(p)
+        m.call("control", JSONObject().put("action", "seek").put("positionMs", 61_000))
+        assertEquals(listOf("seek 61000"), p.calls)
+        try {
+            m.call("control", JSONObject().put("action", "seek")) // no position
+            fail("no HubError")
+        } catch (e: HubError) {
+            assertEquals(-32602, e.code)
+        }
     }
 
     @Test
