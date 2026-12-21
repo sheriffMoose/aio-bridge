@@ -11,7 +11,7 @@
     {
       "name": "devices",
       "summary": "Every device that can be switched, with its room, state and whether it is online",
-      "x-aio-timeout-ms": 20000,
+      "x-aio-timeout-ms": 40000,
       "params": [],
       "result": {
         "name": "devices",
@@ -44,7 +44,7 @@
     {
       "name": "switch",
       "summary": "Turn a device on or off",
-      "x-aio-timeout-ms": 12000,
+      "x-aio-timeout-ms": 25000,
       "params": [
         { "name": "id", "required": true, "schema": { "type": "string", "maxLength": 36 } },
         { "name": "on", "required": true, "schema": { "type": "boolean" } }

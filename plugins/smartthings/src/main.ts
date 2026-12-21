@@ -31,6 +31,9 @@ import {
 import { phoneHtml } from "./phone";
 
 const POLL_MS = 5000;
+// 3 s over the hub's own limits (smartthings_module.json: 40000 / 25000), so the hub answers first.
+const DEVICES_MS = 43_000;
+const SWITCH_MS = 28_000;
 const FAILED_MS = 3000;
 
 let bridge: EvenAppBridge;
@@ -109,17 +112,22 @@ let sentTiles: string[] = [];
 async function renderOnce() {
   const key = pageKey();
   if (key !== shown) {
+    // What this page carries, taken before the await: state may change while it is sent.
+    const built = page(key);
+    const msg = message ?? "";
+    const first = pageOf(selected, layout) * perPage(layout);
+    const tiles = shownTiles()
+      .slice(first, first + perPage(layout))
+      .map((d) => tileText(d, pending.get(d.id)));
     const ok = await bridge.rebuildPageContainer(
-      new RebuildPageContainer(page(key)),
+      new RebuildPageContainer(built),
     );
     if (!ok)
       return void console.error(`SmartThings: page "${key}" was refused`); // the next render retries
     shown = key;
-    sentMsg = message ?? "";
-    const first = pageOf(selected, layout) * perPage(layout);
-    sentTiles = shownTiles()
-      .slice(first, first + perPage(layout))
-      .map((d) => tileText(d, pending.get(d.id)));
+    sentMsg = msg;
+    sentTiles = tiles;
+    again = true; // send anything that changed during the rebuild
     return;
   }
   if (message !== null) {
@@ -213,7 +221,11 @@ const nap = (ms: number) =>
 async function refresh() {
   try {
     all = (
-      await aio.call<{ devices: Device[] }>("smartthings.devices", {}, 20_000)
+      await aio.call<{ devices: Device[] }>(
+        "smartthings.devices",
+        {},
+        DEVICES_MS,
+      )
     ).devices;
     update(null);
   } catch (e) {
@@ -221,9 +233,14 @@ async function refresh() {
   }
 }
 
+let polling = false;
+/** The one poll loop; it idles while pairing or after a refusal. */
 async function poll() {
+  if (polling) return;
+  polling = true;
   for (;;) {
-    await refresh();
+    if (pairing) await pairing;
+    if (!denied) await refresh();
     await nap(POLL_MS);
   }
 }
@@ -237,10 +254,11 @@ async function toggle() {
     const r = await aio.call<{ on: boolean }>(
       "smartthings.switch",
       { id: d.id, on: d.on !== true },
-      12_000,
+      SWITCH_MS,
     );
     pending.delete(d.id);
-    d.on = r.on;
+    const now = all.find((x) => x.id === d.id); // a poll may have replaced the list meanwhile
+    if (now) now.on = r.on;
   } catch (e) {
     pending.set(d.id, "failed");
     if (code(e) === 1 || code(e) === BRIDGE_DOWN || code(e) === NOT_AUTHORISED)
@@ -253,20 +271,30 @@ async function toggle() {
   void render();
 }
 
-async function pair() {
-  try {
-    await aio.pair(() => update("Tap Allow on your phone"));
-    update("Connecting…");
-    void poll();
-  } catch (e) {
-    if (code(e) === BRIDGE_DOWN) {
-      update("Open AIO Bridge on your phone");
-      await new Promise((r) => setTimeout(r, 2000));
-      return pair();
+let pairing: Promise<void> | null = null;
+/** At most one pairing at a time, however many calls come back NOT_AUTHORISED. */
+function pair() {
+  pairing ??= (async () => {
+    for (;;) {
+      try {
+        await aio.pair(() => update("Tap Allow on your phone"));
+        update("Connecting…");
+        return;
+      } catch (e) {
+        if (code(e) !== BRIDGE_DOWN) {
+          denied = true;
+          update("Not allowed. Tap to ask again");
+          return;
+        }
+        update("Open AIO Bridge on your phone");
+        await new Promise((r) => setTimeout(r, 2000));
+      }
     }
-    denied = true;
-    update("Not allowed. Tap to ask again");
-  }
+  })().finally(() => {
+    pairing = null;
+    wake(); // poll right away
+  });
+  return pairing;
 }
 
 function onEvent(e: EvenHubEvent) {
@@ -333,8 +361,8 @@ async function main() {
       set: async (k, v) => void (await bridge.setLocalStorage(k, v)),
     },
   });
-  if (await aio.paired()) void poll();
-  else void pair();
+  if (!(await aio.paired())) void pair();
+  void poll();
 }
 
 main();

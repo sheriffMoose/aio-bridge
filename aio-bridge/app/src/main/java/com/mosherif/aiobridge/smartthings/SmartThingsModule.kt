@@ -7,6 +7,7 @@ import com.mosherif.aiobridge.sdk.AioError
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -21,6 +22,8 @@ class SmartThingsModule(
     private val http: (method: String, url: String, token: String, body: String?) -> String,
     private val token: () -> String?,
     override val manifest: JSONObject,
+    private val expire: () -> Unit = {},
+    private val signOut: () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) : Module {
     override val id = "smartthings"
@@ -29,18 +32,24 @@ class SmartThingsModule(
     @Volatile var status: String = "Not signed in"
         private set
 
-    private val rooms = HashMap<String, Pair<Long, Map<String, String>>>() // locationId → (fetched at, roomId → name)
+    private val rooms = ConcurrentHashMap<String, Pair<Long, Map<String, String>>>() // locationId → (fetched at, roomId → name)
 
     class HttpStatus(val code: Int) : IOException("HTTP $code")
 
     override fun call(method: String, params: JSONObject): Any? =
         try {
-            val tok = token() ?: throw AioError(1, "not signed in")
-            when (method) {
-                "devices" -> JSONObject().put("devices", devices(tok))
-                "switch" -> switch(tok, params)
-                else -> throw AioError(-32601, "method not found")
-            }.also { status = "Signed in" }
+            try {
+                run(method, params)
+            } catch (e: HttpStatus) {
+                if (e.code != 401) throw e
+                expire() // a token we thought valid: refresh once and retry
+                try {
+                    run(method, params)
+                } catch (e: HttpStatus) {
+                    if (e.code == 401) signOut()
+                    throw e
+                }
+            }
         } catch (e: AioError) {
             if (e.code == 1) status = "Signed out"
             throw e
@@ -56,6 +65,15 @@ class SmartThingsModule(
             unreachable()
         }
 
+    private fun run(method: String, params: JSONObject): Any {
+        val tok = token() ?: throw AioError(1, "not signed in")
+        return when (method) {
+            "devices" -> JSONObject().put("devices", devices(tok))
+            "switch" -> switch(tok, params)
+            else -> throw AioError(-32601, "method not found")
+        }.also { status = "Signed in" }
+    }
+
     private fun unreachable(): Nothing {
         status = "Can't reach SmartThings"
         throw AioError(2, "SmartThings unreachable")
@@ -67,7 +85,7 @@ class SmartThingsModule(
         while (url != null) {
             val page = JSONObject(http("GET", url, tok, null))
             page.getJSONArray("items").let { a -> (0 until a.length()).forEach { all += a.getJSONObject(it) } }
-            url = page.optJSONObject("_links")?.optJSONObject("next")?.optString("href")?.takeIf { it.startsWith(API) }
+            url = page.optJSONObject("_links")?.optJSONObject("next")?.optString("href")?.takeIf { it.startsWith(HOST) }
         }
         val out =
             all.mapNotNull { d ->
@@ -87,8 +105,17 @@ class SmartThingsModule(
 
     private fun roomNames(tok: String, location: String): Map<String, String> {
         rooms[location]?.let { (at, names) -> if (now() - at < ROOMS_TTL) return names }
-        val a = JSONObject(http("GET", "$API/locations/$location/rooms", tok, null)).getJSONArray("items")
-        return (0 until a.length()).associate { a.getJSONObject(it).let { r -> r.getString("roomId") to r.optString("name") } }.also { rooms[location] = now() to it }
+        val names =
+            try {
+                val a = JSONObject(http("GET", "$API/locations/$location/rooms", tok, null)).getJSONArray("items")
+                (0 until a.length()).associate { a.getJSONObject(it).let { r -> r.getString("roomId") to r.optString("name") } }
+            } catch (e: HttpStatus) {
+                if (e.code == 401) throw e
+                emptyMap() // e.g. a shared location we can't read: its devices show "No room"
+            } catch (e: JSONException) {
+                emptyMap()
+            }
+        return names.also { rooms[location] = now() to it }
     }
 
     private fun switch(tok: String, params: JSONObject): JSONObject {
@@ -103,21 +130,22 @@ class SmartThingsModule(
     override fun setEventSink(sink: ((String, JSONObject) -> Unit)?) = Unit // no events
 
     companion object {
-        private const val API = "https://api.smartthings.com/v1"
+        private const val HOST = "https://api.smartthings.com/"
+        private const val API = "${HOST}v1"
         private const val ROOMS_TTL = 10 * 60_000L
         private val UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
         fun create(c: Context): SmartThingsModule {
             val auth = StAuth.get(c)
-            return SmartThingsModule(::request, auth::accessToken, JSONObject(c.resources.openRawResource(R.raw.smartthings_module).bufferedReader().readText()))
+            return SmartThingsModule(::request, auth::accessToken, JSONObject(c.resources.openRawResource(R.raw.smartthings_module).bufferedReader().readText()), auth::expire, auth::signOut)
         }
 
         private fun request(method: String, url: String, token: String, body: String?): String {
             val conn = URL(url).openConnection() as HttpURLConnection
             try {
                 conn.requestMethod = method
-                conn.connectTimeout = 4_000
-                conn.readTimeout = 4_000
+                conn.connectTimeout = 2_500
+                conn.readTimeout = 3_000
                 conn.setRequestProperty("Authorization", "Bearer $token")
                 conn.setRequestProperty("Accept", "application/json")
                 if (body != null) {

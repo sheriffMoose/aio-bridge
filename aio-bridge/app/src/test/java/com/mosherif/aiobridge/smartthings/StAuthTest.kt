@@ -38,12 +38,14 @@ class StAuthTest {
         assertEquals("http://localhost:61973/finish", q["redirect_uri"])
         assertEquals("USER_LEVEL", q["client_type"])
         assertEquals(43, q["code_challenge"]!!.length)
+        assertEquals(43, q["state"]!!.length)
     }
 
     @Test
     fun finishSavesTokens() {
-        val challenge = query(auth.authorizeUrl())["code_challenge"]
-        auth.finish("c0de")
+        val q = query(auth.authorizeUrl())
+        val challenge = q["code_challenge"]
+        auth.finish("c0de", q["state"])
         val (url, form) = posts.single()
         assertEquals("https://oauthin-regional.api.smartthings.com/oauth/token", url)
         assertEquals("authorization_code", form["grant_type"])
@@ -54,15 +56,36 @@ class StAuthTest {
         assertTrue(auth.signedIn())
     }
 
+    private fun signIn() = auth.finish("c0de", query(auth.authorizeUrl())["state"])
+
     @Test(expected = IOException::class)
     fun finishWithoutAuthorizeFails() {
-        auth.finish("c0de")
+        auth.finish("c0de", "x")
+    }
+
+    @Test
+    fun finishWithAnotherStateFails() {
+        auth.authorizeUrl()
+        try {
+            auth.finish("c0de", "forged")
+            throw AssertionError("expected IOException")
+        } catch (e: IOException) {
+            assertTrue(posts.isEmpty())
+            assertFalse(auth.signedIn())
+        }
+    }
+
+    @Test
+    fun expireForcesARefresh() {
+        signIn()
+        auth.expire()
+        reply = { """{"access_token":"a2","refresh_token":"r2","expires_in":86399}""" }
+        assertEquals("a2", auth.accessToken())
     }
 
     @Test
     fun refreshesWhenUnderAnHour() {
-        auth.authorizeUrl()
-        auth.finish("c0de")
+        signIn()
         now += 86_399_000L - 3_599_000L // 59 min 59 s left
         reply = { """{"access_token":"a2","refresh_token":"r2","expires_in":86399}""" }
         assertEquals("a2", auth.accessToken())
@@ -74,8 +97,7 @@ class StAuthTest {
 
     @Test
     fun noRefreshWithMoreThanAnHourLeft() {
-        auth.authorizeUrl()
-        auth.finish("c0de")
+        signIn()
         now += 3_600_000L
         assertEquals("a1", auth.accessToken())
         assertEquals(1, posts.size)
@@ -83,8 +105,7 @@ class StAuthTest {
 
     @Test
     fun refreshFailureClearsTokens() {
-        auth.authorizeUrl()
-        auth.finish("c0de")
+        signIn()
         now += 86_400_000L
         reply = { throw StAuth.Refused(401) }
         assertNull(auth.accessToken())
@@ -93,8 +114,7 @@ class StAuthTest {
 
     @Test
     fun networkFailureKeepsTokens() {
-        auth.authorizeUrl()
-        auth.finish("c0de")
+        signIn()
         now += 86_400_000L
         reply = { throw IOException("timeout") }
         try {
@@ -108,8 +128,7 @@ class StAuthTest {
 
     @Test
     fun signOutClears() {
-        auth.authorizeUrl()
-        auth.finish("c0de")
+        signIn()
         auth.signOut()
         assertNull(auth.accessToken())
         assertFalse(auth.signedIn())

@@ -23,18 +23,23 @@ object StLogin {
         stop()
         val s =
             object : NanoHTTPD("127.0.0.1", StAuth.PORT) {
+                @Volatile private var answered: Boolean? = null
+
+                @Synchronized
                 override fun serve(session: IHTTPSession): Response {
                     if (session.uri != "/finish") return newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "Not found")
+                    answered?.let { return newFixedLengthResponse(Response.Status.OK, "text/html", page(it)) } // a reload or prefetch
                     val code = session.parameters["code"]?.firstOrNull()
                     val ok =
                         code != null &&
                             try {
-                                auth.finish(code)
+                                auth.finish(code, session.parameters["state"]?.firstOrNull())
                                 true
                             } catch (e: IOException) {
                                 Log.w("StLogin", "sign-in failed: ${e.message}")
                                 false
                             }
+                    answered = ok
                     stopLater(this, 1_000) // after this answer has gone out
                     onDone?.invoke(ok)
                     return newFixedLengthResponse(Response.Status.OK, "text/html", page(ok))

@@ -42,8 +42,10 @@ class SmartThingsModuleTest {
 
     private val rooms = """{"items":[{"roomId":"R1","name":"Office"},{"roomId":"R2","name":"Den"}]}"""
 
+    private val events = mutableListOf<String>()
+
     private fun module(token: () -> String? = { "tok" }, routes: (String, String, String?) -> String) =
-        SmartThingsModule({ method, url, tok, body -> calls += "$method $url $tok ${body ?: ""}".trim(); routes(method, url, body) }, token, manifest)
+        SmartThingsModule({ method, url, tok, body -> calls += "$method $url $tok ${body ?: ""}".trim(); routes(method, url, body) }, token, manifest, { events += "expire" }, { events += "signOut" })
 
     private fun page(vararg d: JSONObject, next: String? = null) =
         JSONObject().put("items", JSONArray(d.toList())).put("_links", JSONObject().apply { if (next != null) put("next", JSONObject().put("href", next)) }).toString()
@@ -127,9 +129,25 @@ class SmartThingsModuleTest {
     }
 
     @Test
-    fun http401IsError1() {
+    fun http401TwiceSignsOut() {
         val m = module { _, _, _ -> throw SmartThingsModule.HttpStatus(401) }
         assertEquals(1, assertThrows(AioError::class.java) { m.call("devices", JSONObject()) }.code)
+        assertEquals(listOf("expire", "signOut"), events)
+        assertEquals("Signed out", m.status)
+    }
+
+    @Test
+    fun http401OnceRefreshesAndRetries() {
+        var first = true
+        val m = module { _, _, _ -> if (first) { first = false; throw SmartThingsModule.HttpStatus(401) } else """{"results":[]}""" }
+        assertEquals(true, (m.call("switch", JSONObject().put("id", id1).put("on", true)) as JSONObject).getBoolean("on"))
+        assertEquals(listOf("expire"), events)
+    }
+
+    @Test
+    fun unreadableRoomsMeanNoRoom() {
+        val m = module { _, url, _ -> if (url.contains("/rooms")) throw SmartThingsModule.HttpStatus(403) else page(device(id1, "A", "R1", "on")) }
+        assertEquals("No room", devices(m).getJSONObject(0).getString("room"))
     }
 
     @Test

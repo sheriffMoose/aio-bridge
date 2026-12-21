@@ -594,7 +594,11 @@ class MainActivity : Activity() {
                 else
                     button("Sign in") {
                         StLogin.onDone = { main.post { shown = ""; checkSmartThings() } }
-                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StLogin.start(this))))
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(StLogin.start(this))))
+                        } catch (e: Exception) { // port 61973 busy, or no browser
+                            Toast.makeText(this, "Couldn't start sign-in: ${e.message}", Toast.LENGTH_LONG).show()
+                        }
                     }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
             )
         }

@@ -10,6 +10,9 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -26,11 +29,20 @@ class StAuth(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     @Volatile private var verifier: String? = null
+    @Volatile private var state: String? = null
 
-    /** A fresh login URL; the verifier stays in memory until [finish]. */
+    // Refreshes run here, out of reach of the hub's timeout (it interrupts the caller): a lost response would burn the
+    // single-use refresh token.
+    private val refresher = Executors.newSingleThreadExecutor()
+    private var inflight: Future<*>? = null
+
+    private fun random() = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) })
+
+    /** A fresh login URL; the verifier and state stay in memory until [finish]. */
     fun authorizeUrl(): String {
-        val v = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) })
+        val v = random()
         verifier = v
+        state = random()
         val params =
             linkedMapOf(
                 "response_type" to "code",
@@ -40,16 +52,19 @@ class StAuth(
                 "code_challenge_method" to "S256",
                 "redirect_uri" to REDIRECT,
                 "client_type" to "USER_LEVEL",
+                "state" to state!!,
             )
         return "$OAUTH_IN/authorize?" + params.entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
     }
 
-    /** Swaps the redirect's code for tokens. */
+    /** Swaps the redirect's code for tokens; [returnedState] must match this login's (no codes from elsewhere). */
     @Synchronized
-    fun finish(code: String) {
+    fun finish(code: String, returnedState: String?) {
         val v = verifier ?: throw IOException("no login in progress")
+        if (returnedState == null || returnedState != state) throw IOException("state mismatch")
         save(post("$OAUTH_IN/token", mapOf("grant_type" to "authorization_code", "client_id" to CLIENT_ID, "code_verifier" to v, "code" to code, "redirect_uri" to REDIRECT)))
         verifier = null
+        state = null
     }
 
     /** A valid access token, refreshed when under an hour is left; null when signed out (or the refresh was refused). Throws IOException when SmartThings can't be reached. */
@@ -59,17 +74,29 @@ class StAuth(
         val expires = kv.get("expires")?.toLongOrNull() ?: 0
         if (expires - now() > HOUR) return access
         val refresh = kv.get("refresh") ?: return null.also { signOut() }
-        return try {
-            save(post(REFRESH_URL, mapOf("grant_type" to "refresh_token", "client_id" to CLIENT_ID, "refresh_token" to refresh)))
-            kv.get("access")
-        } catch (e: Refused) {
-            signOut()
-            null
+        val job = inflight?.takeUnless { it.isDone } ?: refresher.submit { save(post(REFRESH_URL, mapOf("grant_type" to "refresh_token", "client_id" to CLIENT_ID, "refresh_token" to refresh))) }.also { inflight = it }
+        try {
+            job.get()
+        } catch (e: ExecutionException) {
+            val cause = e.cause
+            if (cause is Refused) return null.also { signOut() }
+            throw cause as? IOException ?: IOException(cause)
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt() // the refresh carries on and saves; the next call uses it
+            throw IOException("interrupted")
         }
+        return kv.get("access")
+    }
+
+    /** Forces a refresh on the next [accessToken] (the API said 401 to a token we thought valid). */
+    @Synchronized
+    fun expire() {
+        if (kv.get("access") != null) kv.put("expires", "0")
     }
 
     fun signedIn() = kv.get("access") != null
 
+    @Synchronized
     fun signOut() = listOf("access", "refresh", "expires").forEach { kv.put(it, null) }
 
     private fun save(body: String) {
@@ -83,7 +110,7 @@ class StAuth(
         }
     }
 
-    /** SmartThings answered 4xx: the token or code is no good. */
+    /** SmartThings answered 400 or 401: the token or code is no good (not 408/429, which are worth retrying). */
     class Refused(code: Int) : IOException("HTTP $code")
 
     companion object {
@@ -111,11 +138,11 @@ class StAuth(
             try {
                 conn.requestMethod = "POST"
                 conn.doOutput = true
-                conn.connectTimeout = 4_000
-                conn.readTimeout = 4_000
+                conn.connectTimeout = 2_500
+                conn.readTimeout = 3_000 // a refresh + a call fit the hub's per-method timeouts
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
                 conn.outputStream.use { o -> o.write(form.entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }.toByteArray()) }
-                if (conn.responseCode in 400..499) throw Refused(conn.responseCode)
+                if (conn.responseCode == 400 || conn.responseCode == 401) throw Refused(conn.responseCode)
                 if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
                 return conn.inputStream.bufferedReader().readText()
             } finally {
