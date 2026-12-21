@@ -13,7 +13,7 @@ Plugins for the Even Realities G2 glasses, plus the phone app they talk to.
 | `plugins/battery/`            | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices.                                                                                                                                                                                                                                                               |
 | `plugins/pc-stats/`           | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone page, or a text view.                                                                                                                                                                                                                                      |
 | `aio-server/`                 | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats, read by AIO Bridge's **PC Stats** panel.                                                                                                                                                                                                                      |
-| `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications**, server `http://<PC Tailscale IP>:18789`, the token from even-agent's `token.txt`, switch on. |
+| `aio-bridge/.../agent/`       | **Agent notifications**: holds even-agent's `/v1/events` stream open over Tailscale and shows each background task result (done, failed, needs your OK) as a phone notification, which the Even app mirrors to the glasses. Set up in AIO Bridge: **Agent notifications**, server `http://<PC Tailscale IP>:18789`, the token from even-agent's `token.txt`, switch on. With `AIO_TAILNET=1` on even-agent this happens by itself. |
 
 ## Build and install
 
@@ -74,6 +74,12 @@ On the PC (Node 24):
    (NVIDIA only). Anything missing shows `--`.
 
 In AIO Bridge: **PC Stats**, server `http://<PC Tailscale IP>:18795` and the token from `aio-server/token.txt`.
+
+**Automatic over Tailscale (opt-in):** start aio-server (and even-agent) with `AIO_TAILNET=1`. Each app finds your
+Android devices with `tailscale status --json` and sends AIO Bridge its address and token (port 8772 on the phone's
+Tailscale address), so the panels fill themselves and show **Paired with <PC name>**. The apps then refuse callers
+that aren't your devices (aio-server: your Android devices only). See
+[the design](docs/superpowers/specs/2026-12-21-tailnet-auto-pairing-design.md).
 
 ```powershell
 cd plugins\pc-stats

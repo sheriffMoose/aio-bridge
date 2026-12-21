@@ -23,7 +23,9 @@ On the PC (Node 24):
 
 On the phone:
 
-4. AIO Bridge → **PC Stats**: server `http://<PC Tailscale IP>:18795`, token from `aio-server/token.txt`.
+4. AIO Bridge → **PC Stats**: server `http://<PC Tailscale IP>:18795`, token from `aio-server/token.txt`. Or start
+   aio-server with `AIO_TAILNET=1` and Tailscale on both: AIO Bridge fills this in by itself and shows **Paired with
+   <PC name>**; aio-server then accepts only your Android devices.
 5. Open PC Stats on the glasses and tap **Allow** in AIO Bridge when it asks.
 
 ## Use it
