@@ -15,7 +15,7 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
   host or URL, such as your game server. Your PC pings it every 2 seconds
 - Tap to switch between tiles and text; double tap to exit
 - Dashboard widget: the card shows your phone-page tile grid (no trend line); expanded, the same stats as text across the
-  full panel. Refreshed while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server briefly samples your
+  full panel. Refreshed while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server samples your
   PC for it at the widget refresh rate
 - Refresh settings on the phone page: the glasses every 1, 2 or 5 seconds; the widget every 15 s, 30 s, 1 min or 5 min.
   The Even app shows the widget's newest copy about once a minute
@@ -26,7 +26,7 @@ CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentM
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
 
-**Changelog 1.0.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles. Choose how often the glasses and the widget refresh.
+**Changelog 1.0.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles. Choose how often the glasses and the widget refresh. Needs the latest AIO Bridge.
 
 **Changelog 0.1.2** (≤ 500): The dashboard widget now shows your whole tile grid, the same layout as on the glasses. Needs the latest AIO Bridge.
 

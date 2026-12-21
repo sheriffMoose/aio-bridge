@@ -61,7 +61,7 @@ class PcModule(
     }
 
     /**
-     * The dashboard widget's data (relay, once a minute). aio-server samples only while polled: the first call wakes
+     * The dashboard widget's data (relay, at the user's widget refresh rate). aio-server samples only while polled: the first call wakes
      * it, the second, [wait] ms later, has values (skipped when it was already awake: the plugin is open). Uses the
      * plugin's last ping host so the target doesn't reset.
      */

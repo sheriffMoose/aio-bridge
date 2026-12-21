@@ -272,6 +272,7 @@ async function poll() {
       if (c === NOT_AUTHORISED) return pair();
       if (c === BRIDGE_DOWN) say("Open AIO Bridge on your phone");
       else if (c === 1) say("Set up the PC in AIO Bridge");
+      else if (c === -32602) say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
       else if (c === 2 || Date.now() - lastOk > refresh * 1000 + 2000)
         say("PC offline");
     }

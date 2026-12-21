@@ -43,7 +43,7 @@
       {
         "containerID": 1,
         "containerName": "x0",
-        "xPosition": 8,
+        "xPosition": 4,
         "yPosition": 8,
         "width": 136,
         "height": 224,
@@ -52,7 +52,7 @@
       {
         "containerID": 2,
         "containerName": "x1",
-        "xPosition": 152,
+        "xPosition": 148,
         "yPosition": 8,
         "width": 136,
         "height": 224,
@@ -61,7 +61,7 @@
       {
         "containerID": 3,
         "containerName": "x2",
-        "xPosition": 296,
+        "xPosition": 292,
         "yPosition": 8,
         "width": 136,
         "height": 224,
@@ -70,7 +70,7 @@
       {
         "containerID": 4,
         "containerName": "x3",
-        "xPosition": 440,
+        "xPosition": 436,
         "yPosition": 8,
         "width": 136,
         "height": 224,

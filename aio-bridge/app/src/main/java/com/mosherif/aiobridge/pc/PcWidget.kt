@@ -13,7 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * PC Stats' dashboard widget data, pushed to the relay each minute: for the card, the plugin's whole grid drawn like
+ * PC Stats' dashboard widget data, pushed to the relay at the user's widget refresh rate: for the card, the plugin's whole grid drawn like
  * its grid view (no sparklines) on one 200x200 canvas, sent as four 100x100 quarters (`c0`..`c3` TL, TR, BL, BR); for
  * the expanded view, the same grid as text, one string per column (`x0`..`x3`), and a status line (`status`, empty
  * while the PC answers).
