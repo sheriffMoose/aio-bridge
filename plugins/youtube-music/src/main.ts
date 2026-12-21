@@ -16,7 +16,7 @@ import {
   BRIDGE_DOWN,
   NOT_AUTHORISED,
 } from "../../aio-client/aio-client";
-import { coverPng } from "./cover";
+import { coverOrBlack, coverPng } from "./cover";
 import { greyPng } from "./png";
 import { Player, type Action, type Boxes, type Lyrics } from "./player";
 import type { State } from "./view";
@@ -120,28 +120,23 @@ async function renderOnce() {
   const s = player.state;
   const want = player.render(Date.now()).message ? undefined : s.artId;
   if (want === sentArt) return;
-  let imageData: number[];
-  if (want === undefined)
-    imageData = black ??= Array.from(
-      await greyPng(new Uint8Array(100 * 100), 100, 100),
-    );
-  else {
-    try {
-      const art = await aio.call<{ artId: string; png: string }>(
-        "media.art",
-        {},
-        ART_MS,
-      );
-      if (art.artId !== player.state.artId) return; // the track moved on: its state event redraws
-      imageData = await coverPng(
-        Uint8Array.from(atob(art.png), (c) => c.charCodeAt(0)),
-      );
-    } catch (e) {
-      console.error("YouTube Music: cover failed", e);
-      sentArt = want; // no retry loop; the next track tries again
-      return;
-    }
-  }
+  const blackPng = async () =>
+    (black ??= Array.from(await greyPng(new Uint8Array(100 * 100), 100, 100)));
+  const imageData =
+    want === undefined
+      ? await blackPng()
+      : await coverOrBlack(async () => {
+          const art = await aio.call<{ artId: string; png: string }>(
+            "media.art",
+            {},
+            ART_MS,
+          );
+          if (art.artId !== player.state.artId) return null; // the track moved on: its state event redraws
+          return coverPng(
+            Uint8Array.from(atob(art.png), (c) => c.charCodeAt(0)),
+          );
+        }, blackPng);
+  if (!imageData) return;
   const r = await bridge.updateImageRawData(
     new ImageRawDataUpdate({
       containerID: COVER_ID,

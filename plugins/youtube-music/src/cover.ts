@@ -23,3 +23,16 @@ export async function coverPng(png: Uint8Array): Promise<number[]> {
   );
   return Array.from(await greyPng(grey, SIZE, SIZE));
 }
+
+/** The cover to send: `load`'s (null = stale, send nothing), or black when loading fails, never the old track's. */
+export async function coverOrBlack(
+  load: () => Promise<number[] | null>,
+  black: () => Promise<number[]>,
+): Promise<number[] | null> {
+  try {
+    return await load();
+  } catch (e) {
+    console.error("YouTube Music: cover failed", e);
+    return black();
+  }
+}
