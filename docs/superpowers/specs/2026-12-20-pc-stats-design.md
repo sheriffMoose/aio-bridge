@@ -7,51 +7,77 @@ without alt-tabbing or looking down. Data reaches the glasses through AIO Bridge
 
 ## What he sees
 
-- **Glasses:** a grid of tiles, 3 columns, up to 4 rows (576×288). Each tile: label, big value + unit, a 60 s
-  sparkline under it (Stream Deck style). The G2 is green-only, so a value past its "hot" threshold gets a thick
-  frame instead of a colour. Refresh 1 s, only while the plugin is open. Double-tap exits (store rule).
-- **Tiles (12, default all on, in this order):**
-  CPU %, CPU °C, CPU W · RAM %, RAM GB, PING · VRAM %, VRAM GB, FPS · GPU %, GPU °C, GPU W.
-- **Phone page:** a checklist of the 12 tiles; he picks which show. The grid reflows: 3 columns, rows = ceil(n/3),
-  tiles grow taller when there are fewer rows. Saved with the SDK's local storage.
-- **Offline:** PC unreachable for >3 s → a single "PC offline" message, never frozen numbers. A missing sensor
-  (e.g. FPS with no game running) shows "--" on that tile only.
+- **Metrics (12):** CPU %, CPU °C, CPU W · RAM %, RAM GB, PING · VRAM %, VRAM GB, FPS · GPU %, GPU °C, GPU W.
+- **Grid view (default):** Stream Deck-style tiles drawn as images: label, big value + unit, 60 s sparkline. The
+  whole 576×288 screen is four 288×144 image containers (the SDK maximum: 4 images, each ≤288×144); the grid is
+  drawn on one 576×288 canvas and sliced. Images cost ~0.5–2 s each over BLE, so the view redraws as fast as the
+  glasses accept (latest data wins, frames dropped, never queued); only changed quadrants are sent. The PC samples
+  every 1 s, so sparklines stay smooth. The G2 is green-only: a value past its "hot" threshold gets a thick frame.
+- **Text view:** a tap toggles to a plain-text grid in the glasses' fixed font, updated every 1 s
+  (`textContainerUpgrade`), same cells and order as the grid. Tap again → grid view. Double-tap exits (store rule).
+- **Layout editor (phone page):** he sets columns (1–4) and rows (1–4), then picks a metric or "empty" for each
+  cell. Default: 3 columns × 4 rows in the order above. Saved with the SDK's local storage, applied on the glasses
+  at once. A metric may appear in only one cell.
+- **Offline:** PC unreachable for >3 s → "PC offline", never frozen numbers. A metric with no reading (FPS with no
+  game, HWiNFO not running) shows "--" on its tile only.
 
 ## Approaches
 
-1. **(Picked)** Plugin → AIO Bridge new `pc` module → even-agent `GET /v1/metrics` over Tailscale. Reuses the
-   even-agent address + token AIO Bridge already stores for Agent notifications, so the plugin needs no setup and its
-   network whitelist stays `127.0.0.1:8770`. He asked for the bridge.
-2. Plugin calls even-agent directly over Tailscale (like the Agent plugin). One hop fewer, but the plugin needs its
-   own address/token setup and skips the bridge he asked for.
-3. A separate PC metrics service. Another process, port and token to secure for no gain over even-agent.
+1. **(Picked)** Plugin → AIO Bridge new `pc` module → **aio-pc** (the PC companion to AIO Bridge), a new small Node service in `even-labs/aio-pc/`
+   (`GET /v1/metrics`, over Tailscale). He ruled out putting it in even-agent: the PC side lives in even-labs. The
+   plugin's network whitelist stays `http://127.0.0.1:8770`. He asked for the bridge.
+2. Plugin calls aio-pc directly over Tailscale (like the Agent plugin): needs its own setup, skips the bridge.
+3. A route in even-agent: reuses its port and token, but even-agent is his personal tool, not for others yet, and PC Stats is meant to be used by other people.
 
-## How the numbers are read (PC, inside even-agent)
+Sensor source: he rejected LibreHardwareMonitor. Windows has no real CPU temperature on Intel (its thermal zones are
+motherboard sensors, 17–28 °C), and NVIDIA's overlay has no public API, so CPU °C uses **HWiNFO** (he chose it over
+dropping the tile). Everything else needs no extra software.
 
-- **LibreHardwareMonitor** (installed at `C:\Program Files\LibreHardwareMonitor`, not running today): run it at login,
-  elevated, with its Remote Web Server on `127.0.0.1:8085`. even-agent reads `/data.json` and picks: CPU Total load,
-  CPU Package temp, CPU Package power, Memory load / used GB, GPU Core load, GPU Core temp, GPU Package power,
-  GPU memory used / total. Sensor names are matched in one small mapping table (Intel Core Ultra 7 265KF,
-  RTX 5070 Ti).
-- **Ping:** even-agent times a TCP connect to `8.8.8.8:443` every 2 s (no admin, no ping.exe spawn).
-- **FPS:** Intel **PresentMon** console (GitHub GameTechDev/PresentMon, needs downloading). even-agent spawns it
-  with `--output_stdout --stop_existing_session --session_name even-pcstats` (pm2 runs as admin, which ETW needs),
-  and reports the FPS of the foreground process over the last second.
-- even-agent caches the latest snapshot; `/v1/metrics` returns it instantly with `{ts, values: {cpu_pct: 19, ...}}`,
-  unknown values `null`. Samplers only run while something asked for metrics in the last 10 s.
+## aio-pc (PC)
+
+`even-labs/aio-pc/`: Node 24, CommonJS, no dependencies, `node --test`. Listens on `0.0.0.0:18795`; every request
+needs `Authorization: Bearer <token>` (token from `aio-pc/token.txt`, created with 32 random bytes hex on first
+start, git-ignored). Runs under the existing pm2 service (his user `.\moshe`, elevated, which PresentMon's ETW needs)
+as app `aio-pc`. Only route: `GET /v1/metrics`.
+
+## Where each number comes from
+
+| Metric | Source |
+| --- | --- |
+| CPU % | Node `os.cpus()` time deltas |
+| RAM %, RAM GB | Node `os.totalmem()` / `os.freemem()` |
+| CPU W | Windows "Energy Meter" counter `\Energy Meter(rapl_package0_pkg)\Power` (mW), one long-running `typeperf -si 1` |
+| CPU °C | HWiNFO 8.60 (installed) "Gadget" registry values `HKCU\Software\HWiNFO64\VSB` (`Label<n>` / `ValueRaw<n>`), the entry whose label is the CPU package temperature |
+| GPU %, °C, W, VRAM %, VRAM GB | one long-running `nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,power.draw,memory.used,memory.total --format=csv,noheader,nounits -lms 1000` (RTX 5070 Ti) |
+| PING | TCP connect time to `8.8.8.8:443` every 2 s |
+| FPS | PresentMon 2.6.1 console at `C:\Tools\PresentMon\PresentMon.exe` (downloaded, Intel-signed), stdout CSV; FPS = presents in the last 1 s of the busiest non-`dwm.exe` process |
+
+Samplers start on the first `/v1/metrics` call and stop 10 s after the last one (anti-goal: costing FPS). The route
+returns the cached snapshot at once: `{ts, values: {cpu_pct, cpu_temp, cpu_w, ram_pct, ram_gb, ping_ms, vram_pct,
+vram_gb, fps, gpu_pct, gpu_temp, gpu_w}, history: {<same keys>: number[] /* last 60 s, null gaps */}}`.
 
 ## AIO Bridge `pc` module
 
-`pc.metrics` RPC: GETs `<agent url>/v1/metrics` with the agent token, returns the JSON. Needs Agent notifications'
-server + token set (it doesn't need them switched on). Error `not_configured` if not set; plugin shows
-"Set up PC in AIO Bridge".
+`pc.metrics` RPC → GET `<pc url>/v1/metrics` with the aio-pc token → returns the JSON. AIO Bridge gets a
+**PC Stats** panel (like Agent notifications): server `http://<PC Tailscale IP>:18795`, token, status line. Not set
+→ module error `1` "not configured"; the glasses say "Set up the PC in AIO Bridge".
+
+## Audience
+
+v1 is built for his PC (Node + pm2, NVIDIA, HWiNFO, Tailscale) but self-contained in even-labs with no personal
+paths or secrets; packaging for other people (single .exe, Wi-Fi pairing, AMD/Intel GPUs) is a later step.
+
+## His one-time setup
+
+aio-pc: `npm test`, add it to pm2 and `pm2 save` (admin PowerShell); type its address and token into
+AIO Bridge's PC Stats panel. HWiNFO: Sensors-only, auto start, minimised to tray, and "Report value in Gadget" ticked for CPU Package temperature.
 
 ## Non-goals / anti-goals
 
-- No history, logging, alerts or control of the PC. No colours (hardware can't).
-- Anti-goal: anything that costs FPS on the PC. Sampling stays ~1 Hz and stops when nobody is looking.
+- No logging, alerts or PC control. No colours (hardware can't).
+- Anti-goal: anything that costs FPS. ~1 Hz sampling, stopped when nobody is looking.
 
 ## Left to the builder
 
-Tile drawing reuses `plugins/battery` drawing code (`draw.ts`/`png.ts`) where it fits; hot thresholds
-(e.g. CPU °C ≥ 85, GPU °C ≥ 80, ping ≥ 80 ms, FPS < 30) are builder's calls, kept in one table.
+Drawing reuses `plugins/battery` `png.ts` (copied, as the plugins don't share code). Hot thresholds in one table
+(CPU °C ≥ 90, GPU °C ≥ 83, PING ≥ 80, FPS < 30, any % ≥ 95).
