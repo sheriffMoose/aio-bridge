@@ -1,0 +1,54 @@
+{
+  "Self": {
+    "HostName": "DESKTOP-ORION",
+    "OS": "windows",
+    "TailscaleIPs": [
+      "100.84.78.41",
+      "fd7a:115c:a1e0::e82d:4e2a"
+    ],
+    "Online": true,
+    "UserID": 2879231067513196
+  },
+  "Peer": {
+    "nodekey:peer1": {
+      "HostName": "DESKTOP-UNB6FSE",
+      "OS": "windows",
+      "TailscaleIPs": [
+        "100.77.169.126",
+        "fd7a:115c:a1e0::282d:a97f"
+      ],
+      "Online": false,
+      "UserID": 2879231067513196
+    },
+    "nodekey:peer2": {
+      "HostName": "Mostafa’s MacBook Pro",
+      "OS": "macOS",
+      "TailscaleIPs": [
+        "100.76.204.58",
+        "fd7a:115c:a1e0::3d2d:cc3b"
+      ],
+      "Online": false,
+      "UserID": 2879231067513196
+    },
+    "nodekey:peer3": {
+      "HostName": "Mostafa's Z Fold7",
+      "OS": "android",
+      "TailscaleIPs": [
+        "100.118.44.69",
+        "fd7a:115c:a1e0::d72d:2c46"
+      ],
+      "Online": true,
+      "UserID": 2879231067513196
+    },
+    "nodekey:peer4": {
+      "HostName": "friend-phone",
+      "OS": "android",
+      "TailscaleIPs": [
+        "100.99.0.9",
+        "fd7a:115c:a1e0::9"
+      ],
+      "Online": true,
+      "UserID": 999
+    }
+  }
+}
