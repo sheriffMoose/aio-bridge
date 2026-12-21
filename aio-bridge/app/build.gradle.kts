@@ -11,8 +11,8 @@ android {
         applicationId = "com.mosherif.aiobridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 6
+        versionName = "1.0.5"
     }
 
     buildFeatures {
@@ -40,8 +40,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in JVM unit tests.
     testImplementation("org.json:json:20261213")
-    // Real android.graphics in JVM tests: PC Stats widget images (store screenshots come from them).
-    testImplementation("org.robolectric:robolectric:4.16")
 }
 
 protobuf {

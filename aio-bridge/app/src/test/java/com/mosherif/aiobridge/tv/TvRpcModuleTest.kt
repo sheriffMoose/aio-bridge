@@ -172,7 +172,9 @@ class TvRpcModuleTest {
     private class FakePairing : TvPairing {
         var started: String? = null
         var paired: Triple<String, String, String>? = null
-        var forgot = 0
+        val forgot = mutableListOf<String?>()
+        val tvs = mutableListOf("Living Room TV" to "192.168.1.10", "Bedroom TV" to "192.168.1.20")
+        var activeHost: String? = "192.168.1.10"
         var startFails = false
 
         override fun find(ms: Long) = listOf("Bedroom TV" to "192.168.1.20")
@@ -187,8 +189,14 @@ class TvRpcModuleTest {
             paired = Triple(host, name, code)
         }
 
-        override fun forget() {
-            forgot++
+        override fun paired() = tvs.toList()
+
+        override fun active() = activeHost
+
+        override fun use(host: String) = tvs.any { it.second == host }.also { if (it) activeHost = host }
+
+        override fun forget(host: String?) {
+            forgot += host
         }
     }
 
@@ -232,7 +240,32 @@ class TvRpcModuleTest {
     @Test
     fun forgetForgets() {
         pairable.call("forget", JSONObject())
-        assertEquals(1, pairing.forgot)
+        pairable.call("forget", JSONObject().put("host", "192.168.1.20"))
+        assertEquals(listOf(null, "192.168.1.20"), pairing.forgot)
+    }
+
+    @Test
+    fun statusListsPairedTvs() {
+        val tvs = (pairable.call("status", JSONObject()) as JSONObject).getJSONArray("tvs")
+        assertEquals(2, tvs.length())
+        assertEquals("Bedroom TV", tvs.getJSONObject(1).getString("name"))
+        assertEquals(true, tvs.getJSONObject(0).getBoolean("active"))
+        assertEquals(false, tvs.getJSONObject(1).getBoolean("active"))
+        assertTrue(!status().has("tvs")) // no pairing support: an older plugin flow
+    }
+
+    @Test
+    fun connectSwitchesToAPairedTv() {
+        assertNull(pairable.call("connect", JSONObject().put("host", "192.168.1.20")))
+        assertEquals("192.168.1.20", pairing.activeHost)
+        assertEquals(TvRpcModule.NOT_PAIRED, errorCode { pairable.call("connect", JSONObject().put("host", "10.0.0.9")) })
+    }
+
+    @Test
+    fun hostParamsPassValidation() {
+        val h = RpcHandler({ listOf(pairable) }, emptyMap(), Executors.newCachedThreadPool())
+        val out = h.handle("""{"jsonrpc":"2.0","id":1,"method":"tv.connect","params":{"host":"192.168.1.20"}}""", RpcHandler.Caller(setOf("tv")))
+        assertTrue(!JSONObject(out!!).has("error"))
     }
 
     @Test

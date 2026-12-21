@@ -6,6 +6,8 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.Log
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Owns the TV side of the app: the paired TV (host + name, in prefs), the client certificate, the live [RemoteSession],
@@ -47,7 +49,13 @@ class TvController private constructor(context: Context) {
 
                 override fun finish(host: String, name: String, code: String) = finishPairing(host, name, code)
 
-                override fun forget() = this@TvController.forget()
+                override fun paired() = this@TvController.paired()
+
+                override fun active() = tvHost
+
+                override fun use(host: String) = this@TvController.use(host)
+
+                override fun forget(host: String?) = this@TvController.forget(host)
             },
         )
 
@@ -73,11 +81,35 @@ class TvController private constructor(context: Context) {
         val p = pairing ?: throw PairingFailed("Pairing not started")
         p.finish(code)
         pairing = null
-        prefs.edit().putString(HOST, host).putString(NAME, name).apply()
         synchronized(this) {
-            session?.stop()
-            session = null
+            save(paired().filter { it.second != host } + (name to host))
+            activate(host, name)
         }
+    }
+
+    /** Every paired TV as (name, host). A TV paired before the list existed is read from the old single entry. */
+    @Synchronized
+    fun paired(): List<Pair<String, String>> {
+        val saved = prefs.getString(TVS, null) ?: return listOfNotNull(tvHost?.let { (tvName ?: it) to it })
+        val a = JSONArray(saved)
+        return (0 until a.length()).map { a.getJSONObject(it).let { o -> o.getString("name") to o.getString("host") } }
+    }
+
+    /** Switches keys to a paired TV, without a code; false when [host] isn't paired. */
+    @Synchronized
+    fun use(host: String): Boolean {
+        val (name, _) = paired().firstOrNull { it.second == host } ?: return false
+        if (host != tvHost) activate(host, name) else connect()
+        return true
+    }
+
+    private fun save(tvs: List<Pair<String, String>>) =
+        prefs.edit().putString(TVS, JSONArray(tvs.map { (n, h) -> JSONObject().put("name", n).put("host", h) }).toString()).apply()
+
+    private fun activate(host: String, name: String) {
+        prefs.edit().putString(HOST, host).putString(NAME, name).apply()
+        session?.stop()
+        session = null
         connect()
     }
 
@@ -88,12 +120,21 @@ class TvController private constructor(context: Context) {
         module.changed()
     }
 
+    /** Forgets [host] (the active TV when null). The shared certificate goes only with the last TV. */
     @Synchronized
-    fun forget() {
-        session?.stop()
-        session = null
-        certs.clear()
-        prefs.edit().clear().apply()
+    fun forget(host: String? = null) {
+        val h = host ?: tvHost ?: return
+        val left = paired().filter { it.second != h }
+        save(left)
+        if (h == tvHost) {
+            session?.stop()
+            session = null
+            prefs.edit().remove(HOST).remove(NAME).apply()
+        }
+        if (left.isEmpty()) {
+            certs.clear()
+            prefs.edit().clear().apply()
+        }
         module.changed()
     }
 
@@ -142,6 +183,7 @@ class TvController private constructor(context: Context) {
         private const val SERVICE = "_androidtvremote2._tcp"
         private const val HOST = "host"
         private const val NAME = "name"
+        private const val TVS = "tvs" // JSON [{name, host}], every paired TV; HOST/NAME stay the active one
 
         @Volatile private var instance: TvController? = null
 

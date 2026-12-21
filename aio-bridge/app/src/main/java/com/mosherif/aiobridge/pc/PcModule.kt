@@ -16,8 +16,8 @@ import org.json.JSONObject
 
 /**
  * The built-in `pc` module (PC Stats): `metrics` proxies aio-server's `GET /v1/metrics` on the PC (over Tailscale).
- * Optional params: `ping`, the host aio-server pings; `layout`, the plugin's grid ({cols, rows, cells}) for the
- * dashboard widget. Both are kept in [kv] for [widget]; `widget` (0.1.1's first four keys) is declared but ignored.
+ * Optional param `ping`, the host aio-server pings, kept in [kv]. `widget`, `layout` and `widgetRefresh` fed the
+ * dashboard widget (removed in plugin 1.0.4): declared but ignored, as installed 0.1.1–1.0.3 builds still send them.
  * [fetch] gets the full URL, returns the body or throws; [config] is (server url, token).
  */
 class PcModule(
@@ -35,7 +35,6 @@ class PcModule(
     override fun call(method: String, params: JSONObject): Any? {
         val host = params.optString("ping").takeIf { HOST.matches(it) }
         keep("ping", host)
-        keep("layout", PcWidget.layout(params.optJSONObject("layout"))?.let { PcWidget.json(it).toString() })
         val (url, token) = config()
         if (url.isBlank() || token.isBlank()) {
             status = "Not set up"
@@ -56,26 +55,6 @@ class PcModule(
     /** Polled every second: write only what changed. */
     private fun keep(k: String, v: String?) {
         if (v != null && kv.get(k) != v) kv.put(k, v)
-    }
-
-    /**
-     * The dashboard widget's data (relay, once a minute). aio-server samples only while polled: the first call wakes
-     * it, the second, [wait] ms later, has values (skipped when it was already awake: the plugin is open). Uses the
-     * plugin's last ping host so the target doesn't reset.
-     */
-    fun widget(wait: Long = 5_000): String {
-        val params = JSONObject().apply { kv.get("ping")?.let { put("ping", it) } }
-        val layout = kv.get("layout")?.let { runCatching { PcWidget.layout(JSONObject(it)) }.getOrNull() } ?: PcWidget.DEFAULT_LAYOUT
-        return try {
-            var snap = call("metrics", params) as JSONObject
-            if (snap.optJSONObject("values")?.isNull("cpu_pct") != false) {
-                Thread.sleep(wait)
-                snap = call("metrics", params) as JSONObject
-            }
-            PcWidget.update(snap.optJSONObject("values") ?: JSONObject(), layout)
-        } catch (e: AioError) {
-            PcWidget.update(null, layout, if (e.code == 1) "Set up PC in AIO Bridge" else "PC offline")
-        }
     }
 
     override fun setEventSink(sink: ((String, JSONObject) -> Unit)?) = Unit // no events

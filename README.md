@@ -92,10 +92,10 @@ npm test
 npm run dev
 ```
 
-Open the dev URL in the Even app (`evenhub qr --url http://<PC IP>:5173`). On the glasses, tap switches grid ↔ text
-and double-tap exits. The phone page is the layout editor: grid size and the metric in each cell.
+Open the dev URL in the Even app (`evenhub qr --url http://<PC IP>:5173`). On the glasses, tap switches grid ↔ text,
+swipe down turns the display off (a tap wakes it) and double-tap exits. The phone page is the layout editor: grid size and the metric in each cell.
 **Ping server** on the phone page picks what PING measures: Google (`www.google.com`, the default), Cloudflare, Google
-DNS, or a custom host or URL.
+DNS, or a custom host or URL. PC Stats has no dashboard widget since 1.0.4: the live view on the glasses is the point.
 
 To package: `npm run build`, then `evenhub pack app.json dist -o pc-stats.ehpk`.
 

@@ -26,6 +26,9 @@ import {
   phoneHtml,
   readEditor,
   readPing,
+  readRefresh,
+  REFRESHES,
+  seconds,
 } from "./phone";
 import { textGrid, type Snapshot } from "./text";
 
@@ -42,6 +45,8 @@ let ping = DEFAULT_PING; // the host aio-server pings
 let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
+let refresh = 1; // seconds between pc.metrics polls
+let off = false; // swipe down (or tap then long press) blanks the glasses and pauses polling; a tap wakes them
 
 const capture = () =>
   new TextContainerProperty({
@@ -59,6 +64,23 @@ const QUADS = ["tl", "tr", "bl", "br"] as const;
 
 /** Page for key "m" (one message), "grid" (four 288x144 images) or "t<cols>" (one text per column). */
 function page(key: string) {
+  if (key === "off")
+    // one full-screen space: nothing lit (a lone 0x0 container may be refused)
+    return {
+      containerTotalNum: 1,
+      textObject: [
+        new TextContainerProperty({
+          containerID: 1,
+          containerName: "capture",
+          xPosition: 0,
+          yPosition: 0,
+          width: 576,
+          height: 288,
+          isEventCapture: 1,
+          content: " ",
+        }),
+      ],
+    };
   const textObject = [capture()];
   const imageObject: ImageContainerProperty[] = [];
   if (key === "m")
@@ -109,11 +131,13 @@ function page(key: string) {
 }
 
 const pageKey = () =>
-  message !== null
-    ? "m"
-    : view === "grid" && !gridBroken
-      ? "grid"
-      : `t${layout.cols}`;
+  off
+    ? "off"
+    : message !== null
+      ? "m"
+      : view === "grid" && !gridBroken
+        ? "grid"
+        : `t${layout.cols}`;
 
 let shown = "";
 let sentMsg = "";
@@ -137,6 +161,7 @@ async function renderOnce() {
     sentQuads = [];
     sentCols = [];
   }
+  if (key === "off") return;
   if (message !== null) {
     if (message === sentMsg) return;
     const sent = message;
@@ -207,7 +232,15 @@ let shownPhone = "";
 /** Rebuilds the form only when it changed; a status flip touches only the status line, so typing isn't lost. */
 function showPhone() {
   const app = document.getElementById("app")!;
-  const html = phoneHtml(layout, "", ping, pingCustom, pingError, pingTyped);
+  const html = phoneHtml(
+    layout,
+    "",
+    ping,
+    pingCustom,
+    pingError,
+    pingTyped,
+    refresh,
+  );
   if (html !== shownPhone) {
     shownPhone = html;
     app.innerHTML = html;
@@ -221,6 +254,13 @@ function say(text: string | null) {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let wake = () => {};
+/** The poll's wait; a new glasses refresh rate ends it early. */
+const nap = (ms: number) =>
+  new Promise<void>((r) => {
+    wake = r;
+    setTimeout(r, ms);
+  });
 const code = (e: unknown) => (e instanceof AioRpcError ? e.code : BRIDGE_DOWN);
 
 // An omitted key must read as null ("--"), not undefined ("NaN").
@@ -234,11 +274,13 @@ const normalise = (s: Snapshot): Snapshot => ({
 
 async function poll() {
   for (;;) {
+    if (off) {
+      await nap(60_000); // a tap ends it
+      continue;
+    }
     const t0 = Date.now();
     try {
-      snap = normalise(
-        await aio.call<Snapshot>("pc.metrics", { ping, layout }, 4500),
-      );
+      snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
       lastOk = Date.now();
       say(null);
     } catch (e) {
@@ -246,9 +288,12 @@ async function poll() {
       if (c === NOT_AUTHORISED) return pair();
       if (c === BRIDGE_DOWN) say("Open AIO Bridge on your phone");
       else if (c === 1) say("Set up the PC in AIO Bridge");
-      else if (c === 2 || Date.now() - lastOk > 3000) say("PC offline");
+      else if (c === -32602)
+        say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
+      else if (c === 2 || Date.now() - lastOk > refresh * 1000 + 2000)
+        say("PC offline");
     }
-    await sleep(Math.max(0, 1000 - (Date.now() - t0)));
+    await nap(Math.max(0, refresh * 1000 - (Date.now() - t0)));
   }
 }
 
@@ -274,7 +319,20 @@ function onEvent(e: EvenHubEvent) {
   const t = ev.eventType ?? OsEventTypeList.CLICK_EVENT; // CLICK_EVENT is 0, which protobuf JSON may omit
   if (t === OsEventTypeList.DOUBLE_CLICK_EVENT)
     return void bridge.shutDownPageContainer(1); // the glasses' exit dialog
+  const sleepGesture =
+    t === OsEventTypeList.SCROLL_BOTTOM_EVENT || // swipe down
+    t === OsEventTypeList.LONG_PRESS_EVENT; // tap then long press (the OS may keep it for its menu)
+  if (sleepGesture && !denied && !off) {
+    off = true;
+    return void render();
+  }
   if (t !== OsEventTypeList.CLICK_EVENT) return;
+  if (off) {
+    off = false;
+    lastOk = Date.now(); // the pause isn't an outage
+    wake(); // poll now
+    return void render();
+  }
   if (denied) {
     denied = false;
     void pair();
@@ -290,7 +348,15 @@ async function main() {
   const app = document.getElementById("app")!;
   ping =
     cleanHost((await bridge.getLocalStorage("ping")) || "") ?? DEFAULT_PING;
+  refresh = seconds(await bridge.getLocalStorage("refresh"), REFRESHES, 1);
   app.addEventListener("change", (e) => {
+    const id = (e.target as HTMLElement).id;
+    if (id === "refresh") {
+      refresh = readRefresh(app);
+      void bridge.setLocalStorage("refresh", String(refresh));
+      wake(); // poll now at the new rate
+      return showPhone();
+    }
     if ((e.target as HTMLElement).id.startsWith("ping")) {
       const r = readPing(app);
       pingCustom = r.custom;

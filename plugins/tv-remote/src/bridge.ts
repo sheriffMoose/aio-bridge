@@ -3,7 +3,12 @@ import { AioRpcError, BRIDGE_DOWN, NOT_AUTHORISED } from "../../aio-client/aio-c
 /** `AioClient.call`, narrowed to what the plugin uses (a fake in tests). */
 export type Call = (method: string, params?: object) => Promise<unknown>;
 
-export type TvStatus = { paired: boolean; connected: boolean; name: string | null };
+export type TvStatus = {
+  paired: boolean;
+  connected: boolean;
+  name: string | null;
+  tvs?: { name: string; host: string; active: boolean }[]; // AIO Bridge 1.0.4+: every paired TV
+};
 
 export type Problem = "bridge_down" | "unauthorised" | "not_paired" | "tv_unreachable" | "unknown_key";
 

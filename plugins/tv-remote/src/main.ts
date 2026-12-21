@@ -107,7 +107,7 @@ function showPhone() {
   }
 }
 
-// Pairing from the phone page (AIO Bridge 1.0.1+: tv.find, tv.pair, tv.code, tv.forget).
+// Pairing from the phone page (AIO Bridge 1.0.1+: tv.find, tv.pair, tv.code, tv.forget; 1.0.4+: switching paired TVs).
 const pairView: PairView = { supported: true, tvs: null, pending: null, busy: null, error: null };
 let searched = false;
 const METHOD_NOT_FOUND = -32601;
@@ -165,8 +165,18 @@ async function sendCode(code: string) {
   showPhone();
 }
 
-async function forgetTv() {
-  await aio.call("tv.forget").catch(() => {});
+/** Switches the remote to another paired TV: no code, the TV already knows this phone. */
+async function useTv(host: string, name: string) {
+  try {
+    await pairCall(`Connecting to ${name}…`, "tv.connect", { host }, 5000);
+  } catch {
+    pairView.error = `Couldn't switch to ${name}. Pair it again.`;
+  }
+  apply(await aio.call<TvStatus>("tv.status").catch(() => ({ paired: false, connected: false, name: null })));
+}
+
+async function forgetTv(host?: string) {
+  await aio.call("tv.forget", host ? { host } : {}).catch(() => {});
   searched = false;
   apply(await aio.call<TvStatus>("tv.status").catch(() => ({ paired: false, connected: false, name: null })));
 }
@@ -188,8 +198,10 @@ function onPage(e: Event) {
     case "cancel":
       pairView.pending = null;
       return showPhone();
+    case "use":
+      return void useTv(el.dataset.host!, el.dataset.name!);
     case "forget":
-      return void forgetTv();
+      return void forgetTv(el.dataset.host);
   }
 }
 
@@ -286,7 +298,9 @@ function setError(error: string | null) {
 /** Shows a TV status from `tv.status` or a `tv.state` event. */
 function apply(st: TvStatus) {
   s.tvName = st.name;
-  if (!st.paired && !searched) void findTvs(); // look for TVs as soon as the page knows there's none paired
+  pairView.paired = st.tvs ?? null;
+  // Look for TVs as soon as the page knows there's none paired, or, when it can switch TVs, once on opening.
+  if ((!st.paired || st.tvs) && !searched) void findTvs();
   setError(!st.paired ? ERRORS.not_paired : !st.connected && !s.disconnected ? ERRORS.tv_unreachable : null);
 }
 

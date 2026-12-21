@@ -20,8 +20,8 @@ describe("textGrid", () => {
     expect(cols[0].split("\n")).toEqual([
       "CPU 19%",
       "RAM 18%",
-      "VRAM 40%",
       "GPU 5%",
+      "VRAM 40%",
     ]);
   });
 

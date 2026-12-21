@@ -4,7 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Sends a dashboard widget's data (Battery Status, PC Stats) to the relay (`relay/` in this repo, under [base]),
+ * Sends a dashboard widget's data (Battery Status) to the relay (`relay/` in this repo, under [base]),
  * because Even Hub only takes a trusted HTTPS widget URL and AIO Bridge on 127.0.0.1 can't have one. Each paired
  * plugin's copy goes under its token's hash; the widget fetches it with the token. Only changed data is sent.
  */
@@ -25,7 +25,6 @@ class WidgetRelay(
 
     companion object {
         const val URL_BASE = "https://aio-relay.mosherif-labs.workers.dev/w/battery/"
-        const val PC_URL_BASE = "https://aio-relay.mosherif-labs.workers.dev/w/pcstats/"
 
         private fun put(url: String, body: String): Boolean =
             runCatching {
