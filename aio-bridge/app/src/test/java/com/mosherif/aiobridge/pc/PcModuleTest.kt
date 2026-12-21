@@ -1,8 +1,10 @@
 package com.mosherif.aiobridge.pc
 
+import com.mosherif.aiobridge.hub.MemoryKeyValue
 import com.mosherif.aiobridge.sdk.AioError
 import java.io.File
 import java.io.IOException
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -53,5 +55,23 @@ class PcModuleTest {
         val m = module(fetch = { _, _ -> throw IOException("down") })
         assertEquals(2, assertThrows(AioError::class.java) { m.call("metrics", JSONObject()) }.code)
         assertEquals("Can't reach the PC", m.status)
+    }
+
+    @Test
+    fun keepsTheWidgetKeysAndPingHostForTheWidget() {
+        val kv = MemoryKeyValue()
+        val m = PcModule({ _, _ -> "{}" }, { "" to "" }, manifest, kv) // kept even before the PC is set up
+        runCatching { m.call("metrics", JSONObject().put("ping", "1.1.1.1").put("widget", JSONArray(listOf("fps", "bogus", "fps", 3, "gpu_w", "cpu_pct", "ram_gb")))) }
+        assertEquals("fps,gpu_w,cpu_pct,ram_gb", kv.get("widget"))
+        assertEquals("1.1.1.1", kv.get("ping"))
+        runCatching { m.call("metrics", JSONObject().put("ping", "-t").put("widget", JSONArray(listOf("bogus")))) }
+        assertEquals("fps,gpu_w,cpu_pct,ram_gb", kv.get("widget")) // nothing valid: keep the last
+        assertEquals("1.1.1.1", kv.get("ping"))
+    }
+
+    @Test
+    fun manifestDeclaresTheWidgetParam() {
+        val params = manifest.getJSONArray("methods").getJSONObject(0).getJSONArray("params")
+        assertEquals(listOf("ping", "widget"), (0 until params.length()).map { params.getJSONObject(it).getString("name") })
     }
 }

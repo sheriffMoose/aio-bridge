@@ -21,6 +21,7 @@ android {
 
     // android.util.Log is a stub in JVM unit tests.
     testOptions.unitTests.isReturnDefaultValues = true
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     // BouncyCastle jars each ship the same license/version files.
     packaging {
@@ -38,6 +39,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in JVM unit tests.
     testImplementation("org.json:json:20261213")
+    // Real android.graphics in JVM tests: PC Stats widget images (store screenshots come from them).
+    testImplementation("org.robolectric:robolectric:4.16")
 }
 
 protobuf {
