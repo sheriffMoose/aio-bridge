@@ -1,7 +1,7 @@
 # SmartThings
 
-An Even Hub plugin: your SmartThings switches and outlets as a 4 × 2 grid of tiles on the G2. Swipe to move, tap to
-turn the selected device on or off, double-tap to exit. More than 8 picks continue on the next page.
+An Even Hub plugin: your SmartThings switches and outlets as a 3 × 2 grid of tiles on the G2. Swipe to move, tap to
+turn the selected device on or off, double-tap to exit. More than 6 picks continue on the next page. Errors show in a bar under the tiles; swipes pause until it clears.
 
 It talks only to [AIO Bridge](../../aio-bridge/README.md) on the phone (`http://127.0.0.1:8770`); AIO Bridge signs in to
 SmartThings and keeps the tokens.
@@ -18,11 +18,11 @@ SmartThings and keeps the tokens.
 | ------------------------------------ | --------------------------------------------------------- |
 | Pick devices on your phone           | Nothing picked yet                                        |
 | Sign in to SmartThings in AIO Bridge | Not signed in, or SmartThings ended the sign-in           |
-| SmartThings offline                  | AIO Bridge can't reach SmartThings                        |
+| SmartThings offline. Retrying…       | AIO Bridge can't reach SmartThings (or is rate-limited)   |
 | Open AIO Bridge on your phone        | AIO Bridge isn't running                                  |
 | `…` / `failed` on a tile             | A switch in flight / it failed (the real state after 3 s) |
 
-States refresh every 5 s while the plugin is open. Only on/off switches (no locks, dimming or thermostats).
+States refresh every 15 s while the plugin is open (faster polling hits SmartThings' rate limit). Only on/off switches (no locks, dimming or thermostats).
 
 ## Develop
 

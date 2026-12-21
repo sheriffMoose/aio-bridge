@@ -71,3 +71,11 @@ after Dec 30, 2024 expire after 24 hours.
 ## Left to the builder
 
 Glasses layout details (text container vs list container), phone page styling (evenhub-app-ui), error copy.
+
+## Changed after the first try on the glasses (Dec 21)
+
+- 4 × 2 became **3 × 2** (his pick): the first tile scrolled because it took the gestures; TV Remote's fix (an invisible 0 × 0 box holding "."`)
+  needs a text box, and a page allows 8, so 6 tiles + gesture box + error bar.
+- Errors no longer replace the tiles: a bar under them (the agent plugin's spot, y 245; text boxes have no fill, so it
+  can't cover them), swipes paused while it shows. Tile text centred with `@evenrealities/pretext`.
+- Polling 5 s → 15 s: SmartThings answered HTTP 429 (about 12 requests a minute per device).
