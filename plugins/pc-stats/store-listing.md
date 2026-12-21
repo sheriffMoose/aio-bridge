@@ -14,14 +14,17 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
 - Ping server: choose Google (www.google.com, the default), Cloudflare (1.1.1.1) or Google DNS (8.8.8.8), or type any
   host or URL, such as your game server. Your PC pings it every 2 seconds
 - Tap to switch between tiles and text; double tap to exit
-- Dashboard widget: your phone-page grid on the Even dashboard (no trend line), refreshed about once a minute while
-  AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server briefly samples your PC once a minute for it
+- Dashboard widget: the card shows your phone-page tile grid (no trend line); expanded, the same stats as text across the
+  full panel. Refreshed about once a minute while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server
+  briefly samples your PC once a minute for it
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
 GPU, reachable from your phone (for example over Tailscale). Enter the PC's address and token in AIO Bridge → PC Stats.
 CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentMon, with aio-server running as admin or your
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
+
+**Changelog 0.1.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles.
 
 **Changelog 0.1.2** (≤ 500): The dashboard widget now shows your whole tile grid, the same layout as on the glasses. Needs the latest AIO Bridge.
 

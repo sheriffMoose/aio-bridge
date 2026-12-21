@@ -41,48 +41,51 @@
     "containerTotalNum": 5,
     "textObject": [
       {
+        "containerID": 1,
+        "containerName": "x0",
+        "xPosition": 8,
+        "yPosition": 8,
+        "width": 136,
+        "height": 224,
+        "content": ""
+      },
+      {
+        "containerID": 2,
+        "containerName": "x1",
+        "xPosition": 152,
+        "yPosition": 8,
+        "width": 136,
+        "height": 224,
+        "content": ""
+      },
+      {
+        "containerID": 3,
+        "containerName": "x2",
+        "xPosition": 296,
+        "yPosition": 8,
+        "width": 136,
+        "height": 224,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "x3",
+        "xPosition": 440,
+        "yPosition": 8,
+        "width": 136,
+        "height": 224,
+        "content": ""
+      },
+      {
         "containerID": 5,
         "containerName": "status",
-        "xPosition": 188,
-        "yPosition": 248,
-        "width": 372,
+        "xPosition": 8,
+        "yPosition": 252,
+        "width": 560,
         "height": 28,
         "content": ""
       }
     ],
-    "imageObject": [
-      {
-        "containerID": 1,
-        "containerName": "e0",
-        "xPosition": 188,
-        "yPosition": 40,
-        "width": 100,
-        "height": 100
-      },
-      {
-        "containerID": 2,
-        "containerName": "e1",
-        "xPosition": 288,
-        "yPosition": 40,
-        "width": 100,
-        "height": 100
-      },
-      {
-        "containerID": 3,
-        "containerName": "e2",
-        "xPosition": 188,
-        "yPosition": 140,
-        "width": 100,
-        "height": 100
-      },
-      {
-        "containerID": 4,
-        "containerName": "e3",
-        "xPosition": 288,
-        "yPosition": 140,
-        "width": 100,
-        "height": 100
-      }
-    ]
+    "imageObject": []
   }
 }

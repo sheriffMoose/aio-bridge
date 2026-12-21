@@ -94,3 +94,5 @@ plugin's grid view on a 200×200 canvas (same cell maths, label, big value + uni
 blank empty cells, no sparklines, so no per-minute history) and sends it as four 100×100 quarters. Card: the 2×2
 block centred in 352×288. Expanded: the block centred with one status line under it ("PC offline" / "Set up PC in
 AIO Bridge", empty while live).
+Expanded (0.1.3, 2026-12-21): text instead of the four images: four column containers `x0`..`x3` (label line, value
+line per grid row, " !" when hot, blank lines for empty cells) across 576×288 above the status line.
