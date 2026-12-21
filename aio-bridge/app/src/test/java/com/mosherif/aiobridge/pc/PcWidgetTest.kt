@@ -26,7 +26,6 @@ class PcWidgetTest {
 
     private fun quarters(o: JSONObject) =
         (0 until 4).map { i ->
-            assertEquals(o.getString("c$i"), o.getString("e$i"))
             Base64.decode(o.getString("c$i"), Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         }
 
@@ -73,11 +72,29 @@ class PcWidgetTest {
     }
 
     @Test
+    fun expandedIsTheGridAsTextColumns() {
+        val o = JSONObject(PcWidget.update(values, PcWidget.DEFAULT_LAYOUT))
+        assertEquals("CPU\n41 %\nRAM\n77 %\nVRAM\n39 %\nGPU\n58 %", o.getString("x0"))
+        assertEquals("CPU\n59 °C\nRAM\n24.4 GB\nVRAM\n6.3 GB\nGPU\n55 °C", o.getString("x1"))
+        assertEquals("CPU\n110 W\nPING\n12 ms\nFPS\n231\nGPU\n150 W", o.getString("x2"))
+        assertEquals("", o.getString("x3")) // 3 cols: the 4th column is empty
+        // An empty cell keeps its two lines; hot gets " !"; missing is "--".
+        val l = PcWidget.Layout(2, 2, listOf("cpu_pct", null, null, "fps"))
+        val t = PcWidget.columns(l, JSONObject(values.toString()).put("cpu_pct", 97).put("fps", JSONObject.NULL))
+        assertEquals(listOf("CPU\n97 % !\n\n", "\n\nFPS\n--", "", ""), t)
+        val g = PcWidget.columns(four, JSONObject(values.toString()).put("fps", 12).put("gpu_temp", 88))
+        assertEquals("CPU\n41 %\nRAM\n24.4 GB\nFPS\n12 !\n\n", g[0])
+        assertEquals("CPU\n110 W\nVRAM\n39 %\nGPU\n88 °C !\n\n", g[2])
+        g.forEach { assertTrue(it.toByteArray().size <= 512) }
+    }
+
+    @Test
     fun offlineShowsTheStatusAndDashes() {
         val online = JSONObject(PcWidget.update(values, PcWidget.DEFAULT_LAYOUT))
         val o = JSONObject(PcWidget.update(null, PcWidget.DEFAULT_LAYOUT, "PC offline"))
         assertEquals("PC offline", o.getString("status"))
         assertNotEquals(online.getString("c0"), o.getString("c0"))
+        assertEquals("CPU\n--\nRAM\n--\nVRAM\n--\nGPU\n--", o.getString("x0"))
     }
 
     @Test

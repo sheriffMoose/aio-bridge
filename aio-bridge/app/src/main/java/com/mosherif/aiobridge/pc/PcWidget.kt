@@ -13,9 +13,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * PC Stats' dashboard widget data, pushed to the relay each minute: the plugin's whole grid drawn like its grid view
- * (no sparklines) on one 200x200 canvas, sent as four 100x100 quarters (`c0`..`c3` TL, TR, BL, BR for the card, the
- * same as `e0`..`e3` for the expanded view), and a status line (`status`, empty while the PC answers).
+ * PC Stats' dashboard widget data, pushed to the relay each minute: for the card, the plugin's whole grid drawn like
+ * its grid view (no sparklines) on one 200x200 canvas, sent as four 100x100 quarters (`c0`..`c3` TL, TR, BL, BR); for
+ * the expanded view, the same grid as text, one string per column (`x0`..`x3`), and a status line (`status`, empty
+ * while the PC answers).
  */
 object PcWidget {
     /** As plugins/pc-stats/src/metrics.ts. */
@@ -61,9 +62,24 @@ object PcWidget {
     /** The widget JSON for [values] (aio-server's `values`; null when offline: every tile shows "--"). */
     fun update(values: JSONObject?, layout: Layout, status: String = ""): String {
         val o = JSONObject().put("status", status)
-        grid(layout, values).forEachIndexed { i, png -> o.put("c$i", png).put("e$i", png) }
+        grid(layout, values).forEachIndexed { i, png -> o.put("c$i", png) }
+        columns(layout, values).forEachIndexed { i, t -> o.put("x$i", t) }
         return o.toString()
     }
+
+    /**
+     * The expanded view's four column texts: per grid row a label line then a value line ("41 %", " !" when hot, "--"
+     * when missing); an empty cell keeps two blank lines so rows line up across columns.
+     */
+    // shortcut: the expanded view has 4 fixed column containers, so a grid under 4 cols leaves the right side empty; position containers per grid if that bothers.
+    fun columns(l: Layout, values: JSONObject?): List<String> =
+        (0 until 4).map { c ->
+            if (c >= l.cols) "" else (0 until l.rows).joinToString("\n") { r ->
+                val m = METRICS.firstOrNull { it.key == l.cells[r * l.cols + c] } ?: return@joinToString "\n"
+                val v = value(values, m.key)
+                m.label + "\n" + if (v == null) "--" else "${fmt(m, v)} ${m.unit}".trim() + if (m.hot(v)) " !" else ""
+            }
+        }
 
     fun value(values: JSONObject?, k: String): Double? =
         values?.takeUnless { it.isNull(k) }?.optDouble(k)?.takeUnless { it.isNaN() }
