@@ -1,0 +1,21 @@
+{
+ "contents": {
+  "singleColumnMusicWatchNextResultsRenderer": {
+   "tabbedRenderer": {
+    "watchNextTabbedResultsRenderer": {
+     "tabs": [
+      {
+       "tabRenderer": {
+        "endpoint": {
+         "browseEndpoint": {
+          "browseId": "MPLYt_4U7yfKKFZLv-1"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

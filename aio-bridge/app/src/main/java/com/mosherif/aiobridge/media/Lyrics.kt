@@ -5,6 +5,8 @@ import org.json.JSONObject
 
 data class Line(val ms: Long, val text: String)
 
+data class Track(val videoId: String?, val title: String, val artist: String, val album: String, val durationMs: Long)
+
 private val TIME_TAG = Regex("""\[(\d+):(\d+(?:\.\d+)?)]""")
 
 /** Time-tagged lines sorted by time; metadata tags like [ar:x] have no time and are skipped. */
@@ -26,5 +28,27 @@ class LrcLib(private val http: (url: String) -> String?) {
                 "&album_name=${enc(album)}&duration=${durationMs / 1000}"
         val lrc = http(url)?.let { JSONObject(it).optString("syncedLyrics", "") } ?: return null
         return parseLrc(lrc).ifEmpty { null }
+    }
+}
+
+/** YouTube Music first, LRCLIB second; remembers the last 20 tracks (misses too). */
+class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private val log: (String) -> Unit = {}) {
+    private val cache = object : LinkedHashMap<String, Pair<String?, List<Line>>>(32, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Pair<String?, List<Line>>>) = size > 20
+    }
+
+    @Synchronized
+    fun find(t: Track): Pair<String?, List<Line>> = cache.getOrPut("${t.title}|${t.artist}|${t.durationMs}") {
+        var failed = false
+        fun attempt(f: () -> List<Line>?): List<Line>? = try {
+            f()
+        } catch (e: Exception) {
+            if (!failed) log("lyrics failed for ${t.title}: $e")
+            failed = true
+            null
+        }
+        attempt { yt.synced(t.videoId, t.title, t.artist) }?.let { return@getOrPut "ytmusic" to it }
+        attempt { lrc.synced(t.title, t.artist, t.album, t.durationMs) }?.let { return@getOrPut "lrclib" to it }
+        null to emptyList()
     }
 }

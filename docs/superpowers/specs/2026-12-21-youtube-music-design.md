@@ -95,6 +95,8 @@ would be blocked from (CORS), and this keeps the plugin's whitelist at `http://1
    `syncedLyrics` in LRC (`[mm:ss.xx] line`). No API key.
 3. Neither synced → `No lyrics` (plain lyrics can't follow the song).
 
+Probe result (Dec 21): `ANDROID_MUSIC` 7.27.52 returns timestamps from `browse` (`timedLyricsModel.lyricsData.timedLyricsData[].cueRange.startTimeMilliseconds`, no login) for Blinding Lights and Bohemian Rhapsody; `WEB_REMIX` returns plain text only. So `search` uses `WEB_REMIX` (songs filter), `next` and `browse` use `ANDROID_MUSIC`.
+
 Module method `lyrics` → `{ source: "ytmusic" | "lrclib" | null, lines: [{ ms, text }] }`, fetched once per track,
 last 20 tracks cached. Any failure in step 1 (Google changes the API) falls through to step 2 silently, logged once.
 
