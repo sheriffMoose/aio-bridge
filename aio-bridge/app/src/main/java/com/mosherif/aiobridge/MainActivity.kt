@@ -226,7 +226,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             val dot =
                 when (status) {
-                    "Connected", "On", "Signed in" -> 0xFF43A047.toInt()
+                    "Connected", "On", "Signed in", "Ready" -> 0xFF43A047.toInt()
                     "Off", "Not connected", "Not signed in" -> grey
                     else -> 0xFFF9A825.toInt()
                 }
