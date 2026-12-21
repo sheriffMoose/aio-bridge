@@ -24,7 +24,7 @@ CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentM
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
 
-**Changelog 0.1.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles.
+**Changelog 1.0.3** (≤ 500): The expanded widget now fills the panel: your grid as text tiles.
 
 **Changelog 0.1.2** (≤ 500): The dashboard widget now shows your whole tile grid, the same layout as on the glasses. Needs the latest AIO Bridge.
 
