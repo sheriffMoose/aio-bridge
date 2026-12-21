@@ -7,7 +7,8 @@ without alt-tabbing or looking down. Data reaches the glasses through AIO Bridge
 
 ## What he sees
 
-- **Metrics (12):** CPU %, CPU °C, CPU W · RAM %, RAM GB, PING · VRAM %, VRAM GB, FPS · GPU %, GPU °C, GPU W.
+- **Metrics (12):** CPU %, CPU °C, CPU W · RAM %, RAM GB, PING · GPU %, GPU °C, GPU W · VRAM %, VRAM GB, FPS (this
+  order since 1.0.4; before it VRAM and FPS came before GPU).
 - **Grid view (default):** Stream Deck-style tiles drawn as images: label, big value + unit, 60 s sparkline. The
   whole 576×288 screen is four 288×144 image containers (the SDK maximum: 4 images, each ≤288×144); the grid is
   drawn on one 576×288 canvas and sliced. Images cost ~0.5–2 s each over BLE, so the view redraws as fast as the
@@ -20,8 +21,7 @@ without alt-tabbing or looking down. Data reaches the glasses through AIO Bridge
   at once. A metric may appear in only one cell.
 - **Ping server (phone page):** Google `www.google.com` (default), Cloudflare `1.1.1.1`, Google DNS `8.8.8.8`, or
   Custom (a host or URL, reduced to its host name). Saved in local storage and sent with every poll.
-- **Refresh (phone page):** glasses 1 s (default), 2 s or 5 s between polls; widget 15 s, 30 s, 1 min (default) or
-  5 min, sent with every poll as `widgetRefresh` and kept by AIO Bridge, whose PC relay waits that long between pushes.
+- **Refresh (phone page):** glasses 1 s (default), 2 s or 5 s between polls.
 - **Offline:** PC unreachable for >3 s → "PC offline", never frozen numbers. A metric with no reading (FPS with no
   game, HWiNFO not running) shows "--" on its tile only.
 
@@ -86,7 +86,13 @@ AIO Bridge's PC Stats panel. HWiNFO: Sensors-only, auto start, minimised to tray
 Drawing reuses `plugins/battery` `png.ts` (copied, as the plugins don't share code). Hot thresholds in one table
 (CPU °C ≥ 90, GPU °C ≥ 83, PING ≥ 80, FPS < 30, any % ≥ 95).
 
-## Widget (revised 2026-12-20)
+## Widget (removed in 1.0.4, 2026-12-21)
+
+Removed: the live plugin is the point, and a snapshot the Even app shows about once a minute defeats it. The plugin no
+longer sends `layout` or `widgetRefresh`; AIO Bridge keeps `widget`, `layout` and `widgetRefresh` declared on
+`pc.metrics` but ignores them, because installed 0.1.1–1.0.3 builds still send them. History below.
+
+### Widget (revised 2026-12-20)
 
 The dashboard widget now shows the plugin's whole grid instead of four tiles plus a text line. With every
 `pc.metrics` poll the plugin sends its layout as `layout: {cols, rows, cells}`; AIO Bridge's `pc` module validates

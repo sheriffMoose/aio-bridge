@@ -29,7 +29,6 @@ import {
   readRefresh,
   REFRESHES,
   seconds,
-  WIDGET_REFRESHES,
 } from "./phone";
 import { textGrid, type Snapshot } from "./text";
 
@@ -47,7 +46,6 @@ let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
 let refresh = 1; // seconds between pc.metrics polls
-let widgetRefresh = 60; // seconds between AIO Bridge's widget pushes, sent with every poll
 
 const capture = () =>
   new TextContainerProperty({
@@ -221,7 +219,6 @@ function showPhone() {
     pingError,
     pingTyped,
     refresh,
-    widgetRefresh,
   );
   if (html !== shownPhone) {
     shownPhone = html;
@@ -258,13 +255,7 @@ async function poll() {
   for (;;) {
     const t0 = Date.now();
     try {
-      snap = normalise(
-        await aio.call<Snapshot>(
-          "pc.metrics",
-          { ping, layout, widgetRefresh },
-          4500,
-        ),
-      );
+      snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
       lastOk = Date.now();
       say(null);
     } catch (e) {
@@ -272,7 +263,8 @@ async function poll() {
       if (c === NOT_AUTHORISED) return pair();
       if (c === BRIDGE_DOWN) say("Open AIO Bridge on your phone");
       else if (c === 1) say("Set up the PC in AIO Bridge");
-      else if (c === -32602) say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
+      else if (c === -32602)
+        say("Update AIO Bridge on your phone"); // an older hub rejects params it doesn't know
       else if (c === 2 || Date.now() - lastOk > refresh * 1000 + 2000)
         say("PC offline");
     }
@@ -319,17 +311,11 @@ async function main() {
   ping =
     cleanHost((await bridge.getLocalStorage("ping")) || "") ?? DEFAULT_PING;
   refresh = seconds(await bridge.getLocalStorage("refresh"), REFRESHES, 1);
-  widgetRefresh = seconds(
-    await bridge.getLocalStorage("widgetRefresh"),
-    WIDGET_REFRESHES,
-    60,
-  );
   app.addEventListener("change", (e) => {
     const id = (e.target as HTMLElement).id;
-    if (id === "refresh" || id === "widget-refresh") {
-      ({ refresh, widgetRefresh } = readRefresh(app));
+    if (id === "refresh") {
+      refresh = readRefresh(app);
       void bridge.setLocalStorage("refresh", String(refresh));
-      void bridge.setLocalStorage("widgetRefresh", String(widgetRefresh));
       wake(); // poll now at the new rate
       return showPhone();
     }

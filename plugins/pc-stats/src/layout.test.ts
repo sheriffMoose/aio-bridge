@@ -43,7 +43,7 @@ describe("layout", () => {
 describe("metrics", () => {
   it("has 12 in order", () => {
     expect(METRICS.map((x) => x.key).join()).toBe(
-      "cpu_pct,cpu_temp,cpu_w,ram_pct,ram_gb,ping_ms,vram_pct,vram_gb,fps,gpu_pct,gpu_temp,gpu_w",
+      "cpu_pct,cpu_temp,cpu_w,ram_pct,ram_gb,ping_ms,gpu_pct,gpu_temp,gpu_w,vram_pct,vram_gb,fps",
     );
   });
   it("fmt", () => {

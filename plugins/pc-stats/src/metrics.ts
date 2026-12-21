@@ -5,12 +5,12 @@ export type MetricKey =
   | "ram_pct"
   | "ram_gb"
   | "ping_ms"
-  | "vram_pct"
-  | "vram_gb"
-  | "fps"
   | "gpu_pct"
   | "gpu_temp"
-  | "gpu_w";
+  | "gpu_w"
+  | "vram_pct"
+  | "vram_gb"
+  | "fps";
 
 export type Metric = {
   key: MetricKey;
@@ -40,10 +40,10 @@ export const METRICS: Metric[] = [
   m("ram_pct", "RAM", "%", atLeast(95)),
   m("ram_gb", "RAM", "GB", never, one),
   m("ping_ms", "PING", "ms", atLeast(80)),
-  m("vram_pct", "VRAM", "%", atLeast(95)),
-  m("vram_gb", "VRAM", "GB", never, one),
-  m("fps", "FPS", "", (v) => v !== null && v < 30),
   m("gpu_pct", "GPU", "%", atLeast(95)),
   m("gpu_temp", "GPU", "°C", atLeast(83)),
   m("gpu_w", "GPU", "W"),
+  m("vram_pct", "VRAM", "%", atLeast(95)),
+  m("vram_gb", "VRAM", "GB", never, one),
+  m("fps", "FPS", "", (v) => v !== null && v < 30),
 ];
