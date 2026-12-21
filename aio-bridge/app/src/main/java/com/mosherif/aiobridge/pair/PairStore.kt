@@ -12,7 +12,7 @@ class PairStore(
     fun saved(app: String): Saved? {
         val s = kv(app)
         val url = s.get("url")
-        return if (url.isNullOrBlank() || s.get("token").isNullOrBlank()) null else Saved(url, s.get("paired_host"))
+        return if (url.isNullOrBlank() || s.get("token").isNullOrBlank()) null else Saved(url, s.get("token")!!, s.get("paired_host"))
     }
 
     /** 200: the paired PC (url/token refreshed, on/off untouched). 202: held in the found list. */

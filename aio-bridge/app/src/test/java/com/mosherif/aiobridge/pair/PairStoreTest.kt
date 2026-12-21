@@ -32,8 +32,18 @@ class PairStoreTest {
     @Test
     fun pairedHostMovesUrl() {
         store.pair(offer())
-        assertEquals(200, store.handle(offer(url = "http://100.84.78.42:18795")))
+        assertEquals(200, store.handle(offer(url = "http://100.84.78.42:18795", token = "t1")))
         assertEquals("http://100.84.78.42:18795", store.saved("pc")!!.url)
+    }
+
+    @Test
+    fun hostNameAloneDoesNotTakeOver() {
+        store.pair(offer())
+        val other = offer(url = "http://100.84.78.99:18795", token = "u")
+        assertEquals(202, store.handle(other))
+        assertEquals("http://100.84.78.41:18795", store.saved("pc")!!.url)
+        assertEquals("t1", store.saved("pc")!!.token)
+        assertEquals(listOf(other), found.list("pc"))
     }
 
     @Test
