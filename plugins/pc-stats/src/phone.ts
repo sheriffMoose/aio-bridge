@@ -101,7 +101,7 @@ ${pingCard(ping, custom, error, typed)}
 ${refreshCard(refresh)}
 <section class="help"><h2>How to use</h2><ul>
 <li>Tap the temple or the ring to switch between tiles and plain text.</li>
-<li>Tap, then hold, to turn the display off; tap to wake it.</li>
+<li>Swipe down (or tap, then hold) to turn the display off; tap to wake it.</li>
 <li>Double tap to exit.</li>
 <li>Needs AIO Bridge on this phone and aio-server on the PC.</li>
 </ul></section>`;

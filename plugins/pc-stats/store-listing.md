@@ -13,7 +13,7 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
 - Pick which tiles show and the grid, from 1×1 up to 4×4, on the phone page
 - Ping server: choose Google (www.google.com, the default), Cloudflare (1.1.1.1) or Google DNS (8.8.8.8), or type any
   host or URL, such as your game server. Your PC pings it every 2 seconds
-- Tap to switch between tiles and text; tap then hold to turn the display off (a tap wakes it); double tap to exit
+- Tap to switch between tiles and text; swipe down to turn the display off (a tap wakes it); double tap to exit
 - Glasses refresh on the phone page: every 1, 2 or 5 seconds
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
@@ -21,6 +21,8 @@ GPU, reachable from your phone (for example over Tailscale). Enter the PC's addr
 CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentMon, with aio-server running as admin or your
 Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
+
+**Changelog 1.0.6** (≤ 500): Swipe down turns the display off (tap then hold may open the glasses' menu instead); a tap wakes it.
 
 **Changelog 1.0.5** (≤ 500): Tap then hold turns the display off and pauses updates; a tap wakes it.
 

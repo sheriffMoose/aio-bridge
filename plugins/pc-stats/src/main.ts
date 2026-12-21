@@ -46,7 +46,7 @@ let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
 let pingTyped = ""; // the custom input's text, kept when invalid
 let refresh = 1; // seconds between pc.metrics polls
-let off = false; // tap then long press blanks the glasses and pauses polling; a tap wakes them
+let off = false; // swipe down (or tap then long press) blanks the glasses and pauses polling; a tap wakes them
 
 const capture = () =>
   new TextContainerProperty({
@@ -64,7 +64,23 @@ const QUADS = ["tl", "tr", "bl", "br"] as const;
 
 /** Page for key "m" (one message), "grid" (four 288x144 images) or "t<cols>" (one text per column). */
 function page(key: string) {
-  if (key === "off") return { containerTotalNum: 1, textObject: [capture()] }; // nothing lit
+  if (key === "off")
+    // one full-screen space: nothing lit (a lone 0x0 container may be refused)
+    return {
+      containerTotalNum: 1,
+      textObject: [
+        new TextContainerProperty({
+          containerID: 1,
+          containerName: "capture",
+          xPosition: 0,
+          yPosition: 0,
+          width: 576,
+          height: 288,
+          isEventCapture: 1,
+          content: " ",
+        }),
+      ],
+    };
   const textObject = [capture()];
   const imageObject: ImageContainerProperty[] = [];
   if (key === "m")
@@ -303,7 +319,10 @@ function onEvent(e: EvenHubEvent) {
   const t = ev.eventType ?? OsEventTypeList.CLICK_EVENT; // CLICK_EVENT is 0, which protobuf JSON may omit
   if (t === OsEventTypeList.DOUBLE_CLICK_EVENT)
     return void bridge.shutDownPageContainer(1); // the glasses' exit dialog
-  if (t === OsEventTypeList.LONG_PRESS_EVENT && !denied && !off) {
+  const sleepGesture =
+    t === OsEventTypeList.SCROLL_BOTTOM_EVENT || // swipe down
+    t === OsEventTypeList.LONG_PRESS_EVENT; // tap then long press (the OS may keep it for its menu)
+  if (sleepGesture && !denied && !off) {
     off = true;
     return void render();
   }
