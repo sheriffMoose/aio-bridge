@@ -34,6 +34,14 @@ class SmartThingsModule(
 
     private val rooms = ConcurrentHashMap<String, Pair<Long, Map<String, String>>>() // locationId → (fetched at, roomId → name)
 
+    /** The SmartThings account as the API shows it (it has no email or name): location names and the switch count of
+     *  the last device list, for the settings panel. */
+    @Volatile var account: Pair<List<String>, Int>? = null
+        private set
+
+    // shortcut: a location's name is fetched once per app run, so a rename shows after a restart.
+    private val locationNames = ConcurrentHashMap<String, String>()
+
     class HttpStatus(val code: Int) : IOException("HTTP $code")
 
     override fun call(method: String, params: JSONObject): Any? =
@@ -101,8 +109,20 @@ class SmartThingsModule(
                     .put("on", if (value is String) value == "on" else JSONObject.NULL)
                     .put("online", d.optJSONObject("healthState")?.optString("state") == "ONLINE")
             }
+        account = all.map { it.optString("locationId") }.filter { it.isNotEmpty() }.distinct().mapNotNull { locationName(tok, it) } to out.size
         return JSONArray(out.sortedWith(compareBy({ it.getString("room").lowercase() }, { it.getString("label").lowercase() })))
     }
+
+    private fun locationName(tok: String, location: String): String? =
+        locationNames[location]
+            ?: try {
+                JSONObject(http("GET", "$API/locations/$location", tok, null)).optString("name").takeIf { it.isNotEmpty() }?.also { locationNames[location] = it }
+            } catch (e: HttpStatus) {
+                if (e.code == 401) throw e
+                null // a shared location we can't read: left out
+            } catch (e: JSONException) {
+                null
+            }
 
     private fun roomNames(tok: String, location: String): Map<String, String> {
         rooms[location]?.let { (at, names) -> if (now() - at < ROOMS_TTL) return names }

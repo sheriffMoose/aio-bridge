@@ -571,6 +571,13 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Which account: SmartThings' API gives no email or name, so its homes and how many switches it has. */
+    private fun signedInText(): String {
+        val (homes, switches) = Bridge.smartthings?.account ?: return "Signed in to your SmartThings account on this phone."
+        val where = if (homes.isEmpty()) "your SmartThings account" else homes.joinToString(", ")
+        return "Signed in to $where on this phone: $switches ${if (switches == 1) "switch" else "switches"}."
+    }
+
     /** SmartThings: AIO Bridge signs in on this phone (in the browser) and serves the smartthings module. */
     private fun smartThingsPanel(): View {
         val on = registry.builtinOn("smartthings")
@@ -585,7 +592,7 @@ class MainActivity : Activity() {
         val switch = toggle(on, "Let glasses apps use SmartThings") { registry.setBuiltinOn("smartthings", it) }
         return panel("smartthings", R.drawable.ic_panel_home, "SmartThings", status, switch, info = "Turns your SmartThings switches and outlets on and off from the glasses (SmartThings plugin). Sign in once; AIO Bridge keeps you signed in.") {
             listOf(
-                secondary(if (auth.signedIn()) "Signed in to your SmartThings account on this phone." else "Sign in with your Samsung account. The browser opens SmartThings' own sign-in page."),
+                secondary(if (auth.signedIn()) signedInText() else "Sign in with your Samsung account. The browser opens SmartThings' own sign-in page."),
                 if (auth.signedIn())
                     button("Sign out") {
                         auth.signOut()

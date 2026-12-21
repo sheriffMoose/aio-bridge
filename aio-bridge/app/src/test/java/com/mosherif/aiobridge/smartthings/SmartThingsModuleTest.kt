@@ -97,6 +97,21 @@ class SmartThingsModuleTest {
     }
 
     @Test
+    fun accountIsTheHomesAndSwitchCount() {
+        val m = module { _, url, _ ->
+            when {
+                url.contains("/rooms") -> rooms
+                url.endsWith("/locations/L1") -> JSONObject().put("name", "My home").toString()
+                else -> page(device(id1, "A", "R1", "on"), device(id2, "B", "R1", "off"))
+            }
+        }
+        devices(m)
+        devices(m)
+        assertEquals(listOf("My home") to 2, m.account)
+        assertEquals(1, calls.count { it.contains("/locations/L1 ") }) // the name is fetched once
+    }
+
+    @Test
     fun roomsAreCached() {
         val m = module { _, url, _ -> if (url.contains("/rooms")) rooms else page(device(id1, "A", "R1", "on")) }
         devices(m)
