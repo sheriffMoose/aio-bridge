@@ -108,6 +108,7 @@ describe("switching TVs (AIO Bridge 1.0.4+)", () => {
   it("lists paired TVs with Connect and found TVs with Pair, while connected", () => {
     const h = phoneHtml(on, view);
     expect(h).toContain("Connected");
+    expect(h).not.toContain("Connected to"); // the list already says which TV is connected
     expect(h).toContain('data-act="use" data-host="192.168.1.52"');
     expect(h).toContain('data-act="pick" data-host="192.168.1.61"');
     expect(h).not.toContain('data-act="pick" data-host="192.168.1.52"'); // already paired: Connect, not Pair
