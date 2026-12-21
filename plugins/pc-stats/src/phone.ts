@@ -29,13 +29,18 @@ export function cleanHost(input: string): string | null {
   return /^[a-z0-9][a-z0-9.-]{0,252}$/.test(t) ? t : null;
 }
 
-const pingCard = (ping: string, custom: boolean, error: boolean) => {
+const pingCard = (
+  ping: string,
+  custom: boolean,
+  error: boolean,
+  typed: string,
+) => {
   custom ||= !PINGS.some(([h]) => h === ping);
   const opts = PINGS.map(
     ([h, label]) =>
       `<option value="${h}"${!custom && h === ping ? " selected" : ""}>${label}</option>`,
   ).join("");
-  const own = PINGS.some(([h]) => h === ping) ? "" : esc(ping);
+  const own = esc(typed || (PINGS.some(([h]) => h === ping) ? "" : ping)); // his text stays, even invalid
   return `<section class="card"><h2>Ping server</h2>
 <select id="ping">${opts}<option value="custom"${custom ? " selected" : ""}>Custom…</option></select>
 ${custom ? `<input id="ping-custom" value="${own}" placeholder="Host or URL" autocapitalize="off">` : ""}
@@ -50,6 +55,7 @@ export function phoneHtml(
   ping = DEFAULT_PING,
   custom = false,
   error = false,
+  typed = "",
 ): string {
   const cell = (key: string | null) =>
     `<select class="cell"><option value="">empty</option>${METRICS.map(
@@ -61,7 +67,7 @@ export function phoneHtml(
 <div class="dims">${dims("cols", "Columns", layout.cols)}${dims("rows", "Rows", layout.rows)}</div>
 <div class="cells" style="grid-template-columns: repeat(${layout.cols}, 1fr)">${layout.cells.map(cell).join("")}</div>
 </section>
-${pingCard(ping, custom, error)}
+${pingCard(ping, custom, error, typed)}
 <section class="help"><h2>How to use</h2><ul>
 <li>Tap the temple or the ring to switch between tiles and plain text.</li>
 <li>Double tap to exit.</li>
@@ -81,12 +87,18 @@ export function readEditor(root: HTMLElement): Layout {
   );
 }
 
-/** The ping form: custom chosen, the host to use (null: keep the old one) and whether to show the error. */
+/**
+ * The ping form: custom chosen, the host to use (null: keep the old one), whether to show the error and the typed
+ * text. A typed preset host picks that preset.
+ */
 export function readPing(root: HTMLElement) {
   const v = root.querySelector<HTMLSelectElement>("#ping")!.value;
-  if (v !== "custom") return { custom: false, host: v, error: false };
+  if (v !== "custom")
+    return { custom: false, host: v, error: false, typed: "" };
   const typed =
     root.querySelector<HTMLInputElement>("#ping-custom")?.value.trim() ?? "";
   const host = typed ? cleanHost(typed) : null;
-  return { custom: true, host, error: !!typed && !host };
+  if (PINGS.some(([h]) => h === host))
+    return { custom: false, host, error: false, typed: "" };
+  return { custom: true, host, error: !!typed && !host, typed };
 }

@@ -41,6 +41,7 @@ let denied = false;
 let ping = DEFAULT_PING; // the host aio-server pings
 let pingCustom = false; // "Custom…" picked on the phone page
 let pingError = false;
+let pingTyped = ""; // the custom input's text, kept when invalid
 
 const capture = () =>
   new TextContainerProperty({
@@ -203,17 +204,15 @@ async function render() {
 }
 
 let shownPhone = "";
+/** Rebuilds the form only when it changed; a status flip touches only the status line, so typing isn't lost. */
 function showPhone() {
-  const html = phoneHtml(
-    layout,
-    message ?? "Live on your glasses",
-    ping,
-    pingCustom,
-    pingError,
-  );
-  if (html === shownPhone) return;
-  shownPhone = html;
-  document.getElementById("app")!.innerHTML = html;
+  const app = document.getElementById("app")!;
+  const html = phoneHtml(layout, "", ping, pingCustom, pingError, pingTyped);
+  if (html !== shownPhone) {
+    shownPhone = html;
+    app.innerHTML = html;
+  }
+  app.querySelector(".status")!.textContent = message ?? "Live on your glasses";
 }
 
 function say(text: string | null) {
@@ -300,6 +299,7 @@ async function main() {
       const r = readPing(app);
       pingCustom = r.custom;
       pingError = r.error;
+      pingTyped = r.typed;
       if (r.host) {
         ping = r.host; // sent on the next poll
         void bridge.setLocalStorage("ping", ping);

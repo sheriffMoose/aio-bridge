@@ -92,6 +92,7 @@ describe("ping server", () => {
       custom: false,
       host: "www.google.com",
       error: false,
+      typed: "",
     });
   });
 
@@ -108,11 +109,54 @@ describe("ping server", () => {
   it("reads a typed URL as its host, keeps the old one on junk", () => {
     const root = editor(phoneHtml(DEFAULT_LAYOUT, "", "www.google.com", true));
     const input = root.querySelector<HTMLInputElement>("#ping-custom")!;
-    expect(readPing(root)).toEqual({ custom: true, host: null, error: false });
+    expect(readPing(root)).toEqual({
+      custom: true,
+      host: null,
+      error: false,
+      typed: "",
+    });
     input.value = "https://status.example.com/x";
     expect(readPing(root).host).toBe("status.example.com");
     input.value = "not a host";
-    expect(readPing(root)).toEqual({ custom: true, host: null, error: true });
+    expect(readPing(root)).toEqual({
+      custom: true,
+      host: null,
+      error: true,
+      typed: "not a host",
+    });
+  });
+
+  it("keeps invalid typed text in the input", () => {
+    const html = phoneHtml(
+      DEFAULT_LAYOUT,
+      "",
+      "1.1.1.1",
+      true,
+      true,
+      "bad host",
+    );
+    const root = editor(html);
+    expect(root.querySelector<HTMLInputElement>("#ping-custom")!.value).toBe(
+      "bad host",
+    );
+    expect(root.querySelector(".error")).not.toBeNull();
+  });
+
+  it("a typed preset host picks the preset", () => {
+    const root = editor(phoneHtml(DEFAULT_LAYOUT, "", "example.com"));
+    root.querySelector<HTMLInputElement>("#ping-custom")!.value = "1.1.1.1";
+    const r = readPing(root);
+    expect(r).toEqual({
+      custom: false,
+      host: "1.1.1.1",
+      error: false,
+      typed: "",
+    });
+    const again = editor(phoneHtml(DEFAULT_LAYOUT, "", r.host!, r.custom));
+    expect(again.querySelector<HTMLSelectElement>("#ping")!.value).toBe(
+      "1.1.1.1",
+    );
+    expect(again.querySelector("#ping-custom")).toBeNull();
   });
 
   it("shows the error line", () => {
