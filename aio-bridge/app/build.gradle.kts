@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":sdk"))
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.android.gms:play-services-wearable:20.0.1") // the watch app's battery (Data Layer)
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
     implementation("com.google.protobuf:protobuf-javalite:4.37.1")
 

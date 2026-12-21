@@ -8,6 +8,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable
 import android.net.nsd.NsdManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -24,10 +25,20 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mosherif.aiobridge.core.Bridge
 import com.mosherif.aiobridge.core.BridgeService
 import com.mosherif.aiobridge.hub.Approvals
 import com.mosherif.aiobridge.hub.Grant
+import com.mosherif.aiobridge.pair.Check
+import com.mosherif.aiobridge.pair.Offer
+import com.mosherif.aiobridge.pair.Pairing
+import com.mosherif.aiobridge.pair.Qr
 import com.mosherif.aiobridge.tv.InvalidCodeException
 import com.mosherif.aiobridge.tv.TvController
 import com.mosherif.aiobridge.tv.TvState
@@ -41,7 +52,9 @@ class MainActivity : Activity() {
     private val tv by lazy { TvController.get(this) }
     private val hub by lazy { Bridge.hub(this) }
     private val registry by lazy { Bridge.registry(this) }
+    private val pairing by lazy { Bridge.pairing(this) }
     private val main = Handler(Looper.getMainLooper())
+    private val manual = HashSet<String>() // panels showing the typed url/token boxes
 
     private lateinit var panels: LinearLayout
     private var open: String? = null // the expanded panel's key
@@ -113,6 +126,7 @@ class MainActivity : Activity() {
         registry.rescan()
         main.post(refresh)
         discovery = tv.discover { name, host -> main.post { found[host] = name } }
+        pairing.found.onChange = { main.post { shown = "" } }
     }
 
     override fun onPause() {
@@ -121,6 +135,7 @@ class MainActivity : Activity() {
         discovery?.let { tv.stopDiscovery(it) }
         discovery = null
         found.clear()
+        pairing.found.onChange = null
     }
 
     // --- building blocks -------------------------------------------------------------------------------------------
@@ -336,7 +351,8 @@ class MainActivity : Activity() {
         val grants = hub.tokens.list()
         val key =
             listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
-                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost, asking, tvError,
+                checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost,
+                pairing.found.list("pc"), pairing.found.list("agent"), pairing.saved("pc"), pairing.saved("agent"), manual, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
         shown = key
@@ -375,7 +391,7 @@ class MainActivity : Activity() {
     private fun agentPanel(): View {
         val on = AgentListener.on(this)
         val switch = toggle(on, "Show your agent's task notifications") { AgentListener.setOn(this, it) }
-        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch, AgentListener.pairedHost(this)) {
+        return panel("agent", "Agent notifications", if (on) AgentListener.status else "Off", switch, pairedName("agent")) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -388,22 +404,24 @@ class MainActivity : Activity() {
             val url = field("Server, e.g. http://100.84.78.41:18789", AgentListener.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
             val token =
                 field(if (AgentListener.hasToken(this)) "Token saved (type to replace)" else "Token (even-agent's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-            listOf(
-                text("When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small),
-                url,
-                token,
-                button("Save") {
-                    AgentListener.save(this, url.text.toString(), token.text.toString())
-                    getSharedPreferences("agent", MODE_PRIVATE).edit().remove("paired_host").apply()
-                    shown = ""
-                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
-            )
+            val intro = text("When your agent finishes a background task, or needs your OK, you get a notification here, and on your glasses. This phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small)
+            listOf(intro) + pairViews("agent", "Start even-agent with AIO_TAILNET=1, or scan the QR from http://<your PC's Tailscale IP>:18789/pair on your PC.") {
+                listOf(
+                    url,
+                    token,
+                    button("Save") {
+                        AgentListener.save(this, url.text.toString(), token.text.toString())
+                        getSharedPreferences("agent", MODE_PRIVATE).edit().remove("paired_host").apply()
+                        shown = ""
+                    }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                )
+            }
         }
     }
 
     /** aio-server on the PC: PC Stats for the glasses, over Tailscale. Always available, like Battery; the status is the last call's. */
     private fun pcPanel(): View =
-        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null, PcModule.pairedHost(this)) {
+        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null, pairedName("pc")) {
             fun field(hint: String, value: String, type: Int) =
                 EditText(this).apply {
                     this.hint = hint
@@ -416,17 +434,80 @@ class MainActivity : Activity() {
             val url = field("Server, e.g. http://100.84.78.41:18795", PcModule.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
             val token =
                 field(if (PcModule.hasToken(this)) "Token saved (type to replace)" else "Token (aio-server's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-            listOf(
-                text("Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small),
-                url,
-                token,
-                button("Save") {
-                    PcModule.save(this, url.text.toString(), token.text.toString())
-                    getSharedPreferences("pc", MODE_PRIVATE).edit().remove("paired_host").apply()
-                    shown = ""
-                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
-            )
+            val intro = text("Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small)
+            listOf(intro) + pairViews("pc", "Start aio-server with AIO_TAILNET=1, or scan the QR from http://127.0.0.1:18795/pair on your PC.") {
+                listOf(
+                    url,
+                    token,
+                    button("Save") {
+                        PcModule.save(this, url.text.toString(), token.text.toString())
+                        getSharedPreferences("pc", MODE_PRIVATE).edit().remove("paired_host").apply()
+                        shown = ""
+                    }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+                )
+            }
         }
+
+    /** "Paired with <this>" for a panel: the paired host, or the url's host for a typed setup; null when not paired. */
+    private fun pairedName(app: String) = pairing.saved(app)?.let { it.pairedHost ?: Uri.parse(it.url).host ?: it.url }
+
+    /** The shared pairing body: found PCs with Pair, Forget when paired, Scan QR code, and Enter manually. */
+    private fun pairViews(app: String, emptyHint: String, manualFields: () -> List<View>): List<View> {
+        val saved = pairing.saved(app)
+        val rows = pairing.found.list(app).filterNot { Pairing.samePc(saved, it) }.map { o ->
+            listRow(o.host.ifEmpty { "Your PC" }, Uri.parse(o.url).host, button("Pair") {
+                pairing.pair(o)
+                shown = ""
+            })
+        }
+        val views = mutableListOf<View>()
+        if (saved != null) {
+            val name = pairedName(app)!!
+            views += listRow("Paired with $name", null, button("Forget") { confirmForgetPc(app, name) })
+        }
+        if (rows.isNotEmpty()) views += listBox(rows)
+        else if (saved == null) views += listBox(listOf(listRow("Looking for your PC…", emptyHint, null)))
+        views += button("Scan QR code") { scan(app) }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        views += button("Enter manually") {
+            if (!manual.add(app)) manual.remove(app)
+            shown = ""
+        }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }
+        if (app in manual) views += manualFields()
+        return views
+    }
+
+    private fun confirmForgetPc(app: String, name: String) =
+        AlertDialog.Builder(this)
+            .setTitle("Forget $name?")
+            .setMessage("This phone stops using it until you pair again.")
+            .setPositiveButton("Forget") { _, _ ->
+                pairing.forget(app)
+                shown = ""
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+
+    private fun scan(app: String) {
+        val noPlay = { Toast.makeText(this, "Scanning needs Google Play services; use Enter manually", Toast.LENGTH_LONG).show() }
+        if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(this) != ConnectionResult.SUCCESS) return noPlay()
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        GmsBarcodeScanning.getClient(this, options).startScan()
+            .addOnSuccessListener { code ->
+                when (val r = Qr.parse(code.rawValue ?: "", app)) {
+                    is Check.Ok -> {
+                        pairing.pair(r.offer)
+                        shown = ""
+                    }
+                    is Check.No ->
+                        Toast.makeText(
+                            this,
+                            if (r.status == 409) "That code is for ${if (app == "pc") "Agent notifications" else "PC Stats"}" else "That isn't an AIO Bridge pairing code",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                }
+            }
+            .addOnFailureListener { noPlay() }
+    }
 
     private fun tvPanel(state: TvState?): View {
         val on = registry.builtinOn("tv")
