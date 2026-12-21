@@ -57,6 +57,36 @@ describe("Player", () => {
     p.lyricsFor("b", { source: "ytmusic", lines: [{ ms: 0, text: "new" }] });
     expect(p.render(0).lyric1).toBe("new");
   });
+  it("lyricsReplyForAnotherTrackDropped", () => {
+    const p = new Player();
+    p.apply(B);
+    // asked while B showed, but the phone answered for A (the track moved during the lookup)
+    p.lyricsFor("b", {
+      artId: "a",
+      source: "lrclib",
+      lines: [{ ms: 0, text: "old" }],
+    });
+    expect(p.render(0).lyric1).toBe("");
+    p.lyricsFor("b", {
+      artId: "b",
+      source: "lrclib",
+      lines: [{ ms: 0, text: "new" }],
+    });
+    expect(p.render(0).lyric1).toBe("new");
+  });
+  it("mediaOffMessage", () => {
+    const p = new Player();
+    p.apply(A);
+    p.failed(-32601); // switched off: the hub no longer lists media
+    expect(p.render(0).message).toBe("Media is off in AIO Bridge");
+    p.failed(-32001);
+    expect(p.render(0).message).toBe("Media is off in AIO Bridge");
+    p.failed(2);
+    expect(p.render(0).message).toBe("Nothing playing on your phone");
+    p.failed(-32601);
+    p.apply(A);
+    expect(p.render(0).message).toBe("");
+  });
   it("noLyricsText", () => {
     const p = new Player();
     p.apply(A);

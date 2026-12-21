@@ -27,6 +27,7 @@ const LYRICS_MS = 15_000;
 const CONTROL_MS = 5000;
 const ART_MS = 5000;
 const FAILED_MS = 3000;
+const LYRICS_RETRY_MS = 5000;
 
 // Text boxes 1–7, the cover 8. "message" has no box of its own: it shows in meta, with the rest blank.
 type Box = Exclude<keyof Boxes, "message">;
@@ -174,12 +175,17 @@ function apply(s: State) {
   void render();
 }
 
-async function lyrics(artId: string | undefined) {
+/** A failed call (timeout, bridge briefly gone) is retried once after 5 s if the track is still on; then "No lyrics". */
+async function lyrics(artId: string | undefined, retry = true) {
   let r: Lyrics = { source: null, lines: [] };
   try {
     r = await aio.call<Lyrics>("media.lyrics", {}, LYRICS_MS);
   } catch {
-    // no lyrics: shown as such
+    if (retry)
+      return void setTimeout(
+        () => player.state.artId === artId && void lyrics(artId, false),
+        LYRICS_RETRY_MS,
+      );
   }
   player.lyricsFor(artId, r);
   void render();
@@ -233,9 +239,10 @@ async function follow() {
   }
 }
 
+/** The reply's state may predate the change (controls are async on the phone): `media.state` events show it. */
 async function control(a: Action) {
   try {
-    apply(await aio.call<State>("media.control", { action: a }, CONTROL_MS));
+    await aio.call<State>("media.control", { action: a }, CONTROL_MS);
   } catch (e) {
     if (code(e) === NOT_AUTHORISED) return void pair();
     player.controlFailed(a, Date.now());

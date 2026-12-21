@@ -13,7 +13,11 @@ import {
 } from "./view";
 
 export type Action = (typeof ACTIONS)[number];
-export type Lyrics = { source: "ytmusic" | "lrclib" | null; lines: Line[] };
+export type Lyrics = {
+  artId?: string; // the track the phone looked up
+  source: "ytmusic" | "lrclib" | null;
+  lines: Line[];
+};
 export type Boxes = {
   meta: string;
   progress: string;
@@ -41,20 +45,22 @@ export class Player {
   sel: Sel = 1; // toggle
   lines: Line[] | null = null; // null until this track's lyrics arrive
   error = "";
-  accessOff = false;
+  off = ""; // the message for a media.* error, until the next state
   note = ""; // connection or pairing text from main.ts; shown instead of everything
   private errorUntil = 0;
 
   apply(s: State) {
     if (s.artId !== this.state.artId) this.lines = null;
     this.state = s;
-    this.accessOff = false;
+    this.off = "";
   }
 
-  /** A media.* error: code 1 is notification access off, anything else nothing playing. */
+  /** A media.* error: 1 is notification access off, -32601/-32001 the module switched off or gone (hub codes), else nothing playing. */
   failed(code: number) {
     this.apply({ available: false });
-    this.accessOff = code === 1;
+    if (code === 1) this.off = "Allow notification access in AIO Bridge";
+    else if (code === -32601 || code === -32001)
+      this.off = "Media is off in AIO Bridge";
   }
 
   /** The action a tap runs, or null when only a message shows. */
@@ -71,14 +77,15 @@ export class Player {
     this.errorUntil = now + FAILED_MS;
   }
 
-  /** Lyrics fetched for `artId`; dropped when the track changed meanwhile. */
+  /** Lyrics asked for `artId` (the reply says which track the phone looked up); dropped when the track changed meanwhile. */
   lyricsFor(artId: string | undefined, r: Lyrics) {
-    if (artId === this.state.artId) this.lines = r.source ? r.lines : [];
+    if ((r.artId ?? artId) === this.state.artId)
+      this.lines = r.source ? r.lines : [];
   }
 
   private message(): string {
     if (this.note) return this.note;
-    if (this.accessOff) return "Allow notification access in AIO Bridge";
+    if (this.off) return this.off;
     return this.state.available ? "" : "Nothing playing on your phone";
   }
 
