@@ -49,7 +49,7 @@ def gallery(p, items, w=576, h=288, ext="png"):
     )
 
 
-for p in ["tv-remote", "battery", "pc-stats", "smartthings"]:
+for p in ["tv-remote", "battery", "pc-stats", "smartthings", "youtube-music"]:
     cover(p)
 gallery(
     "tv-remote",
@@ -85,6 +85,15 @@ gallery(
         ("2-switch.png", "Swipe to a tile, tap to switch it"),
         ("3-page-two.png", "More than 6 picks: page two"),
         ("4-big-tiles.png", "3 × 1 layout"),
+    ],
+)
+gallery(
+    "youtube-music",
+    [
+        ("1-playing.png", "Cover, wave progress, synced lyrics"),
+        ("2-paused.png", "Paused: tap plays"),
+        ("4-arabic.png", "Arabic title and lyrics as pictures"),
+        ("5-break.png", "Instrumental break"),
     ],
 )
 print("ok")

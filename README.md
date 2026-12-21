@@ -33,12 +33,13 @@ the reaching), and **aio/1**, the open protocol between them, so any app can add
 <img src="docs/assets/gallery.png" alt="TV Remote, Battery Status, PC Stats and SmartThings Hub on the 576×288 G2 display" width="100%">
 </div>
 
-| Plugin                                                                                                                                       | What you get on the lenses                                                                                  | Needs                                                   |
-| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| <img src="docs/assets/icons/tv-remote.png" width="24" height="24" align="top" alt=""> **[TV Remote](plugins/tv-remote/README.md)**           | A Google TV remote: swipe to navigate, tap for OK, hold to cycle modes (arrows, volume, power, home, back). | A Google TV paired in AIO Bridge                        |
-| <img src="docs/assets/icons/battery.png" width="24" height="24" align="top" alt=""> **[Battery Status](plugins/battery/README.md)**          | Battery rings for the phone, glasses, R1 ring, earbuds and watch, plus a dashboard widget.                  | AIO Bridge only                                         |
-| <img src="docs/assets/icons/pc-stats.png" width="24" height="24" align="top" alt=""> **[PC Stats](plugins/pc-stats/README.md)**              | 12 live PC metrics (CPU, GPU, RAM, ping, FPS…) with 60 s sparklines, in a grid you lay out on the phone.    | [aio-server](aio-server/README.md) on the PC, Tailscale |
-| <img src="docs/assets/icons/smartthings.png" width="24" height="24" align="top" alt=""> **[SmartThings Hub](plugins/smartthings/README.md)** | Your SmartThings switches as bulb tiles in four layouts; swipe and tap to switch them.                      | SmartThings sign-in in AIO Bridge                       |
+| Plugin                                                                                                                                                               | What you get on the lenses                                                                                           | Needs                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| <img src="docs/assets/icons/tv-remote.png" width="24" height="24" align="top" alt="">&nbsp;**[TV&nbsp;Remote](plugins/tv-remote/README.md)**                         | A Google TV remote: swipe to navigate, tap for OK, hold to cycle modes (arrows, volume, power, home, back).          | A Google TV paired in AIO Bridge                        |
+| <img src="docs/assets/icons/battery.png" width="24" height="24" align="top" alt="">&nbsp;**[Battery&nbsp;Status](plugins/battery/README.md)**                        | Battery rings for the phone, glasses, R1 ring, earbuds and watch, plus a dashboard widget.                           | AIO Bridge only                                         |
+| <img src="docs/assets/icons/pc-stats.png" width="24" height="24" align="top" alt="">&nbsp;**[PC&nbsp;Stats](plugins/pc-stats/README.md)**                            | 12 live PC metrics (CPU, GPU, RAM, ping, FPS…) with 60 s sparklines, in a grid you lay out on the phone.             | [aio-server](aio-server/README.md) on the PC, Tailscale |
+| <img src="docs/assets/icons/smartthings.png" width="24" height="24" align="top" alt="">&nbsp;**[SmartThings&nbsp;Hub](plugins/smartthings/README.md)**               | Your SmartThings switches as bulb tiles in four layouts; swipe and tap to switch them.                               | SmartThings sign-in in AIO Bridge                       |
+| <img src="docs/assets/icons/youtube-music.png" width="24" height="24" align="top" alt="">&nbsp;**[YouTube&nbsp;Music&nbsp;Player](plugins/youtube-music/README.md)** | What's playing on the phone with synced lyrics; previous, play/pause, next and volume. Any app's media player works. | Media with notification access in AIO Bridge            |
 
 ## <img src="docs/assets/icons/account_tree.svg" width="26" height="26" align="top" alt=""> How it works
 
@@ -51,7 +52,7 @@ the reaching), and **aio/1**, the open protocol between them, so any app can add
    OpenRPC manifests so `rpc.discover` tells a plugin exactly what each module offers.
 3. The first time a plugin connects, you approve it on the phone (**Allow `<plugin>` to use `<modules>`?**). You can take
    access back any time in the **Access** panel.
-4. AIO Bridge does the work: TV keys over your Wi-Fi, SmartThings calls, PC metrics over Tailscale, and uploads to the
+4. AIO Bridge does the work: TV keys over your Wi-Fi, SmartThings calls, media controls and lyrics, PC metrics over Tailscale, and uploads to the
    **[relay](relay/README.md)** because dashboard widgets need an HTTPS address.
 
 ## <img src="docs/assets/icons/rocket_launch.svg" width="26" height="26" align="top" alt=""> Quick start
@@ -65,12 +66,13 @@ the reaching), and **aio/1**, the open protocol between them, so any app can add
    [aio-bridge/README.md](aio-bridge/README.md).
 2. **Switch on the panels** you want and finish their setup:
 
-   | Plugin          | Setup in AIO Bridge                                                                             |
-   | --------------- | ----------------------------------------------------------------------------------------------- |
-   | TV Remote       | **Google TV** panel → find your TV → enter the code it shows                                    |
-   | Battery Status  | Nothing more: works right away                                                                  |
-   | PC Stats        | Start [aio-server](aio-server/README.md) on the PC, then tap **Pair** in the **PC Stats** panel |
-   | SmartThings Hub | **SmartThings** panel → sign in                                                                 |
+   | Plugin               | Setup in AIO Bridge                                                                             |
+   | -------------------- | ----------------------------------------------------------------------------------------------- |
+   | TV Remote            | **Google TV** panel → find your TV → enter the code it shows                                    |
+   | Battery Status       | Nothing more: works right away                                                                  |
+   | PC Stats             | Start [aio-server](aio-server/README.md) on the PC, then tap **Pair** in the **PC Stats** panel |
+   | SmartThings Hub      | **SmartThings** panel → sign in                                                                 |
+   | YouTube Music Player | **Media** panel → **Turn on** notification access                                               |
 
 3. **Open the plugin** on your glasses. They say **Tap Allow on your phone**: tap **Allow** in AIO Bridge. Done.
 
@@ -128,6 +130,7 @@ even-labs/
 │   ├── battery/         Battery Status
 │   ├── pc-stats/        PC Stats
 │   ├── smartthings/     SmartThings Hub
+│   ├── youtube-music/   YouTube Music Player
 │   └── aio-client/      one-file TypeScript client for aio/1
 ├── protocol/            aio/1 spec, JSON schemas and examples
 ├── aio-server/          PC metrics server (Node, no dependencies) · port 18795

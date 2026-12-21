@@ -9,34 +9,36 @@ const TRACKS: Track[] = [
     shade: 200,
   },
   { title: "Paper Lanterns", artist: "Test Artist", artId: "b", shade: 120 },
-  { title: "أغنية تجريبية", artist: "فنان تجريبي", artId: "c", shade: 60 },
+  { title: "ليل المدينة", artist: "فرقة تجريبية", artId: "c", shade: 160 },
 ];
+// Made-up lines (no real song's lyrics); an empty one is an instrumental break.
 const LYRICS = [
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-].map((n, i) => ({
-  ms: i * 4000,
-  text: n === "three" ? "" : `Test lyric line ${n}`, // an instrumental break
-}));
-// Placeholder Arabic ("test line one" …), long enough to wrap onto the picture's second line.
-const ARABIC = ["الأول", "الثاني", "الثالث", "الرابع"].map((n, i) => ({
-  ms: i * 4000,
-  text: `هذا هو السطر التجريبي ${n} في هذه الأغنية الطويلة`,
-}));
+  "Static on the dashboard, city fading out",
+  "Every light a question I can't ask aloud",
+  "",
+  "Tune me to the frequency you left behind",
+  "Midnight signal, play it one more time",
+  "Running every red light just to hear you clear",
+  "Midnight signal, are you still out there",
+  "Hold the note until the morning finds us here",
+].map((text, i) => ({ ms: i * 12000, text }));
+// Made-up Arabic lines, long enough to wrap onto the picture's second line.
+const ARABIC = [
+  "أضواء المدينة تنام على كتف الليل الطويل",
+  "وأنا أمشي وحدي أعدّ النجوم في السماء",
+  "يا ليل خذني إلى حيث يبدأ الصباح",
+  "واترك لي أغنية صغيرة في الطريق",
+].map((text, i) => ({ ms: i * 12000, text }));
 const MAX = 15;
 
 /** Dev only (`?fake`): an in-memory media module, since the simulator has no AIO Bridge. */
 export function fakeAio(): Aio {
-  let i = 0;
+  // ?track=2 starts on the Arabic track, ?at=9000 at 0:09 (for store screenshots).
+  const q = new URLSearchParams(location.search);
+  let i = +(q.get("track") ?? 0) % TRACKS.length;
   let playing = true;
   let volume = 8;
-  let pos = 0;
+  let pos = +(q.get("at") ?? 0);
   let at = Date.now();
   let seq = 0;
   let wake: (() => void) | null = null;
@@ -56,17 +58,22 @@ export function fakeAio(): Aio {
     artId: TRACKS[i].artId,
     app: "YouTube Music",
   });
+  // A record: grooves around a light label, one shade per track.
   const art = () => {
     const c = document.createElement("canvas");
     c.width = c.height = 100;
     const g = c.getContext("2d")!;
     g.fillStyle = "#000";
     g.fillRect(0, 0, 100, 100);
-    const v = TRACKS[i].shade;
-    g.fillStyle = `rgb(${v},${v},${v})`;
-    g.beginPath();
-    g.arc(50, 50, 40, 0, Math.PI * 2);
-    g.fill();
+    const ring = (r: number, v: number) => {
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.beginPath();
+      g.arc(50, 50, r, 0, Math.PI * 2);
+      g.fill();
+    };
+    for (let r = 48; r > 18; r -= 3) ring(r, r % 2 ? 70 : 40);
+    ring(17, TRACKS[i].shade + 60);
+    ring(3, 0);
     return c.toDataURL("image/png").split(",")[1];
   };
   const control = (a: string) => {
