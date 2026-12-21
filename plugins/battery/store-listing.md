@@ -53,7 +53,7 @@ current terms. Questions: contact the developer through the Even Hub store page.
 
 ## Assets
 
-- Cover: `screenshots/0-cover.png` (576×288, the size Even Hub requires, same as the screenshots)
+- Cover: `screenshots/0-cover.png` (576×288, the size Even Hub requires, same as the screenshots); `0-cover-alt.png` is the same in the TV Remote cover layout (gauge cut from `1-live-glasses.png`, pixel icon, title)
 - Screenshots (store): only original Even simulator captures, 576×288 RGBA, green on transparent, unedited:
   `screenshots/1-live-glasses.png`, `2-ring-glasses.png`, `3-low-glasses.png`. Review rejected a built image
   (non-green pixels, not a simulator capture); the simulator can't show widgets, so no widget screenshot goes in.
