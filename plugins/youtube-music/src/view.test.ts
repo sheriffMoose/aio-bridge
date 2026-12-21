@@ -46,15 +46,18 @@ describe("view", () => {
     expect(progressText(0, 0)).toMatch(/0:00$/);
     expect(progressText(0, 0)).not.toContain("/");
     expect(progressText(102_000, 200_000)).toMatch(/1:42 \/ 3:20$/);
-    expect(getTextWidth(progressText(102_000, 200_000))).toBeLessThanOrEqual(
-      428,
-    );
+    // every second of a long track fits the box less its margin (the simulator cut "3:20" off at 429 px)
+    for (let ms = 0; ms <= 600_000; ms += 1_000)
+      expect(getTextWidth(progressText(ms, 600_000))).toBeLessThanOrEqual(420);
   });
   it("controlsText", () => {
     expect(controlsText(1, true, 80)).toMatch(/^\|◀ +【‖】 +▶\| +− 80% \+$/);
     expect(controlsText(4, false, 0)).toMatch(/▶ .*【\+】$/);
     expect(controlsText(3, false, 5)).toContain("【−】");
-    expect(getTextWidth(controlsText(1, true, 80))).toBeLessThanOrEqual(428);
+    for (const sel of [0, 1, 2, 3, 4] as const)
+      expect(getTextWidth(controlsText(sel, true, 100))).toBeLessThanOrEqual(
+        420,
+      );
   });
   it("volPct", () => {
     expect(volPct({ available: true, volume: 7, maxVolume: 15 })).toBe(47);

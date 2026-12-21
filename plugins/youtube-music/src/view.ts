@@ -17,8 +17,7 @@ export type State = {
 export type Line = { ms: number; text: string };
 export const ACTIONS = ["prev", "toggle", "next", "volDown", "volUp"] as const;
 
-const WIDTH = 428; // the progress and controls boxes: x 132 → 560, no padding
-const SPACE = getTextWidth(" ");
+const WIDTH = 428 - 8; // the progress and controls boxes (x 132 → 560), less a margin for firmware rounding
 const PATTERN = "▃▅▇▅▄▆▂▅▇▄";
 
 export const move = (sel: Sel, dir: 1 | -1): Sel =>
@@ -45,10 +44,10 @@ export function wave(pos: number, dur: number, cols: number): string {
 
 /** `left`, then spaces, then `right` ending at ≤ width px. */
 function rightAlign(left: string, right: string, width: number): string {
-  const gap = Math.floor(
-    (width - getTextWidth(left) - getTextWidth(right)) / SPACE,
-  );
-  return left + " ".repeat(Math.max(1, gap)) + right;
+  // Whole-line measure: kerning makes the parts' sum differ from the line (the simulator cut "3:20" off).
+  let gap = 1;
+  while (getTextWidth(left + " ".repeat(gap + 1) + right) <= width) gap++;
+  return left + " ".repeat(gap) + right;
 }
 
 export function progressText(pos: number, dur: number): string {
