@@ -28,9 +28,10 @@ after Dec 30, 2024 expire after 24 hours.
 - **Glasses:** a list of his favorite devices, one per line: `● MO Outlet   on` / `○ FO Ceiling  off`, offline devices
   marked `offline`. Scroll moves the cursor, tap toggles the selected device (line shows `…` until SmartThings confirms,
   then the new state). States refresh every 5 s while the plugin is open. Double-tap exits (store rule).
-- **Phone page:** every switchable device grouped by room (like the spike page), a star to add or remove it from the
-  glasses list, drag to reorder. Saved in the SDK's local storage. Default: no favorites → glasses say "Pick devices on
-  your phone".
+- **Phone page (his decision, Dec 21):** the plugin's phone page lists the devices and he selects which ones show on the
+  glasses. Proposal for how: every switchable device grouped by room (like the spike page), a star to add or remove it
+  from the glasses list, drag to reorder. Saved in the SDK's local storage. Default: no favorites → glasses say "Pick
+  devices on your phone".
 - v1 is switches only (`switch` capability). Locks, thermostat, dimming and scenes are non-goals for v1; locks stay out
   on purpose (no unlocking the back door from a mis-tap).
 
@@ -61,7 +62,7 @@ after Dec 30, 2024 expire after 24 hours.
 ## Open questions for him
 
 1. Approach 1, 2 or 3?
-2. Which devices are the first favorites (to seed testing)?
+2. Which devices to select first for testing (he picks them on the phone page)?
 3. Is 5 s polling fine, or does he want instant updates (would need SmartThings subscriptions, much more work)?
 
 ## Left to the builder
