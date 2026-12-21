@@ -15,7 +15,8 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
   host or URL, such as your game server. Your PC pings it every 2 seconds
 - Tap to switch between tiles and text; double tap to exit
 - Dashboard widget: your first four tiles with a one-hour trend on the Even dashboard, and the other stats when you
-  expand it. Refreshes about once a minute while AIO Bridge runs
+  expand it. Refreshes about once a minute while AIO Bridge runs: while PC Stats is allowed in AIO Bridge, aio-server
+  briefly samples your PC once a minute for it
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
 GPU, reachable from your phone (for example over Tailscale). Enter the PC's address and token in AIO Bridge → PC Stats.
@@ -35,7 +36,7 @@ The dashboard widget can't reach your phone directly (Even Hub widgets need a pu
 sends the widget's pictures of your PC stats (the figures above, as images and text) to a small relay run by the
 developer on Cloudflare, about once a minute. It is stored under a one-way hash of the access key, and the widget
 fetches it with that key. Nothing else is sent: no account, no location, no phone or PC identifiers. The relay keeps
-only the latest copy. Revoking PC Stats in AIO Bridge stops the uploads.
+only the latest copy. Revoking PC Stats in AIO Bridge stops the uploads, but the relay keeps the last copy it received.
 
 The access key AIO Bridge gives PC Stats and your layout and ping server choices are kept in the app's own storage; the
 key can be revoked in AIO Bridge at any time. AIO Bridge keeps the widget's tile choice and ping server too. No
