@@ -196,7 +196,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-2, -2)
             val pill = GradientDrawable().apply {
                 setColor(accent and 0x00FFFFFF or 0x33000000)
-                cornerRadius = dp(999).toFloat()
+                cornerRadius = dp(8).toFloat()
             }
             background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(accent and 0x00FFFFFF or 0x4D000000), pill, null)
             setOnClickListener { onClick() }
