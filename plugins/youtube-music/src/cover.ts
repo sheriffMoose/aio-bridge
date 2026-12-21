@@ -13,15 +13,23 @@ export async function coverPng(png: Uint8Array): Promise<number[]> {
   const g = c.getContext("2d")!;
   g.drawImage(bmp, 0, 0, SIZE, SIZE);
   bmp.close();
-  const d = g.getImageData(0, 0, SIZE, SIZE).data;
-  // luminance, snapped to the display's 16 levels
-  const grey = new Uint8Array(SIZE * SIZE).map(
+  return canvasPng(g, SIZE, SIZE);
+}
+
+/** A canvas as the glasses' 16-grey PNG: luminance, snapped to the display's 16 levels. */
+export async function canvasPng(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+): Promise<number[]> {
+  const d = g.getImageData(0, 0, w, h).data;
+  const grey = new Uint8Array(w * h).map(
     (_, i) =>
       Math.round(
         (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 17,
       ) * 17,
   );
-  return Array.from(await greyPng(grey, SIZE, SIZE));
+  return Array.from(await greyPng(grey, w, h));
 }
 
 /** The cover to send: `load`'s (null = stale, send nothing), or black when loading fails, never the old track's. */

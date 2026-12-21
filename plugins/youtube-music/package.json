@@ -1,6 +1,6 @@
 {
   "name": "youtube-music",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "scripts": {
     "test": "vitest run",
     "dev": "vite --host",

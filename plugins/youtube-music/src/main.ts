@@ -18,6 +18,7 @@ import {
 } from "../../aio-client/aio-client";
 import { coverOrBlack, coverPng } from "./cover";
 import { greyPng } from "./png";
+import { PIC_H, PIC_W, textPicture } from "./picture";
 import { Player, type Action, type Boxes, type Lyrics } from "./player";
 import type { State } from "./view";
 
@@ -29,7 +30,7 @@ const ART_MS = 5000;
 const FAILED_MS = 3000;
 const LYRICS_RETRY_MS = 5000;
 
-// Text boxes 1–7, the cover 8. "message" has no box of its own: it shows in meta, with the rest blank.
+// Text boxes 1–7, the cover 8, Arabic pictures 9–10. "message" has no box of its own: it shows in meta, with the rest blank.
 type Box = Exclude<keyof Boxes, "message">;
 const BOXES: [Box, number, number, number, number, number][] = [
   ["meta", 2, 132, 8, 428, 64],
@@ -40,6 +41,12 @@ const BOXES: [Box, number, number, number, number, number][] = [
   ["error", 7, 16, 248, 544, 30],
 ];
 const COVER_ID = 8;
+// Arabic title and lyric pictures, right-aligned over the meta and lyric boxes (x + w = 560).
+// They sit behind the text (zOrderIndex): black while unused, so the text shows; the text box blank while used.
+const PICS = [
+  ["lyricPic", "lyric", 9, 272, 170],
+  ["titlePic", "title", 10, 272, 8],
+] as const;
 const LYRIC2_BRIGHTNESS = 2; // the next lyric line, dimmer than the current one (4)
 
 let bridge: EvenAppBridge;
@@ -49,7 +56,7 @@ let denied = false;
 
 const page = () =>
   new CreateStartUpPageContainer({
-    containerTotalNum: BOXES.length + 2,
+    containerTotalNum: BOXES.length + 2 + PICS.length,
     textObject: [
       // Gestures go to an invisible box holding one dot (as in TV Remote).
       new TextContainerProperty({
@@ -61,6 +68,7 @@ const page = () =>
         height: 0,
         isEventCapture: 1,
         content: ".",
+        zOrderIndex: 20,
       }),
       ...BOXES.map(
         ([name, id, x, y, w, h]) =>
@@ -73,6 +81,7 @@ const page = () =>
             height: h,
             isEventCapture: 0,
             content: " ",
+            zOrderIndex: 10 + id,
             ...(name === "lyric2" ? { textColor: LYRIC2_BRIGHTNESS } : {}),
           }),
       ),
@@ -85,7 +94,20 @@ const page = () =>
         yPosition: 16,
         width: 100,
         height: 100,
+        zOrderIndex: 1,
       }),
+      ...PICS.map(
+        ([name, , id, x, y]) =>
+          new ImageContainerProperty({
+            containerID: id,
+            containerName: name,
+            xPosition: x,
+            yPosition: y,
+            width: PIC_W,
+            height: PIC_H,
+            zOrderIndex: id - 7,
+          }),
+      ),
     ],
   });
 
@@ -93,6 +115,8 @@ const page = () =>
 const sent: Record<string, string> = {};
 let sentArt: string | undefined = "";
 let black: number[] | null = null;
+let blackPic: number[] | null = null;
+const sentPic: Record<string, string> = {}; // "" = black (as built)
 
 /** The text each box should show now. */
 function texts(): Record<Box, string> {
@@ -117,7 +141,31 @@ async function renderOnce() {
     );
     if (ok) sent[name] = content;
   }
-  // The cover, after the text: about a second over Bluetooth. Black while nothing (or a message) shows.
+}
+
+/** Pictures and the cover: about a second each over Bluetooth, so they never hold up the text (the clock). */
+async function imagesOnce() {
+  // The lyric first, as it changes most. (about a second each): the lyric first, as it changes most.
+  const pics = player.pictures(Date.now());
+  for (const [name, key, id] of PICS) {
+    const text = pics[key];
+    if (text === (sentPic[name] ?? "")) continue;
+    const imageData = text
+      ? await textPicture(text)
+      : (blackPic ??= Array.from(
+          await greyPng(new Uint8Array(PIC_W * PIC_H), PIC_W, PIC_H),
+        ));
+    const r = await bridge.updateImageRawData(
+      new ImageRawDataUpdate({
+        containerID: id,
+        containerName: name,
+        imageData,
+      }),
+    );
+    if (r === ImageRawDataUpdateResult.success) sentPic[name] = text;
+    else console.error(`YouTube Music: ${name} refused: ${r}`);
+  }
+  // The cover. Black while nothing (or a message) shows.
   const s = player.state;
   const want = player.render(Date.now()).message ? undefined : s.artId;
   if (want === sentArt) return;
@@ -149,22 +197,31 @@ async function renderOnce() {
   else console.error(`YouTube Music: cover refused: ${r}`);
 }
 
-let busy = false;
-let again = false;
-/** One send at a time; a request while busy redraws once afterwards with the latest state. */
-async function render() {
-  if (busy) return void (again = true);
-  busy = true;
-  try {
-    do {
-      again = false;
-      await renderOnce();
-    } while (again);
-  } catch (e) {
-    console.error("YouTube Music: render failed", e);
-  } finally {
-    busy = false;
-  }
+/** One send at a time per queue; a request while busy runs once more afterwards with the latest state. */
+function queue(once: () => Promise<void>) {
+  let busy = false;
+  let again = false;
+  const run = async (): Promise<void> => {
+    if (busy) return void (again = true);
+    busy = true;
+    try {
+      do {
+        again = false;
+        await once();
+      } while (again);
+    } catch (e) {
+      console.error("YouTube Music: render failed", e);
+    } finally {
+      busy = false;
+    }
+  };
+  return run;
+}
+const renderText = queue(renderOnce);
+const renderImages = queue(imagesOnce);
+function render() {
+  void renderText();
+  void renderImages();
 }
 
 function apply(s: State) {
@@ -280,7 +337,8 @@ function foreground(on: boolean) {
   tick = undefined;
   if (!on) return;
   // Progress and lyrics move from the last known position; paused, nothing moves, so no tick work.
-  tick = setInterval(() => player.state.playing && void render(), 1000);
+  // 4 times a second, so the clock turns within a quarter second of the real one; unchanged text isn't sent.
+  tick = setInterval(() => player.state.playing && render(), 250);
   void readState();
 }
 

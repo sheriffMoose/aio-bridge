@@ -9,6 +9,7 @@ const TRACKS: Track[] = [
     shade: 200,
   },
   { title: "Paper Lanterns", artist: "Test Artist", artId: "b", shade: 120 },
+  { title: "أغنية تجريبية", artist: "فنان تجريبي", artId: "c", shade: 60 },
 ];
 const LYRICS = [
   "one",
@@ -20,6 +21,11 @@ const LYRICS = [
   "seven",
   "eight",
 ].map((n, i) => ({ ms: i * 4000, text: `Test lyric line ${n}` }));
+// Placeholder Arabic ("test line one" …), long enough to wrap onto the picture's second line.
+const ARABIC = ["الأول", "الثاني", "الثالث", "الرابع"].map((n, i) => ({
+  ms: i * 4000,
+  text: `هذا هو السطر التجريبي ${n} في هذه الأغنية الطويلة`,
+}));
 const MAX = 15;
 
 /** Dev only (`?fake`): an in-memory media module, since the simulator has no AIO Bridge. */
@@ -64,7 +70,7 @@ export function fakeAio(): Aio {
     at = Date.now();
     if (a === "toggle") playing = !playing;
     else if (a === "prev" || a === "next") {
-      i = 1 - i;
+      i = (i + (a === "next" ? 1 : TRACKS.length - 1)) % TRACKS.length;
       pos = 0;
     } else if (a === "volDown") volume = Math.max(0, volume - 1);
     else if (a === "volUp") volume = Math.min(MAX, volume + 1);
@@ -81,7 +87,8 @@ export function fakeAio(): Aio {
       if (method === "media.control")
         return control((params as { action: string }).action);
       if (method === "media.art") return { artId: TRACKS[i].artId, png: art() };
-      if (method === "media.lyrics") return { source: "lrclib", lines: LYRICS };
+      if (method === "media.lyrics")
+        return { source: "lrclib", lines: i === 2 ? ARABIC : LYRICS };
       throw new Error(`fake: ${method}`);
     },
     events: async (_topics, onEvent, signal) => {

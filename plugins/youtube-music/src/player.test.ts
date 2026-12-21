@@ -126,4 +126,42 @@ describe("Player", () => {
     p.controlFailed("volUp", 0);
     expect(p.render(0).error).toBe("failed: volume");
   });
+  it("arabicTitleGoesToPicture", () => {
+    const p = new Player();
+    p.apply({ ...A, title: "بلبطة", artist: "حسين الجسمي" });
+    expect(p.render(0).meta).toBe("");
+    expect(p.pictures(0).title).toBe("بلبطة\nحسين الجسمي");
+    p.apply(A);
+    expect(p.render(0).meta).toContain("Song A");
+    expect(p.pictures(0).title).toBe("");
+  });
+  it("arabicLyricsGoToPicture", () => {
+    const p = new Player();
+    p.apply({ ...A, playing: true, positionMs: 0, positionAt: 0 });
+    p.lyricsFor("a", {
+      source: "ytmusic",
+      lines: [
+        { ms: 0, text: "سطر أول" },
+        { ms: 5000, text: "English line" },
+      ],
+    });
+    // any Arabic line puts the whole song in picture mode, English lines included
+    expect(p.render(0).lyric1).toBe("");
+    expect(p.render(0).lyric2).toBe("");
+    expect(p.pictures(1000).lyric).toBe("سطر أول");
+    expect(p.pictures(9000).lyric).toBe("English line");
+  });
+  it("latinLyricsStayText", () => {
+    const p = new Player();
+    p.apply(A);
+    p.lyricsFor("a", { source: "lrclib", lines: [{ ms: 0, text: "Hello" }] });
+    expect(p.render(1000).lyric1).toBe("Hello");
+    expect(p.pictures(1000).lyric).toBe("");
+  });
+  it("messageBlanksPictures", () => {
+    const p = new Player();
+    p.apply({ ...A, title: "بلبطة" });
+    p.note = "Connecting…";
+    expect(p.pictures(0)).toEqual({ title: "", lyric: "" });
+  });
 });

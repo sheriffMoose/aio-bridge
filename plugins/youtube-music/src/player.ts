@@ -28,6 +28,9 @@ export type Boxes = {
   message: string;
 };
 
+/** The glasses font draws no Arabic or Hebrew; such text goes out as a picture (main.ts draws it). */
+const rtl = (t: string) => /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(t);
+
 const META_W = 428;
 const LYRIC_W = 544;
 const FAILED_MS = 3000;
@@ -89,6 +92,23 @@ export class Player {
     return this.state.available ? "" : "Nothing playing on your phone";
   }
 
+  private titlePic = () =>
+    rtl(this.state.title ?? "") || rtl(this.state.artist ?? "");
+  /** Any RTL line puts the whole song in picture mode, so the lyric doesn't flip between picture and text. */
+  private lyricPic = () => !!this.lines?.some((l) => rtl(l.text));
+
+  /** Text for the title and lyric pictures; "" = black (the text box shows instead). */
+  pictures(now: number): { title: string; lyric: string } {
+    if (this.message()) return { title: "", lyric: "" };
+    const s = this.state;
+    return {
+      title: this.titlePic() ? `${s.title ?? ""}\n${s.artist ?? ""}` : "",
+      lyric: this.lyricPic()
+        ? lyricAt(this.lines!, positionNow(s, now))[0]
+        : "",
+    };
+  }
+
   render(now: number): Boxes {
     const message = this.message();
     if (message)
@@ -109,12 +129,15 @@ export class Player {
         : this.lines.length
           ? lyricAt(this.lines, pos)
           : ["No lyrics", ""];
+    const lyricPic = this.lyricPic();
     return {
-      meta: `${fit(s.title ?? "", META_W)}\n${fit(s.artist ?? "", META_W)}`,
+      meta: this.titlePic()
+        ? ""
+        : `${fit(s.title ?? "", META_W)}\n${fit(s.artist ?? "", META_W)}`,
       progress: progressText(pos, s.durationMs ?? 0),
       controls: controlsText(this.sel, !!s.playing, volPct(s)),
-      lyric1: fit(l1, LYRIC_W),
-      lyric2: fit(l2, LYRIC_W),
+      lyric1: lyricPic ? "" : fit(l1, LYRIC_W),
+      lyric2: lyricPic ? "" : fit(l2, LYRIC_W),
       error: now < this.errorUntil ? this.error : "",
       message: "",
     };
