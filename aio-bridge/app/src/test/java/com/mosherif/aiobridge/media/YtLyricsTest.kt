@@ -90,4 +90,14 @@ class YtLyricsTest {
         finder.find(track)
         assertEquals(n, calls.size)
     }
+
+    @Test
+    fun finderDoesNotCacheFailures() {
+        var n = 0
+        val finder = LyricsFinder(YtLyrics { _, _ -> n++; throw IOException("down") }, LrcLib { n++; throw IOException("down") })
+        finder.find(track)
+        val first = n
+        finder.find(track)
+        assertEquals(first * 2, n)
+    }
 }

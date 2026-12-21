@@ -38,7 +38,9 @@ class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private va
     }
 
     @Synchronized
-    fun find(t: Track): Pair<String?, List<Line>> = cache.getOrPut("${t.title}|${t.artist}|${t.durationMs}") {
+    fun find(t: Track): Pair<String?, List<Line>> {
+        val key = "${t.title}|${t.artist}|${t.durationMs}"
+        cache[key]?.let { return it }
         var failed = false
         fun attempt(f: () -> List<Line>?): List<Line>? = try {
             f()
@@ -47,8 +49,10 @@ class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private va
             failed = true
             null
         }
-        attempt { yt.synced(t.videoId, t.title, t.artist) }?.let { return@getOrPut "ytmusic" to it }
-        attempt { lrc.synced(t.title, t.artist, t.album, t.durationMs) }?.let { return@getOrPut "lrclib" to it }
-        null to emptyList()
+        attempt { yt.synced(t.videoId, t.title, t.artist) }?.let { return remember(key, "ytmusic" to it) }
+        attempt { lrc.synced(t.title, t.artist, t.album, t.durationMs) }?.let { return remember(key, "lrclib" to it) }
+        return if (failed) null to emptyList() else remember(key, null to emptyList())
     }
+
+    private fun remember(key: String, r: Pair<String?, List<Line>>) = r.also { cache[key] = it } // failures are not cached: retry next time
 }
