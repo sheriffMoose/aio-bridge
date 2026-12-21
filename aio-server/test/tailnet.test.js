@@ -135,3 +135,59 @@ test('an offline android device gets no offer', async () => {
   await t.offer({ app: 'pc', port: 1, token: 't'.repeat(20) });
   assert.deepStrictEqual(calls, [`http://${PHONE}:8772/v1/offer`]);
 });
+
+const TOKEN = 't'.repeat(64);
+const OFFER = { app: 'pc', port: 18795, token: TOKEN };
+
+test('ack expires after 10 minutes', async () => {
+  let clock = 0;
+  let posts = 0;
+  const t = make({ post: async () => (posts++, 200), now: () => clock });
+  await t.refresh();
+  await t.offer(OFFER);
+  clock = 599999;
+  await t.offer(OFFER);
+  assert.strictEqual(posts, 1);
+  clock = 600001;
+  await t.offer(OFFER);
+  assert.strictEqual(posts, 2);
+});
+
+test('202 is not acked', async () => {
+  let posts = 0;
+  const t = make({ post: async () => (posts++, 202) });
+  await t.refresh();
+  await t.offer(OFFER);
+  await t.offer(OFFER);
+  assert.strictEqual(posts, 2);
+});
+
+test('mode change is logged', async () => {
+  const lines = [];
+  let ok = true;
+  const t = make({ status: async () => (ok ? fixture : Promise.reject(new Error('down'))), log: (m) => lines.push(m) });
+  await t.refresh();
+  assert.deepStrictEqual(lines, []);
+  ok = false;
+  await t.refresh();
+  await t.refresh();
+  await t.refresh();
+  assert.deepStrictEqual(lines, ['tailnet: unavailable, token only']);
+  ok = true;
+  await t.refresh();
+  await t.refresh();
+  assert.deepStrictEqual(lines, ['tailnet: unavailable, token only', 'tailnet: on, 4 devices']);
+});
+
+test('first bad reply per device logged once', async () => {
+  const lines = [];
+  let reply = 500;
+  const t = make({ post: async () => reply, log: (m) => lines.push(m) });
+  await t.refresh();
+  await t.offer(OFFER);
+  await t.offer(OFFER);
+  assert.deepStrictEqual(lines, [`tailnet: offer to ${PHONE} got 500`]);
+  reply = 202;
+  await t.offer(OFFER);
+  assert.strictEqual(lines.length, 1);
+});
