@@ -23,8 +23,8 @@ own. **even-labs** fills that gap: a set of glasses plugins, **AIO Bridge** (an 
 the reaching), and **aio/1**, the open protocol between them, so any app can add its own module.
 
 <div align="center">
-<img src="plugins/tv-remote/screenshots/ar/1-navigate-left-right.png" alt="TV Remote on the G2 HUD, over a living room" width="80%">
-<br><sub><i>TV Remote as it reads through the lenses (mockup: simulator capture over a room photo)</i></sub>
+<img src="docs/assets/tv-remote-hud.jpg" alt="TV Remote on the G2 HUD, over a living room" width="80%">
+<br><sub><i>TV Remote as it reads through the lenses (mockup: the transparent simulator capture over a room photo)</i></sub>
 </div>
 
 ## <img src="docs/assets/icons/extension.svg" width="26" height="26" align="top" alt=""> The plugins
