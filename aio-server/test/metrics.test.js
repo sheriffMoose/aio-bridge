@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
-const { parseSmi, parseTypeperf, parseVsb, FpsCounter, Metrics } = require('../lib/metrics');
+const { parseSmi, parseTypeperf, parseVsb, parsePing, FpsCounter, Metrics } = require('../lib/metrics');
 
 const KEYS = 'cpu_pct cpu_temp cpu_w ram_pct ram_gb ping_ms vram_pct vram_gb fps gpu_pct gpu_temp gpu_w'.split(' ');
 
@@ -37,6 +37,15 @@ test('parseVsb', () => {
   assert.strictEqual(parseVsb(vsb(power)), null);
 });
 
+test('parsePing', () => {
+  assert.strictEqual(parsePing('Reply from 142.250.80.36: bytes=32 time=15ms TTL=117\r\n'), 15);
+  assert.strictEqual(parsePing('Reply from 192.168.1.1: bytes=32 time<1ms TTL=64'), 1);
+  assert.strictEqual(parsePing('Antwort von 1.1.1.1: Bytes=32 Zeit=9ms TTL=57'), 9);
+  assert.strictEqual(parsePing('Request timed out.'), null);
+  assert.strictEqual(parsePing('Ping request could not find host nope. Please check the name and try again.'), null);
+  assert.strictEqual(parsePing(''), null);
+});
+
 test('FpsCounter counts the busiest non-dwm app in the last second', () => {
   const f = new FpsCounter();
   for (let i = 0; i < 60; i++) f.add('game.exe', 5000 + i);
@@ -68,7 +77,7 @@ function setup(over = {}) {
     regQuery: async () => {
       throw new Error('no HWiNFO');
     },
-    tcpPing: async () => 12,
+    ping: async () => 12,
     setInterval: () => 1,
     clearInterval: () => {},
     ...over,
@@ -193,4 +202,29 @@ test('Metrics: idle stop empties the history', async () => {
   await idleStop(t, m);
   for (const k of KEYS) assert.deepStrictEqual(m.snapshot().history[k], []);
   assert.strictEqual(m.cpuPrev, null);
+});
+
+test('Metrics: pings the default host, then a valid ?ping host; resets ping history on change', async () => {
+  const hosts = [];
+  const { t, m } = setup({ ping: async (h) => (hosts.push(h), 20) });
+  m.touch();
+  const flush = () => new Promise(setImmediate); // let the ping promise settle
+  for (let i = 0; i < 3; i++) {
+    t.now += 2000;
+    await m.tick();
+    await flush();
+  }
+  assert.strictEqual(hosts[0], 'www.google.com');
+  assert.ok(m.snapshot().history.ping_ms.length > 0);
+  for (const bad of ['-t', 'a b', 'x;calc', 'A'.repeat(254), '']) m.touch(bad);
+  m.touch(null);
+  assert.strictEqual(m.pingHost, 'www.google.com');
+  m.touch('1.1.1.1');
+  assert.deepStrictEqual(m.snapshot().history.ping_ms, []);
+  assert.strictEqual(m.snapshot().values.ping_ms, null);
+  t.now += 2000;
+  await m.tick();
+  await flush();
+  assert.strictEqual(hosts.at(-1), '1.1.1.1');
+  assert.strictEqual(m.snapshot().values.ping_ms, 20);
 });

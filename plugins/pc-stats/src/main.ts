@@ -20,7 +20,13 @@ import {
 import { drawGrid } from "./draw";
 import { cellRect, parseLayout, type Layout } from "./layout";
 import { METRICS } from "./metrics";
-import { phoneHtml, readEditor } from "./phone";
+import {
+  cleanHost,
+  DEFAULT_PING,
+  phoneHtml,
+  readEditor,
+  readPing,
+} from "./phone";
 import { textGrid, type Snapshot } from "./text";
 
 let bridge: EvenAppBridge;
@@ -32,6 +38,9 @@ let message: string | null = "Connecting…"; // null: showing data
 let view: "grid" | "text" = "grid";
 let gridBroken = false; // the glasses refused the image page: text only
 let denied = false;
+let ping = DEFAULT_PING; // the host aio-server pings
+let pingCustom = false; // "Custom…" picked on the phone page
+let pingError = false;
 
 const capture = () =>
   new TextContainerProperty({
@@ -195,7 +204,13 @@ async function render() {
 
 let shownPhone = "";
 function showPhone() {
-  const html = phoneHtml(layout, message ?? "Live on your glasses");
+  const html = phoneHtml(
+    layout,
+    message ?? "Live on your glasses",
+    ping,
+    pingCustom,
+    pingError,
+  );
   if (html === shownPhone) return;
   shownPhone = html;
   document.getElementById("app")!.innerHTML = html;
@@ -222,7 +237,7 @@ async function poll() {
   for (;;) {
     const t0 = Date.now();
     try {
-      snap = normalise(await aio.call<Snapshot>("pc.metrics", {}, 4500));
+      snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
       lastOk = Date.now();
       say(null);
     } catch (e) {
@@ -272,7 +287,19 @@ async function main() {
   bridge = await waitForEvenAppBridge();
   layout = parseLayout(await bridge.getLocalStorage("layout"));
   const app = document.getElementById("app")!;
-  app.addEventListener("change", () => {
+  ping =
+    cleanHost((await bridge.getLocalStorage("ping")) || "") ?? DEFAULT_PING;
+  app.addEventListener("change", (e) => {
+    if ((e.target as HTMLElement).id.startsWith("ping")) {
+      const r = readPing(app);
+      pingCustom = r.custom;
+      pingError = r.error;
+      if (r.host) {
+        ping = r.host; // sent on the next poll
+        void bridge.setLocalStorage("ping", ping);
+      }
+      return showPhone();
+    }
     layout = readEditor(app);
     void bridge.setLocalStorage("layout", JSON.stringify(layout));
     void render();

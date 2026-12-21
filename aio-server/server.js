@@ -1,4 +1,4 @@
-// GET /v1/metrics for the PC Stats glasses plugin (via AIO Bridge). Samplers run only while it is being polled.
+// GET /v1/metrics[?ping=<host>] for the PC Stats glasses plugin (via AIO Bridge). Samplers run only while it is being polled.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +19,7 @@ function createHandler({ token, metrics }) {
   return (req, res) => {
     if (!same(req.headers.authorization || '', `Bearer ${token}`)) return send(res, 401, { error: 'unauthorized' });
     if (req.method === 'GET' && req.url.split('?')[0] === '/v1/metrics') {
-      metrics.touch();
+      metrics.touch(new URL(req.url, 'http://x').searchParams.get('ping')); // validated by Metrics
       return send(res, 200, metrics.snapshot());
     }
     send(res, 404, { error: 'not found' });

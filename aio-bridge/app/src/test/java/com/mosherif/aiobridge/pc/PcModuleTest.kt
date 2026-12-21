@@ -34,8 +34,18 @@ class PcModuleTest {
         var seen = ""
         val m = module(fetch = { u, t -> seen = "$u $t"; """{"ts":1,"values":{}}""" })
         assertEquals(1, (m.call("metrics", JSONObject()) as JSONObject).getInt("ts"))
-        assertEquals("http://pc t", seen)
+        assertEquals("http://pc/v1/metrics t", seen)
         assertEquals("Connected", m.status)
+    }
+
+    @Test
+    fun sendsAValidPingHostAndIgnoresABadOne() {
+        var seen = ""
+        val m = module(fetch = { u, _ -> seen = u; "{}" })
+        m.call("metrics", JSONObject().put("ping", "1.1.1.1"))
+        assertEquals("http://pc/v1/metrics?ping=1.1.1.1", seen)
+        m.call("metrics", JSONObject().put("ping", "-t&x=1"))
+        assertEquals("http://pc/v1/metrics", seen)
     }
 
     @Test

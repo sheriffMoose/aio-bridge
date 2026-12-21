@@ -11,7 +11,7 @@
     {
       "name": "metrics",
       "summary": "Current values and the last 60 seconds of each metric",
-      "params": [],
+      "params": [{ "name": "ping", "required": false, "schema": { "type": "string" } }],
       "result": {
         "name": "metrics",
         "schema": {

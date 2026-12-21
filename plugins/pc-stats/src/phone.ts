@@ -9,8 +9,48 @@ const dims = (id: string, label: string, n: number) =>
     .map((v) => `<option${v === n ? " selected" : ""}>${v}</option>`)
     .join("")}</select></label>`;
 
-/** The Even app's phone page: what the glasses show, then the layout editor. */
-export function phoneHtml(layout: Layout, status: string): string {
+export const DEFAULT_PING = "www.google.com";
+const PINGS = [
+  [DEFAULT_PING, "Google"],
+  ["1.1.1.1", "Cloudflare"],
+  ["8.8.8.8", "Google DNS"],
+];
+
+/** A host name or IPv4 from what he typed (a URL keeps only its host), or null. Same rule as aio-server. */
+export function cleanHost(input: string): string | null {
+  let t = input.trim().toLowerCase();
+  if (t.includes("://")) {
+    try {
+      t = new URL(t).hostname;
+    } catch {
+      return null;
+    }
+  } else t = t.split(/[/:]/)[0];
+  return /^[a-z0-9][a-z0-9.-]{0,252}$/.test(t) ? t : null;
+}
+
+const pingCard = (ping: string, custom: boolean, error: boolean) => {
+  custom ||= !PINGS.some(([h]) => h === ping);
+  const opts = PINGS.map(
+    ([h, label]) =>
+      `<option value="${h}"${!custom && h === ping ? " selected" : ""}>${label}</option>`,
+  ).join("");
+  const own = PINGS.some(([h]) => h === ping) ? "" : esc(ping);
+  return `<section class="card"><h2>Ping server</h2>
+<select id="ping">${opts}<option value="custom"${custom ? " selected" : ""}>Custom…</option></select>
+${custom ? `<input id="ping-custom" value="${own}" placeholder="Host or URL" autocapitalize="off">` : ""}
+${error ? `<p class="error">Not a valid host name</p>` : ""}
+</section>`;
+};
+
+/** The Even app's phone page: what the glasses show, the layout editor, then the ping server. */
+export function phoneHtml(
+  layout: Layout,
+  status: string,
+  ping = DEFAULT_PING,
+  custom = false,
+  error = false,
+): string {
   const cell = (key: string | null) =>
     `<select class="cell"><option value="">empty</option>${METRICS.map(
       (m) =>
@@ -21,6 +61,7 @@ export function phoneHtml(layout: Layout, status: string): string {
 <div class="dims">${dims("cols", "Columns", layout.cols)}${dims("rows", "Rows", layout.rows)}</div>
 <div class="cells" style="grid-template-columns: repeat(${layout.cols}, 1fr)">${layout.cells.map(cell).join("")}</div>
 </section>
+${pingCard(ping, custom, error)}
 <section class="help"><h2>How to use</h2><ul>
 <li>Tap the temple or the ring to switch between tiles and plain text.</li>
 <li>Double tap to exit.</li>
@@ -38,4 +79,14 @@ export function readEditor(root: HTMLElement): Layout {
   return parseLayout(
     JSON.stringify({ cols: num("cols"), rows: num("rows"), cells }),
   );
+}
+
+/** The ping form: custom chosen, the host to use (null: keep the old one) and whether to show the error. */
+export function readPing(root: HTMLElement) {
+  const v = root.querySelector<HTMLSelectElement>("#ping")!.value;
+  if (v !== "custom") return { custom: false, host: v, error: false };
+  const typed =
+    root.querySelector<HTMLInputElement>("#ping-custom")?.value.trim() ?? "";
+  const host = typed ? cleanHost(typed) : null;
+  return { custom: true, host, error: !!typed && !host };
 }

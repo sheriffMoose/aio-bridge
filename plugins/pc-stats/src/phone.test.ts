@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { DEFAULT_LAYOUT } from "./layout";
-import { phoneHtml, readEditor } from "./phone";
+import { cleanHost, phoneHtml, readEditor, readPing } from "./phone";
 
 const editor = (html: string) => {
   const root = document.createElement("main");
@@ -58,5 +58,65 @@ describe("readEditor", () => {
     expect(l.cells).toHaveLength(16);
     expect(l.cells[0]).toBeNull();
     expect(l.cells.slice(12)).toEqual([null, null, null, null]);
+  });
+});
+
+describe("cleanHost", () => {
+  it("keeps a host or IPv4, lowercased and trimmed", () => {
+    expect(cleanHost("  WWW.Google.com ")).toBe("www.google.com");
+    expect(cleanHost("1.1.1.1")).toBe("1.1.1.1");
+  });
+  it("reduces a URL or host:port to the host", () => {
+    expect(cleanHost("https://Example.com:8443/path?q=1")).toBe("example.com");
+    expect(cleanHost("example.com/path")).toBe("example.com");
+    expect(cleanHost("example.com:80")).toBe("example.com");
+  });
+  it("rejects junk and empty", () => {
+    expect(cleanHost("")).toBeNull();
+    expect(cleanHost("a b")).toBeNull();
+    expect(cleanHost("x;calc")).toBeNull();
+    expect(cleanHost("-t")).toBeNull();
+    expect(cleanHost("http://")).toBeNull();
+    expect(cleanHost("a".repeat(254))).toBeNull();
+  });
+});
+
+describe("ping server", () => {
+  it("defaults to Google with no custom input", () => {
+    const root = editor(phoneHtml(DEFAULT_LAYOUT, ""));
+    expect(root.querySelector<HTMLSelectElement>("#ping")!.value).toBe(
+      "www.google.com",
+    );
+    expect(root.querySelector("#ping-custom")).toBeNull();
+    expect(readPing(root)).toEqual({
+      custom: false,
+      host: "www.google.com",
+      error: false,
+    });
+  });
+
+  it("shows a saved custom host in the custom input", () => {
+    const root = editor(phoneHtml(DEFAULT_LAYOUT, "", "example.com"));
+    expect(root.querySelector<HTMLSelectElement>("#ping")!.value).toBe(
+      "custom",
+    );
+    expect(root.querySelector<HTMLInputElement>("#ping-custom")!.value).toBe(
+      "example.com",
+    );
+  });
+
+  it("reads a typed URL as its host, keeps the old one on junk", () => {
+    const root = editor(phoneHtml(DEFAULT_LAYOUT, "", "www.google.com", true));
+    const input = root.querySelector<HTMLInputElement>("#ping-custom")!;
+    expect(readPing(root)).toEqual({ custom: true, host: null, error: false });
+    input.value = "https://status.example.com/x";
+    expect(readPing(root).host).toBe("status.example.com");
+    input.value = "not a host";
+    expect(readPing(root)).toEqual({ custom: true, host: null, error: true });
+  });
+
+  it("shows the error line", () => {
+    const html = phoneHtml(DEFAULT_LAYOUT, "", "www.google.com", true, true);
+    expect(editor(html).querySelector(".error")).not.toBeNull();
   });
 });

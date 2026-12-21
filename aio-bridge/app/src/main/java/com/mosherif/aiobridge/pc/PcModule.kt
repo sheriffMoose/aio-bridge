@@ -7,12 +7,14 @@ import com.mosherif.aiobridge.sdk.AioError
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import org.json.JSONException
 import org.json.JSONObject
 
 /**
  * The built-in `pc` module (PC Stats): `metrics` proxies aio-server's `GET /v1/metrics` on the PC (over Tailscale).
- * [fetch] returns the response body or throws; [config] is (server url, token).
+ * Optional param `ping`: the host aio-server pings. [fetch] gets the full URL, returns the body or throws; [config] is
+ * (server url, token).
  */
 class PcModule(
     private val fetch: (url: String, token: String) -> String,
@@ -32,7 +34,8 @@ class PcModule(
             throw AioError(1, "not configured")
         }
         try {
-            return JSONObject(fetch(url, token)).also { status = "Connected" }
+            val ping = params.optString("ping").takeIf { HOST.matches(it) }?.let { "?ping=" + URLEncoder.encode(it, "UTF-8") } ?: ""
+            return JSONObject(fetch("$url/v1/metrics$ping", token)).also { status = "Connected" }
         } catch (e: IOException) {
             status = "Can't reach the PC"
             throw AioError(2, "PC unreachable")
@@ -45,6 +48,9 @@ class PcModule(
     override fun setEventSink(sink: ((String, JSONObject) -> Unit)?) = Unit // no events
 
     companion object {
+        /** Same rule as aio-server: a host name or IPv4, no leading "-". */
+        private val HOST = Regex("[a-z0-9][a-z0-9.-]{0,252}")
+
         private fun prefs(c: Context) = c.getSharedPreferences("pc", Context.MODE_PRIVATE)
 
         fun url(c: Context): String = prefs(c).getString("url", "") ?: ""
@@ -63,7 +69,7 @@ class PcModule(
             )
 
         private fun httpGet(url: String, token: String): String {
-            val conn = URL("$url/v1/metrics").openConnection() as HttpURLConnection
+            val conn = URL(url).openConnection() as HttpURLConnection
             try {
                 conn.setRequestProperty("Authorization", "Bearer $token")
                 conn.connectTimeout = 1_500

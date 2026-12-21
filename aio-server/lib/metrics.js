@@ -1,5 +1,4 @@
 const os = require('os');
-const net = require('net');
 const cp = require('child_process');
 
 const KEYS = 'cpu_pct cpu_temp cpu_w ram_pct ram_gb ping_ms vram_pct vram_gb fps gpu_pct gpu_temp gpu_w'.split(' ');
@@ -8,6 +7,8 @@ const IDLE_MS = 10000; // samplers stop this long after the last touch
 const HISTORY = 60;
 const SESSION = 'even-pcstats';
 const PRESENTMON = 'C:\\Tools\\PresentMon\\PresentMon.exe';
+// A host name or IPv4; no leading "-" so it can't be read as a ping.exe option.
+const HOST = /^[a-z0-9][a-z0-9.-]{0,252}$/;
 
 const round1 = (n) => Math.round(n * 10) / 10;
 const num = (s) => {
@@ -47,6 +48,13 @@ function parseVsb(text) {
   return null;
 }
 
+// ping.exe reply line: "time=15ms" or "time<1ms" (any language). No reply -> null.
+function parsePing(out) {
+  if (/<\s*1\s*ms/i.test(out)) return 1;
+  const m = out.match(/=\s*(\d+)\s*ms/i);
+  return m ? Number(m[1]) : null;
+}
+
 class FpsCounter {
   constructor() {
     this.rows = []; // [app, time]
@@ -71,16 +79,13 @@ function realDeps() {
           e ? reject(e) : resolve(out),
         ),
       ),
-    tcpPing: () =>
-      new Promise((resolve, reject) => {
-        const t0 = process.hrtime.bigint();
-        const s = net.connect({ host: '8.8.8.8', port: 443, timeout: 2000 }, () => {
-          s.destroy();
-          resolve(Math.round(Number(process.hrtime.bigint() - t0) / 1e6));
-        });
-        s.on('timeout', () => s.destroy(new Error('timeout')));
-        s.on('error', reject);
-      }),
+    // argument array, no shell: the host is never interpreted
+    ping: (host) =>
+      new Promise((resolve) =>
+        cp.execFile('ping', ['-n', '1', '-w', '1000', host], { windowsHide: true, timeout: 3000 }, (e, out) =>
+          resolve(parsePing(String(out ?? ''))),
+        ),
+      ),
     now: Date.now,
     setInterval,
     clearInterval,
@@ -108,6 +113,7 @@ class Metrics {
     this.lastTouch = 0;
     this.lastPing = -Infinity;
     this.pinging = false;
+    this.pingHost = 'www.google.com';
     this.cpuPrev = null;
     this.terminating = null; // running --terminate_existing_session child
     let header = null; // PresentMon: index of the Application column
@@ -149,9 +155,14 @@ class Metrics {
     return { ts: now, values: Object.fromEntries(KEYS.map((k) => [k, fresh(k)])), history: this.history };
   }
 
-  // Called per request: starts missing samplers and keeps them alive.
-  touch() {
+  // Called per request: starts missing samplers and keeps them alive. [ping] is the ping target, if valid.
+  touch(ping) {
     this.lastTouch = this.now();
+    if (typeof ping === 'string' && HOST.test(ping) && ping !== this.pingHost) {
+      this.pingHost = ping;
+      this.history.ping_ms = []; // don't mix hosts
+      delete this.vals.ping_ms;
+    }
     for (const [name, [cmd, args, onLine]] of Object.entries(this.samplers)) {
       if (this.children[name] || (name === 'presentmon' && this.terminating)) continue; // not while its session is being ended
       try {
@@ -216,9 +227,10 @@ class Metrics {
     if (now - this.lastPing >= 2000 && !this.pinging) {
       this.lastPing = now;
       this.pinging = true;
-      this.tcpPing()
-        .then((ms) => this.set('ping_ms', ms))
-        .catch(() => {}) // timeout or offline -> stale -> null
+      const host = this.pingHost;
+      this.ping(host)
+        .then((ms) => host === this.pingHost && this.set('ping_ms', ms)) // null (no reply) -> stale -> null
+        .catch(() => {})
         .finally(() => (this.pinging = false));
     }
     try {
@@ -234,4 +246,4 @@ class Metrics {
   }
 }
 
-module.exports = { KEYS, parseSmi, parseTypeperf, parseVsb, FpsCounter, Metrics };
+module.exports = { KEYS, parseSmi, parseTypeperf, parseVsb, parsePing, FpsCounter, Metrics };

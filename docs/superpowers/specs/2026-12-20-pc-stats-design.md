@@ -18,6 +18,8 @@ without alt-tabbing or looking down. Data reaches the glasses through AIO Bridge
 - **Layout editor (phone page):** he sets columns (1–4) and rows (1–4), then picks a metric or "empty" for each
   cell. Default: 3 columns × 4 rows in the order above. Saved with the SDK's local storage, applied on the glasses
   at once. A metric may appear in only one cell.
+- **Ping server (phone page):** Google `www.google.com` (default), Cloudflare `1.1.1.1`, Google DNS `8.8.8.8`, or
+  Custom (a host or URL, reduced to its host name). Saved in local storage and sent with every poll.
 - **Offline:** PC unreachable for >3 s → "PC offline", never frozen numbers. A metric with no reading (FPS with no
   game, HWiNFO not running) shows "--" on its tile only.
 
@@ -49,7 +51,7 @@ as app `aio-server`. Only route: `GET /v1/metrics`.
 | CPU W | Windows "Energy Meter" counter `\Energy Meter(rapl_package0_pkg)\Power` (mW), one long-running `typeperf -si 1` |
 | CPU °C | HWiNFO 8.60 (installed) "Gadget" registry values `HKCU\Software\HWiNFO64\VSB` (`Label<n>` / `ValueRaw<n>`), the entry whose label is the CPU package temperature |
 | GPU %, °C, W, VRAM %, VRAM GB | one long-running `nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,power.draw,memory.used,memory.total --format=csv,noheader,nounits -lms 1000` (RTX 5070 Ti) |
-| PING | TCP connect time to `8.8.8.8:443` every 2 s |
+| PING | ICMP ping (`ping.exe -n 1 -w 1000`) of the chosen host every 2 s (default `www.google.com`) |
 | FPS | PresentMon 2.6.1 console at `C:\Tools\PresentMon\PresentMon.exe` (downloaded, Intel-signed), stdout CSV; FPS = presents in the last 1 s of the busiest non-`dwm.exe` process |
 
 Samplers start on the first `/v1/metrics` call and stop 10 s after the last one (anti-goal: costing FPS). The route

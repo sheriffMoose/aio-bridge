@@ -45,14 +45,27 @@
         display: grid;
         gap: 8px;
       }
-      select {
+      .card + .card {
+        margin-top: 14px;
+      }
+      select,
+      input {
         width: 100%;
+        box-sizing: border-box;
         background: #262626;
         color: #ececec;
         border: 1px solid #474747;
         border-radius: 6px;
         padding: 6px;
         font: inherit;
+      }
+      #ping-custom {
+        margin-top: 8px;
+      }
+      .error {
+        color: #ff8a80;
+        margin: 6px 0 0;
+        font-size: 13px;
       }
       .dims select {
         width: auto;
