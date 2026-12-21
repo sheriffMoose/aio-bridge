@@ -19,7 +19,7 @@ fun tailnetAddress(links: List<Pair<Boolean, List<InetAddress>>>): Inet4Address?
     links.filter { it.first }.flatMap { it.second }.filterIsInstance<Inet4Address>().firstOrNull { Offers.inTailnet(it.hostAddress ?: "") }
 
 /** Receives `POST /v1/offer` from the PC apps on 8772, bound only to this phone's Tailscale address; follows that address as it changes. */
-class OfferServer(context: Context, private val apply: (Offer) -> Unit) {
+class OfferServer(context: Context, private val handle: (Offer) -> Int) {
     private val cm = context.getSystemService(ConnectivityManager::class.java)
     private val links = HashMap<Network, LinkProperties>()
     private val worker = Executors.newSingleThreadScheduledExecutor() // NanoHTTPD start/stop can block, and callbacks arrive on a binder thread
@@ -87,7 +87,7 @@ class OfferServer(context: Context, private val apply: (Offer) -> Unit) {
             if (length > MAX_BYTES) return reply(413, "body over 4 KB")
             val body = if (length > 0) String(session.inputStream.readFully(length), Charsets.UTF_8) else ""
             return when (val c = Offers.check(session.remoteIpAddress ?: "", body)) {
-                is Check.Ok -> { apply(c.offer); newFixedLengthResponse(Response.Status.OK, "application/json", """{"ok":true}""") }
+                is Check.Ok -> newFixedLengthResponse(if (handle(c.offer) == 202) Response.Status.ACCEPTED else Response.Status.OK, "application/json", """{"ok":true}""")
                 is Check.No -> reply(c.status, c.error)
             }
         }
