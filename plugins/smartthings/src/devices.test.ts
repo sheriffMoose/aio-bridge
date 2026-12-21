@@ -1,3 +1,4 @@
+import { getTextWidth } from "@evenrealities/pretext";
 import { describe, expect, it } from "vitest";
 import {
   GRID,
@@ -10,6 +11,10 @@ import {
   step,
   tileRect,
   tileText,
+  centre,
+  TILE_H,
+  INSET,
+  AREA_H,
   toggleFavorite,
   type Device,
 } from "./devices";
@@ -52,27 +57,45 @@ describe("favorites", () => {
 });
 
 describe("tileText", () => {
-  it("shows the name and the state", () => {
-    expect(tileText(d("a", { label: "MO Outlet", on: true }))).toBe(
-      "MO Outlet\n\n● On",
+  const W = 166; // a 3 x 2 tile's inner width
+  const lines = (s: string) => s.split("\n").map((l) => l.trim());
+  it("shows the name, a blank line and the state", () => {
+    expect(
+      lines(tileText(d("a", { label: "MO Outlet", on: true }), undefined, W)),
+    ).toEqual(["MO Outlet", "", "● On"]);
+    expect(lines(tileText(d("a", { on: false }), undefined, W))[2]).toBe(
+      "○ Off",
     );
-    expect(tileText(d("a", { label: "MO Outlet", on: false }))).toBe(
-      "MO Outlet\n\n○ Off",
-    );
-    expect(tileText(d("a", { on: null }))).toBe("A\n\n?");
+    expect(lines(tileText(d("a", { on: null }), undefined, W))[2]).toBe("?");
   });
   it("shows offline, busy and failed", () => {
-    expect(tileText(d("a", { online: false }))).toBe("A\n\noffline");
-    expect(tileText(d("a"), "busy")).toBe("A\n\n…");
-    expect(tileText(d("a"), "failed")).toBe("A\n\nfailed");
-  });
-  it("cuts long names", () => {
-    expect(tileText(d("a", { label: "x".repeat(60) })).split("\n")[0]).toBe(
-      "x".repeat(39) + "…",
+    expect(lines(tileText(d("a", { online: false }), undefined, W))[2]).toBe(
+      "offline",
     );
+    expect(lines(tileText(d("a"), "busy", W))[2]).toBe("…");
+    expect(lines(tileText(d("a"), "failed", W))[2]).toBe("failed");
+  });
+  it("centres each line with leading spaces", () => {
+    const [name, , state] = tileText(
+      d("a", { label: "MO Outlet", on: true }),
+      undefined,
+      W,
+    ).split("\n");
+    const lead = (s: string) => s.length - s.trimStart().length;
+    expect(lead(name)).toBe(
+      Math.round((W - getTextWidth("MO Outlet")) / 2 / getTextWidth(" ")),
+    );
+    expect(lead(state)).toBeGreaterThan(lead(name)); // the state is shorter, so it starts further in
+    expect(centre("x".repeat(80), W)).toBe("x".repeat(80)); // too wide: no spaces
+  });
+  it("cuts long names to one line", () => {
+    const name = lines(
+      tileText(d("a", { label: "x".repeat(60) }), undefined, W),
+    )[0];
+    expect(name.endsWith("...")).toBe(true);
+    expect(getTextWidth(name)).toBeLessThanOrEqual(W);
   });
 });
-
 describe("toggleFavorite / move", () => {
   it("adds at the end and removes", () => {
     expect(toggleFavorite(["a"], "b")).toEqual(["a", "b"]);
@@ -91,29 +114,19 @@ describe("toggleFavorite / move", () => {
 });
 
 describe("grid", () => {
-  const l42 = GRID;
-  it("lays out tiles on the 576x288 screen", () => {
-    expect(perPage(l42)).toBe(8);
-    expect(tileRect(0, l42)).toEqual({ x: 2, y: 2, w: 140, h: 140 });
-    expect(tileRect(3, l42)).toEqual({ x: 434, y: 2, w: 140, h: 140 });
-    expect(tileRect(4, l42)).toEqual({ x: 2, y: 146, w: 140, h: 140 });
-    expect(tileRect(15, l42)).toEqual(tileRect(7, l42)); // the next page reuses the same spots
-    expect(tileRect(1, { cols: 2, rows: 3 })).toEqual({
-      x: 290,
-      y: 2,
-      w: 284,
-      h: 92,
-    });
-    expect(tileRect(0, { cols: 1, rows: 1 })).toEqual({
-      x: 2,
-      y: 2,
-      w: 572,
-      h: 284,
-    });
+  const g = GRID;
+  it("lays out 3-line tiles centred above the error bar", () => {
+    expect(perPage(g)).toBe(6);
+    expect(TILE_H).toBe(3 * 27 + 2 * INSET);
+    expect(tileRect(0, g)).toEqual({ x: 2, y: 16, w: 188, h: TILE_H });
+    expect(tileRect(2, g)).toEqual({ x: 386, y: 16, w: 188, h: TILE_H });
+    expect(tileRect(3, g)).toEqual({ x: 2, y: 123, w: 188, h: TILE_H });
+    expect(tileRect(5, g).y + TILE_H).toBeLessThanOrEqual(AREA_H); // the bar (y 245) never covers a tile
+    expect(tileRect(11, g)).toEqual(tileRect(5, g)); // the next page reuses the same spots
   });
   it("pages by the tiles per page", () => {
-    expect(pageOf(7, l42)).toBe(0);
-    expect(pageOf(8, l42)).toBe(1);
+    expect(pageOf(5, g)).toBe(0);
+    expect(pageOf(6, g)).toBe(1);
     expect(pageOf(3, { cols: 1, rows: 3 })).toBe(1);
   });
   it("steps and wraps around", () => {

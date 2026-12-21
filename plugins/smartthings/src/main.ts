@@ -16,6 +16,8 @@ import {
 } from "../../aio-client/aio-client";
 import {
   GRID,
+  INSET,
+  centre,
   favorites,
   move,
   pageOf,
@@ -30,7 +32,12 @@ import {
 } from "./devices";
 import { phoneHtml } from "./phone";
 
-const POLL_MS = 5000;
+// SmartThings allows about 12 requests a minute per device; every 5 s brought HTTP 429s.
+const POLL_MS = 15_000;
+const TILE_ID = 2; // tiles are 2–7, after the capture box
+const BAR_ID = 8;
+const TEXT_W = tileRect(0, GRID).w - 2 * INSET;
+const BAR_TEXT_W = 568 - 2 * (4 + 1); // the bar's width minus padding and border
 // 3 s over the hub's own limits (smartthings_module.json: 40000 / 25000), so the hub answers first.
 const DEVICES_MS = 43_000;
 const SWITCH_MS = 28_000;
@@ -44,6 +51,7 @@ const layout = GRID;
 let selected = 0;
 const pending = new Map<string, Pending>();
 let message: string | null = "Connecting…"; // null: showing tiles
+let notice: string | null = null; // an error shown in a bar over the tiles
 let denied = false;
 
 const shownTiles = () => favorites(all, ids);
@@ -77,24 +85,59 @@ function page(key: string) {
     };
   const tiles = shownTiles();
   const first = pageOf(selected, layout) * perPage(layout);
-  const textObject = tiles.slice(first, first + perPage(layout)).map((d, k) => {
-    const r = tileRect(k, layout);
-    const on = first + k === selected;
-    return new TextContainerProperty({
-      containerID: 1 + k,
-      containerName: `t${k}`,
-      xPosition: r.x,
-      yPosition: r.y,
-      width: r.w,
-      height: r.h,
-      borderWidth: on ? 3 : 1,
-      borderColor: on ? 15 : 5,
-      borderRadius: 6,
-      paddingLength: 6,
-      isEventCapture: k === 0 ? 1 : 0, // one box takes the gestures; the selection is ours
-      content: tileText(d, pending.get(d.id)),
-    });
-  });
+  // zOrderIndex is all-or-nothing per page: every box gets a unique one, the error bar the highest.
+  const textObject = [
+    // Gestures go to an invisible box holding one dot (as in TV Remote): a capture box with real text scrolls it.
+    new TextContainerProperty({
+      containerID: 1,
+      containerName: "capture",
+      xPosition: 0,
+      yPosition: 0,
+      width: 0,
+      height: 0,
+      isEventCapture: 1,
+      zOrderIndex: 1,
+      content: ".",
+    }),
+    ...tiles.slice(first, first + perPage(layout)).map((d, k) => {
+      const r = tileRect(k, layout);
+      const on = first + k === selected && notice === null; // no selection while the bar is up
+      return new TextContainerProperty({
+        containerID: TILE_ID + k,
+        containerName: `t${k}`,
+        xPosition: r.x,
+        yPosition: r.y,
+        width: r.w,
+        height: r.h,
+        borderWidth: on ? 3 : 1,
+        borderColor: on ? 15 : 5,
+        borderRadius: 6,
+        paddingLength: INSET - (on ? 3 : 1),
+        isEventCapture: 0,
+        zOrderIndex: TILE_ID + k,
+        content: tileText(d, pending.get(d.id), TEXT_W),
+      });
+    }),
+  ];
+  if (notice !== null)
+    textObject.push(
+      new TextContainerProperty({
+        containerID: BAR_ID,
+        containerName: "bar",
+        // As in the agent plugin: under the tiles, not over them (text boxes have no fill, so text would show through).
+        xPosition: 4,
+        yPosition: 245,
+        width: 568,
+        height: 41,
+        borderWidth: 1,
+        borderColor: 12,
+        borderRadius: 6,
+        paddingLength: 4,
+        isEventCapture: 0,
+        zOrderIndex: BAR_ID,
+        content: centre(notice, BAR_TEXT_W),
+      }),
+    );
   return { containerTotalNum: textObject.length, textObject };
 }
 
@@ -102,12 +145,13 @@ function page(key: string) {
 const pageKey = () => {
   if (message !== null) return "m";
   const n = shownTiles().length;
-  return `g:${selected}:${Math.min(perPage(layout), n - pageOf(selected, layout) * perPage(layout))}`;
+  return `g:${selected}:${Math.min(perPage(layout), n - pageOf(selected, layout) * perPage(layout))}:${notice === null ? "" : "bar"}`;
 };
 
 let shown = "";
 let sentMsg = "";
 let sentTiles: string[] = [];
+let sentNotice: string | null = null;
 
 async function renderOnce() {
   const key = pageKey();
@@ -115,10 +159,11 @@ async function renderOnce() {
     // What this page carries, taken before the await: state may change while it is sent.
     const built = page(key);
     const msg = message ?? "";
+    const barText = notice;
     const first = pageOf(selected, layout) * perPage(layout);
     const tiles = shownTiles()
       .slice(first, first + perPage(layout))
-      .map((d) => tileText(d, pending.get(d.id)));
+      .map((d) => tileText(d, pending.get(d.id), TEXT_W));
     const ok = await bridge.rebuildPageContainer(
       new RebuildPageContainer(built),
     );
@@ -127,6 +172,7 @@ async function renderOnce() {
     shown = key;
     sentMsg = msg;
     sentTiles = tiles;
+    sentNotice = barText;
     again = true; // send anything that changed during the rebuild
     return;
   }
@@ -145,16 +191,29 @@ async function renderOnce() {
       sentMsg = sent;
     return;
   }
+  if (notice !== null && notice !== sentNotice) {
+    const sent = notice;
+    if (
+      await bridge.textContainerUpgrade(
+        new TextContainerUpgrade({
+          containerID: BAR_ID,
+          containerName: "bar",
+          content: centre(sent, BAR_TEXT_W),
+        }),
+      )
+    )
+      sentNotice = sent;
+  }
   const first = pageOf(selected, layout) * perPage(layout);
   for (const [k, d] of shownTiles()
     .slice(first, first + perPage(layout))
     .entries()) {
-    const content = tileText(d, pending.get(d.id));
+    const content = tileText(d, pending.get(d.id), TEXT_W);
     if (content === sentTiles[k]) continue;
     if (
       await bridge.textContainerUpgrade(
         new TextContainerUpgrade({
-          containerID: 1 + k,
+          containerID: TILE_ID + k,
           containerName: `t${k}`,
           content,
         }),
@@ -187,6 +246,7 @@ let shownPhone = "";
 function showPhone() {
   const status =
     message ??
+    notice ??
     (shownTiles().length ? "Live on your glasses" : "Pick devices below");
   const html = phoneHtml(all, ids, status);
   if (html === shownPhone) return;
@@ -196,6 +256,7 @@ function showPhone() {
 
 /** What the glasses show when there's no device list to show. */
 function update(text: string | null) {
+  if (text === null) notice = null;
   message = text ?? (shownTiles().length ? null : "Pick devices on your phone");
   selected = Math.max(0, Math.min(selected, shownTiles().length - 1)); // picks or devices went away
   void render();
@@ -203,12 +264,19 @@ function update(text: string | null) {
 
 const code = (e: unknown) => (e instanceof AioRpcError ? e.code : BRIDGE_DOWN);
 
+/** An error: a bar over the tiles when there are tiles (swipes paused), else the message page. */
+function problem(text: string) {
+  if (message !== null || !shownTiles().length) return update(text);
+  notice = text;
+  void render();
+}
+
 function fail(e: unknown) {
   const c = code(e);
   if (c === NOT_AUTHORISED) return void pair();
-  if (c === BRIDGE_DOWN) update("Open AIO Bridge on your phone");
-  else if (c === 1) update("Sign in to SmartThings in AIO Bridge");
-  else update("SmartThings offline");
+  if (c === BRIDGE_DOWN) problem("Open AIO Bridge on your phone");
+  else if (c === 1) problem("Sign in to SmartThings in AIO Bridge");
+  else problem("SmartThings offline. Retrying…");
 }
 
 let wake = () => {};
@@ -311,6 +379,7 @@ function onEvent(e: EvenHubEvent) {
     }
     return;
   }
+  if (notice !== null) return; // the bar is up: tiles stay still until it clears
   const n = shownTiles().length;
   if (t === OsEventTypeList.SCROLL_BOTTOM_EVENT)
     selected = step(selected, n, 1);

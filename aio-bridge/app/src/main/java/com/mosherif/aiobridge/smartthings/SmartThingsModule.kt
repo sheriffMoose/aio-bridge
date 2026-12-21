@@ -58,11 +58,11 @@ class SmartThingsModule(
                 status = "Signed out"
                 throw AioError(1, "not signed in")
             }
-            unreachable()
+            unreachable(e)
         } catch (e: IOException) {
-            unreachable()
+            unreachable(e)
         } catch (e: JSONException) {
-            unreachable()
+            unreachable(e)
         }
 
     private fun run(method: String, params: JSONObject): Any {
@@ -74,7 +74,8 @@ class SmartThingsModule(
         }.also { status = "Signed in" }
     }
 
-    private fun unreachable(): Nothing {
+    private fun unreachable(e: Exception): Nothing {
+        System.err.println("smartthings: call failed: $e") // logcat tag System.err; plain println keeps unit tests free of android.util.Log
         status = "Can't reach SmartThings"
         throw AioError(2, "SmartThings unreachable")
     }

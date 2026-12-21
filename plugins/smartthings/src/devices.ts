@@ -1,3 +1,5 @@
+import { getTextWidth, pxTruncate } from "@evenrealities/pretext";
+
 /** A switchable SmartThings device, as AIO Bridge's `smartthings.devices` returns it. */
 export type Device = {
   id: string;
@@ -14,12 +16,18 @@ export type Pending = "busy" | "failed";
 export type Layout = { cols: number; rows: number };
 
 export const MAX_FAVORITES = 20;
-/** 4 x 2: the glasses allow 8 text boxes per page, and he wants a symmetric grid. */
-export const GRID: Layout = { cols: 4, rows: 2 };
+/** 3 x 2: a page allows 8 text boxes; 6 tiles + the hidden gesture box + the error bar. Symmetric, as he wants. */
+export const GRID: Layout = { cols: 3, rows: 2 };
 const W = 576;
-const H = 288;
 const GAP = 2;
-const NAME_MAX = 40;
+/** Tiles live above the error bar's spot (y 245, as in the agent plugin), so the bar never covers them. */
+export const AREA_H = 243;
+/** Border + padding on each side; the selected tile trades padding for a thicker border so text doesn't move. */
+export const INSET = 11;
+const LINE = 27; // the firmware's fixed line height
+/** Name, a blank line, the state: the box is exactly that tall, so the text sits centred vertically. */
+export const TILE_H = 3 * LINE + 2 * INSET;
+const SPACE = getTextWidth(" ");
 
 /** The saved picks: a JSON array of device ids; anything else means none. */
 export function parseFavorites(raw: string | null): string[] {
@@ -38,10 +46,19 @@ export function favorites(all: Device[], ids: string[]): Device[] {
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-/** What one tile says: the name, a blank line, then the state. */
-export function tileText(d: Device, pending?: Pending): string {
-  const name =
-    d.label.length > NAME_MAX ? d.label.slice(0, NAME_MAX - 1) + "…" : d.label;
+/** One line centred in `width` px with leading spaces (text boxes can't align). */
+export const centre = (line: string, width: number) =>
+  " ".repeat(
+    Math.max(0, Math.round((width - getTextWidth(line)) / 2 / SPACE)),
+  ) + line;
+
+/** What one tile says, each line centred in `width` (the box's inner width): the name, a blank line, the state. */
+export function tileText(
+  d: Device,
+  pending: Pending | undefined,
+  width: number,
+): string {
+  const name = pxTruncate(d.label, width);
   const state =
     pending === "busy"
       ? "…"
@@ -54,7 +71,7 @@ export function tileText(d: Device, pending?: Pending): string {
             : d.on
               ? "● On"
               : "○ Off";
-  return `${name}\n\n${state}`;
+  return `${centre(name, width)}\n\n${centre(state, width)}`;
 }
 
 export function toggleFavorite(ids: string[], id: string): string[] {
@@ -73,16 +90,17 @@ export function move(ids: string[], id: string, by: -1 | 1): string[] {
 
 export const perPage = (l: Layout) => l.cols * l.rows;
 
-/** Where tile `i` sits on the 576x288 screen (every page uses the same spots). */
+/** Where tile `i` sits: columns across the 576 px width, rows centred in the area above the error bar. */
 export function tileRect(i: number, l: Layout) {
   const k = i % perPage(l);
   const w = Math.floor(W / l.cols);
-  const h = Math.floor(H / l.rows);
+  const step = TILE_H + 2 * GAP;
+  const top = Math.floor((AREA_H - (l.rows * step - 2 * GAP)) / 2);
   return {
     x: (k % l.cols) * w + GAP,
-    y: Math.floor(k / l.cols) * h + GAP,
+    y: top + Math.floor(k / l.cols) * step,
     w: w - 2 * GAP,
-    h: h - 2 * GAP,
+    h: TILE_H,
   };
 }
 
