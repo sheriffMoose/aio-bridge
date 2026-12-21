@@ -1,4 +1,6 @@
-# Battery Status
+# <img src="../../docs/assets/icons/battery.png" width="32" height="32" align="top" alt=""> Battery Status
+
+<p align="center"><img src="../../docs/assets/plugins/battery-cover.png" alt="Battery Status on the G2 display" width="576"></p>
 
 Every battery you carry on the G2 glasses: phone, G2, R1 ring and Bluetooth earbuds, each as a ring gauge with its
 percentage. A bolt marks what's charging. Also a dashboard widget for the Even dashboard.
@@ -33,6 +35,10 @@ Only devices that report their battery show up.
 | Bridge not running       | Open AIO Bridge; set its battery use to Unrestricted.              |
 | Widget empty or stale    | Open AIO Bridge (1.0.2+) so it uploads; check the phone is online. |
 
+## Screenshots
+
+<p align="center"><img src="../../docs/assets/plugins/battery-gallery.png" alt="Battery Status screens on the G2 display" width="100%"></p>
+
 ## Develop
 
 ```powershell
@@ -46,3 +52,7 @@ Open the dev URL in the Even app: `evenhub qr --url http://<PC IP>:5173`. The wi
 
 Package: `npm run build`, then `evenhub pack app.json dist -o battery-status.ehpk`. Store text, privacy policy and
 assets: [store-listing.md](store-listing.md).
+
+---
+
+<sub>Part of <a href="../../README.md">even-labs</a> · <a href="../../LICENSE">Apache-2.0</a> · <a href="../../CONTRIBUTING.md">Contributing</a></sub>

@@ -1,4 +1,6 @@
-# TV Remote
+# <img src="../../docs/assets/icons/tv-remote.png" width="32" height="32" align="top" alt=""> TV Remote
+
+<p align="center"><img src="../../docs/assets/plugins/tv-remote-cover.png" alt="TV Remote on the G2 display" width="576"></p>
 
 Control a Google TV (or Android TV) from the G2 glasses: D-pad, OK, volume, mute, Back, Home and Power.
 
@@ -37,6 +39,10 @@ Hold cycles the mode. The outline on the glasses shows the active one, and the h
 | No TV / not paired       | Pair the TV in AIO Bridge (step 2 above).                                            |
 | Bridge not running       | Open AIO Bridge. Samsung: Settings → Apps → AIO Bridge → Battery → **Unrestricted**. |
 
+## Screenshots
+
+<p align="center"><img src="../../docs/assets/plugins/tv-remote-gallery.png" alt="TV Remote screens on the G2 display" width="100%"></p>
+
 ## Develop
 
 ```powershell
@@ -50,3 +56,7 @@ dev server kept running.
 
 Package: `npm run build`, then `evenhub pack app.json dist -o tv-remote.ehpk`. Store text and assets:
 [store-listing.md](store-listing.md).
+
+---
+
+<sub>Part of <a href="../../README.md">even-labs</a> · <a href="../../LICENSE">Apache-2.0</a> · <a href="../../CONTRIBUTING.md">Contributing</a></sub>

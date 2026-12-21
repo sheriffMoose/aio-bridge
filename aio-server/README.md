@@ -1,5 +1,7 @@
 # aio-server
 
+<p align="center"><img src="../docs/assets/architecture-pc.svg" alt="AIO Bridge reaches aio-server on your PC over Tailscale" width="70%"></p>
+
 The PC side of **PC Stats**: a small web service that samples your Windows PC and hands the numbers to AIO Bridge on
 your phone, which shows them on the G2 glasses (see [plugins/pc-stats](../plugins/pc-stats/README.md)).
 
@@ -92,3 +94,7 @@ npm start
 ```
 
 `npm test` runs `node --test` over `test/`. Code: `server.js` (HTTP and token check), `lib/metrics.js` (samplers), `lib/pair.js` and `lib/tailnet.js` (pairing).
+
+---
+
+<sub>Part of <a href="../README.md">even-labs</a> · <a href="../LICENSE">Apache-2.0</a> · <a href="../CONTRIBUTING.md">Contributing</a></sub>

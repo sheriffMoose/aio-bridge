@@ -1,5 +1,7 @@
 # AIO Bridge
 
+<p align="center"><img src="../docs/assets/architecture.svg" alt="AIO Bridge sits between the plugins in the Even app and your TV, SmartThings, PC, watch and the relay" width="100%"></p>
+
 An Android app that lets Even Hub plugins on your G2 glasses use your phone. It runs a small hub on the phone
 (`127.0.0.1:8770`); plugins call it with the [aio/1 protocol](../protocol/README.md), and it talks to the TV, the
 batteries and your PC.
@@ -142,3 +144,7 @@ header of each says how to run it.
 The Google TV protocol code is ported from [androidtvremote2](https://github.com/tronikos/androidtvremote2)
 (Apache-2.0). Icons are [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). See
 [NOTICE](NOTICE).
+
+---
+
+<sub>Part of <a href="../README.md">even-labs</a> · <a href="../LICENSE">Apache-2.0</a> · <a href="../CONTRIBUTING.md">Contributing</a></sub>

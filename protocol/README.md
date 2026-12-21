@@ -1,5 +1,7 @@
 # protocol
 
+<p align="center"><img src="../docs/assets/architecture-protocol.svg" alt="Plugins in the Even app call AIO Bridge over aio/1" width="70%"></p>
+
 **aio/1**, the protocol between Even Hub plugins, AIO Bridge and module apps on an Android phone. JSON-RPC 2.0 for every
 message, OpenRPC 1.3 for each module's description.
 
@@ -19,3 +21,7 @@ message, OpenRPC 1.3 for each module's description.
 - **Seeing what a phone offers:** call `rpc.discover`.
 
 The hub that implements it is [AIO Bridge](../aio-bridge/README.md): one endpoint, `POST http://127.0.0.1:8770/rpc`.
+
+---
+
+<sub>Part of <a href="../README.md">even-labs</a> · <a href="../LICENSE">Apache-2.0</a> · <a href="../CONTRIBUTING.md">Contributing</a></sub>

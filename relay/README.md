@@ -1,5 +1,7 @@
 # relay
 
+<p align="center"><img src="../docs/assets/architecture-pc.svg" alt="AIO Bridge uploads widget data to the relay" width="70%"></p>
+
 A tiny Cloudflare Worker that holds the **latest dashboard widget** for Battery Status.
 
 Why it exists: Even Hub only accepts a trusted **HTTPS** address for a widget, and AIO Bridge on the phone is only at
@@ -63,3 +65,7 @@ Try it locally: `npx wrangler dev`.
 | "open the app on the glasses first" | The widget has no token yet: open the plugin on the glasses once.       |
 | "open AIO Bridge on your phone"     | Nothing uploaded yet: open AIO Bridge (phone online) and wait a minute. |
 | Old data                            | The phone is offline or AIO Bridge was killed; open it again.           |
+
+---
+
+<sub>Part of <a href="../README.md">even-labs</a> · <a href="../LICENSE">Apache-2.0</a> · <a href="../CONTRIBUTING.md">Contributing</a></sub>

@@ -1,4 +1,6 @@
-# PC Stats
+# <img src="../../docs/assets/icons/pc-stats.png" width="32" height="32" align="top" alt=""> PC Stats
+
+<p align="center"><img src="../../docs/assets/plugins/pc-stats-cover.png" alt="PC Stats on the G2 display" width="576"></p>
 
 Live PC metrics on the G2 glasses: up to 12 tiles with 60 s sparklines in a grid you lay out on the phone, or a plain
 text view. The dashboard widget was removed in 1.0.4: the live view on the glasses is the point, and a
@@ -49,6 +51,10 @@ On the phone:
 | Update AIO Bridge        | Your AIO Bridge is too old for the refresh settings: install the latest one.            |
 | Not allowed · tap to ask | Tap on the glasses, then **Allow** in AIO Bridge.                                       |
 
+## Screenshots
+
+<p align="center"><img src="../../docs/assets/plugins/pc-stats-gallery.png" alt="PC Stats screens on the G2 display" width="100%"></p>
+
 ## Develop
 
 ```powershell
@@ -61,3 +67,7 @@ Open the dev URL in the Even app: `evenhub qr --url http://<PC IP>:5173`.
 
 Package: `npm run build`, then `evenhub pack app.json dist -o pc-stats.ehpk`. Store text and assets:
 [store-listing.md](store-listing.md).
+
+---
+
+<sub>Part of <a href="../../README.md">even-labs</a> · <a href="../../LICENSE">Apache-2.0</a> · <a href="../../CONTRIBUTING.md">Contributing</a></sub>

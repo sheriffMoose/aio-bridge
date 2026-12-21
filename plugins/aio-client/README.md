@@ -1,5 +1,7 @@
 # aio-client
 
+<p align="center"><img src="../../docs/assets/architecture-protocol.svg" alt="aio-client is the plugin side of aio/1" width="70%"></p>
+
 One TypeScript file for Even Hub plugins that use phone features through **AIO Bridge** (protocol `aio/1`: JSON-RPC 2.0
 on `http://127.0.0.1:8770/rpc`). No dependencies: copy `aio-client.ts` into your plugin.
 
@@ -29,3 +31,7 @@ void aio.events(["battery.changed"], (_, p) => show(`${p.percent}%`), new AbortC
   ([spec](../../protocol/aio-1.md)).
 
 Tests: from `plugins/tv-remote`, `npx vitest run --root ../aio-client`.
+
+---
+
+<sub>Part of <a href="../../README.md">even-labs</a> · <a href="../../LICENSE">Apache-2.0</a> · <a href="../../CONTRIBUTING.md">Contributing</a></sub>
