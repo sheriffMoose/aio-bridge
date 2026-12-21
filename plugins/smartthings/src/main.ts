@@ -1,5 +1,8 @@
 import {
   CreateStartUpPageContainer,
+  ImageContainerProperty,
+  ImageRawDataUpdate,
+  ImageRawDataUpdateResult,
   OsEventTypeList,
   RebuildPageContainer,
   TextContainerProperty,
@@ -19,6 +22,7 @@ import {
   INSET,
   centre,
   favorites,
+  iconOf,
   move,
   pageOf,
   parseFavorites,
@@ -30,14 +34,17 @@ import {
   type Device,
   type Pending,
 } from "./devices";
+import { drawIcons } from "./draw";
 import { phoneHtml } from "./phone";
 
 // SmartThings allows about 12 requests a minute per device; every 5 s brought HTTP 429s.
 const POLL_MS = 15_000;
 const TILE_ID = 2; // tiles are 2–7, after the capture box
 const BAR_ID = 8;
+const IMAGE_ID = 9; // the four quadrant images are 9–12
+const QUADS = ["tl", "tr", "bl", "br"] as const;
 const TEXT_W = tileRect(0, GRID).w - 2 * INSET;
-const BAR_TEXT_W = 568 - 2 * (4 + 1); // the bar's width minus padding and border
+const BAR_TEXT_W = 568 - 2 * 4; // the bar's width minus padding
 // 3 s over the hub's own limits (smartthings_module.json: 40000 / 25000), so the hub answers first.
 const DEVICES_MS = 43_000;
 const SWITCH_MS = 28_000;
@@ -83,9 +90,20 @@ function page(key: string) {
         }),
       ],
     };
-  const tiles = shownTiles();
-  const first = pageOf(selected, layout) * perPage(layout);
-  // zOrderIndex is all-or-nothing per page: every box gets a unique one, the error bar the highest.
+  const tiles = onPage();
+  // zOrderIndex is all-or-nothing per page and unique: images at the back (1–4), then capture, tiles, bar.
+  const imageObject = QUADS.map(
+    (name, i) =>
+      new ImageContainerProperty({
+        containerID: IMAGE_ID + i,
+        containerName: name,
+        xPosition: (i % 2) * 288,
+        yPosition: Math.floor(i / 2) * 144,
+        width: 288,
+        height: 144,
+        zOrderIndex: 1 + i,
+      }),
+  );
   const textObject = [
     // Gestures go to an invisible box holding one dot (as in TV Remote): a capture box with real text scrolls it.
     new TextContainerProperty({
@@ -96,12 +114,12 @@ function page(key: string) {
       width: 0,
       height: 0,
       isEventCapture: 1,
-      zOrderIndex: 1,
+      zOrderIndex: 5,
       content: ".",
     }),
-    ...tiles.slice(first, first + perPage(layout)).map((d, k) => {
+    ...tiles.map((d, k) => {
       const r = tileRect(k, layout);
-      const on = first + k === selected && notice === null; // no selection while the bar is up
+      // Same thin border on every tile: the selection is the ▶ in the text, so a swipe needs no rebuild.
       return new TextContainerProperty({
         containerID: TILE_ID + k,
         containerName: `t${k}`,
@@ -109,49 +127,71 @@ function page(key: string) {
         yPosition: r.y,
         width: r.w,
         height: r.h,
-        borderWidth: on ? 3 : 1,
-        borderColor: on ? 15 : 5,
+        borderWidth: 1,
+        borderColor: 5,
         borderRadius: 6,
-        paddingLength: INSET - (on ? 3 : 1),
+        paddingLength: INSET - 1,
         isEventCapture: 0,
-        zOrderIndex: TILE_ID + k,
-        content: tileText(d, pending.get(d.id), TEXT_W),
+        zOrderIndex: 6 + k,
+        content: text(d, k),
       });
     }),
+    // Always on the page (empty when there's no error), so it comes and goes without a rebuild. Under the tiles, not
+    // over them, as in the agent plugin: text boxes have no fill, so text beneath would show through.
+    new TextContainerProperty({
+      containerID: BAR_ID,
+      containerName: "bar",
+      xPosition: 4,
+      yPosition: 245,
+      width: 568,
+      height: 41,
+      paddingLength: 4,
+      isEventCapture: 0,
+      zOrderIndex: 12,
+      content: barText(),
+    }),
   ];
-  if (notice !== null)
-    textObject.push(
-      new TextContainerProperty({
-        containerID: BAR_ID,
-        containerName: "bar",
-        // As in the agent plugin: under the tiles, not over them (text boxes have no fill, so text would show through).
-        xPosition: 4,
-        yPosition: 245,
-        width: 568,
-        height: 41,
-        borderWidth: 1,
-        borderColor: 12,
-        borderRadius: 6,
-        paddingLength: 4,
-        isEventCapture: 0,
-        zOrderIndex: BAR_ID,
-        content: centre(notice, BAR_TEXT_W),
-      }),
-    );
-  return { containerTotalNum: textObject.length, textObject };
+  return {
+    containerTotalNum: textObject.length + imageObject.length,
+    textObject,
+    imageObject,
+  };
 }
 
-/** A new key means rebuild (layout or selection changed); same key means only changed texts are sent. */
+/** The devices on the selected tile's page. */
+const onPage = () => {
+  const first = pageOf(selected, layout) * perPage(layout);
+  return shownTiles().slice(first, first + perPage(layout));
+};
+/** Tile k's text: the ▶ marks the selection, hidden while the error bar is up (swipes are paused then). */
+const text = (d: Device, k: number) =>
+  tileText(
+    d,
+    pending.get(d.id),
+    TEXT_W,
+    notice === null &&
+      pageOf(selected, layout) * perPage(layout) + k === selected,
+  );
+const barText = () => (notice === null ? " " : centre(notice, BAR_TEXT_W));
+/** A new key means rebuild (and resend the images, which a rebuild empties): only a new page or tile count. */
 const pageKey = () => {
   if (message !== null) return "m";
   const n = shownTiles().length;
-  return `g:${selected}:${Math.min(perPage(layout), n - pageOf(selected, layout) * perPage(layout))}:${notice === null ? "" : "bar"}`;
+  const p = pageOf(selected, layout);
+  return `g:${p}:${Math.min(perPage(layout), n - p * perPage(layout))}`;
 };
 
 let shown = "";
 let sentMsg = "";
 let sentTiles: string[] = [];
-let sentNotice: string | null = null;
+let sentBar = "";
+let sentQuads: string[] = [];
+
+/** Sends a text box's new content; true when the glasses took it. */
+const upgrade = (containerID: number, containerName: string, content: string) =>
+  bridge.textContainerUpgrade(
+    new TextContainerUpgrade({ containerID, containerName, content }),
+  );
 
 async function renderOnce() {
   const key = pageKey();
@@ -159,11 +199,8 @@ async function renderOnce() {
     // What this page carries, taken before the await: state may change while it is sent.
     const built = page(key);
     const msg = message ?? "";
-    const barText = notice;
-    const first = pageOf(selected, layout) * perPage(layout);
-    const tiles = shownTiles()
-      .slice(first, first + perPage(layout))
-      .map((d) => tileText(d, pending.get(d.id), TEXT_W));
+    const tiles = onPage().map(text);
+    const bar = barText();
     const ok = await bridge.rebuildPageContainer(
       new RebuildPageContainer(built),
     );
@@ -172,57 +209,44 @@ async function renderOnce() {
     shown = key;
     sentMsg = msg;
     sentTiles = tiles;
-    sentNotice = barText;
-    again = true; // send anything that changed during the rebuild
+    sentBar = bar;
+    sentQuads = []; // a rebuilt page's images are empty
+    again = true; // send the images, and anything that changed during the rebuild
     return;
   }
   if (message !== null) {
-    if (message === sentMsg) return;
-    const sent = message;
-    if (
-      await bridge.textContainerUpgrade(
-        new TextContainerUpgrade({
-          containerID: 2,
-          containerName: "msg",
-          content: sent,
-        }),
-      )
-    )
-      sentMsg = sent;
+    if (message !== sentMsg && (await upgrade(2, "msg", message)))
+      sentMsg = message;
     return;
   }
-  if (notice !== null && notice !== sentNotice) {
-    const sent = notice;
+  // Text first (instant), images after (about a second each over Bluetooth).
+  const bar = barText();
+  if (bar !== sentBar && (await upgrade(BAR_ID, "bar", bar))) sentBar = bar;
+  const tiles = onPage();
+  for (const [k, d] of tiles.entries()) {
+    const content = text(d, k);
     if (
-      await bridge.textContainerUpgrade(
-        new TextContainerUpgrade({
-          containerID: BAR_ID,
-          containerName: "bar",
-          content: centre(sent, BAR_TEXT_W),
-        }),
-      )
-    )
-      sentNotice = sent;
-  }
-  const first = pageOf(selected, layout) * perPage(layout);
-  for (const [k, d] of shownTiles()
-    .slice(first, first + perPage(layout))
-    .entries()) {
-    const content = tileText(d, pending.get(d.id), TEXT_W);
-    if (content === sentTiles[k]) continue;
-    if (
-      await bridge.textContainerUpgrade(
-        new TextContainerUpgrade({
-          containerID: TILE_ID + k,
-          containerName: `t${k}`,
-          content,
-        }),
-      )
+      content !== sentTiles[k] &&
+      (await upgrade(TILE_ID + k, `t${k}`, content))
     )
       sentTiles[k] = content;
   }
+  const quads = await drawIcons(tiles.map(iconOf), layout);
+  for (const [i, imageData] of quads.entries()) {
+    const bytes = String(imageData);
+    if (bytes === sentQuads[i]) continue;
+    if (again) return; // newer state is waiting: draw that instead of finishing a stale picture
+    const r = await bridge.updateImageRawData(
+      new ImageRawDataUpdate({
+        containerID: IMAGE_ID + i,
+        containerName: QUADS[i],
+        imageData,
+      }),
+    );
+    if (r === ImageRawDataUpdateResult.success) sentQuads[i] = bytes;
+    else console.error(`SmartThings: image ${QUADS[i]} refused: ${r}`);
+  }
 }
-
 let busy = false;
 let again = false;
 /** One send at a time; a request while busy redraws once afterwards with the latest state. */

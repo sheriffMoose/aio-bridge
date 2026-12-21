@@ -22,11 +22,14 @@ const W = 576;
 const GAP = 2;
 /** Tiles live above the error bar's spot (y 245, as in the agent plugin), so the bar never covers them. */
 export const AREA_H = 243;
-/** Border + padding on each side; the selected tile trades padding for a thicker border so text doesn't move. */
-export const INSET = 11;
+/** Border (1) + padding (4) on each side of a tile's text box. */
+export const INSET = 5;
 const LINE = 27; // the firmware's fixed line height
-/** Name, a blank line, the state: the box is exactly that tall, so the text sits centred vertically. */
-export const TILE_H = 3 * LINE + 2 * INSET;
+/** 4 lines: the name, two lines of room for the icon (drawn in the image behind), a status word. */
+export const TILE_H = 4 * LINE + 2 * INSET;
+/** The icon's size in px; it fills the two middle lines. */
+export const ICON = 48;
+const MARK = "▶ "; // before the selected tile's name: a text change, so moving it needs no page rebuild
 const SPACE = getTextWidth(" ");
 
 /** The saved picks: a JSON array of device ids; anything else means none. */
@@ -52,14 +55,17 @@ export const centre = (line: string, width: number) =>
     Math.max(0, Math.round((width - getTextWidth(line)) / 2 / SPACE)),
   ) + line;
 
-/** What one tile says, each line centred in `width` (the box's inner width): the name, a blank line, the state. */
+/** What one tile's text box says, centred in `width` (its inner width): the name (▶ when selected), two empty lines
+ *  over the icon, then a status word when there is one. The on/off state itself is the icon. */
 export function tileText(
   d: Device,
   pending: Pending | undefined,
   width: number,
+  selected = false,
 ): string {
-  const name = pxTruncate(d.label, width);
-  const state =
+  const mark = selected ? MARK : "";
+  const name = mark + pxTruncate(d.label, width - getTextWidth(mark));
+  const status =
     pending === "busy"
       ? "…"
       : pending === "failed"
@@ -68,12 +74,20 @@ export function tileText(
           ? "offline"
           : d.on === null
             ? "?"
-            : d.on
-              ? "● On"
-              : "○ Off";
-  return `${centre(name, width)}\n\n${centre(state, width)}`;
+            : "";
+  return `${centre(name, width)}\n\n\n${status ? centre(status, width) : " "}`;
 }
 
+/** Which icon a tile shows in the image behind its text. */
+export type Icon = "on" | "off" | "offline";
+export const iconOf = (d: Device): Icon =>
+  !d.online ? "offline" : d.on ? "on" : "off";
+
+/** The centre of tile `i`'s icon: middle of the tile, over its two empty lines. */
+export function iconCentre(i: number, l: Layout) {
+  const r = tileRect(i, l);
+  return { x: r.x + r.w / 2, y: r.y + INSET + 2 * LINE };
+}
 export function toggleFavorite(ids: string[], id: string): string[] {
   if (ids.includes(id)) return ids.filter((x) => x !== id);
   return ids.length >= MAX_FAVORITES ? ids : [...ids, id];

@@ -12,6 +12,8 @@ import {
   tileRect,
   tileText,
   centre,
+  iconCentre,
+  iconOf,
   TILE_H,
   INSET,
   AREA_H,
@@ -57,43 +59,48 @@ describe("favorites", () => {
 });
 
 describe("tileText", () => {
-  const W = 166; // a 3 x 2 tile's inner width
+  const W = 178; // a 3 x 2 tile's inner width
   const lines = (s: string) => s.split("\n").map((l) => l.trim());
-  it("shows the name, a blank line and the state", () => {
+  it("shows the name, room for the icon, and no word when all is well", () => {
     expect(
       lines(tileText(d("a", { label: "MO Outlet", on: true }), undefined, W)),
-    ).toEqual(["MO Outlet", "", "● On"]);
-    expect(lines(tileText(d("a", { on: false }), undefined, W))[2]).toBe(
-      "○ Off",
-    );
-    expect(lines(tileText(d("a", { on: null }), undefined, W))[2]).toBe("?");
+    ).toEqual(["MO Outlet", "", "", ""]);
+    expect(lines(tileText(d("a", { on: false }), undefined, W))[3]).toBe("");
   });
-  it("shows offline, busy and failed", () => {
-    expect(lines(tileText(d("a", { online: false }), undefined, W))[2]).toBe(
+  it("marks the selected tile with ▶", () => {
+    expect(
+      lines(tileText(d("a", { label: "MO Outlet" }), undefined, W, true))[0],
+    ).toBe("▶ MO Outlet");
+  });
+  it("shows unknown, offline, busy and failed as words", () => {
+    expect(lines(tileText(d("a", { on: null }), undefined, W))[3]).toBe("?");
+    expect(lines(tileText(d("a", { online: false }), undefined, W))[3]).toBe(
       "offline",
     );
-    expect(lines(tileText(d("a"), "busy", W))[2]).toBe("…");
-    expect(lines(tileText(d("a"), "failed", W))[2]).toBe("failed");
+    expect(lines(tileText(d("a"), "busy", W))[3]).toBe("…");
+    expect(lines(tileText(d("a"), "failed", W))[3]).toBe("failed");
   });
   it("centres each line with leading spaces", () => {
-    const [name, , state] = tileText(
-      d("a", { label: "MO Outlet", on: true }),
-      undefined,
-      W,
-    ).split("\n");
-    const lead = (s: string) => s.length - s.trimStart().length;
-    expect(lead(name)).toBe(
+    const [name] = tileText(d("a", { label: "MO Outlet" }), undefined, W).split(
+      "\n",
+    );
+    expect(name.length - name.trimStart().length).toBe(
       Math.round((W - getTextWidth("MO Outlet")) / 2 / getTextWidth(" ")),
     );
-    expect(lead(state)).toBeGreaterThan(lead(name)); // the state is shorter, so it starts further in
     expect(centre("x".repeat(80), W)).toBe("x".repeat(80)); // too wide: no spaces
   });
-  it("cuts long names to one line", () => {
+  it("cuts long names to one line, ▶ included", () => {
     const name = lines(
-      tileText(d("a", { label: "x".repeat(60) }), undefined, W),
+      tileText(d("a", { label: "x".repeat(60) }), undefined, W, true),
     )[0];
     expect(name.endsWith("...")).toBe(true);
     expect(getTextWidth(name)).toBeLessThanOrEqual(W);
+  });
+  it("picks the icon from the state", () => {
+    expect(iconOf(d("a", { on: true }))).toBe("on");
+    expect(iconOf(d("a", { on: false }))).toBe("off");
+    expect(iconOf(d("a", { on: null }))).toBe("off");
+    expect(iconOf(d("a", { on: true, online: false }))).toBe("offline");
   });
 });
 describe("toggleFavorite / move", () => {
@@ -115,12 +122,13 @@ describe("toggleFavorite / move", () => {
 
 describe("grid", () => {
   const g = GRID;
-  it("lays out 3-line tiles centred above the error bar", () => {
+  it("lays out 4-line tiles above the error bar, with the icon over the middle lines", () => {
     expect(perPage(g)).toBe(6);
-    expect(TILE_H).toBe(3 * 27 + 2 * INSET);
-    expect(tileRect(0, g)).toEqual({ x: 2, y: 16, w: 188, h: TILE_H });
-    expect(tileRect(2, g)).toEqual({ x: 386, y: 16, w: 188, h: TILE_H });
+    expect(TILE_H).toBe(4 * 27 + 2 * INSET);
+    expect(tileRect(0, g)).toEqual({ x: 2, y: 1, w: 188, h: TILE_H });
+    expect(tileRect(2, g)).toEqual({ x: 386, y: 1, w: 188, h: TILE_H });
     expect(tileRect(3, g)).toEqual({ x: 2, y: 123, w: 188, h: TILE_H });
+    expect(iconCentre(0, g)).toEqual({ x: 96, y: 1 + INSET + 54 });
     expect(tileRect(5, g).y + TILE_H).toBeLessThanOrEqual(AREA_H); // the bar (y 245) never covers a tile
     expect(tileRect(11, g)).toEqual(tileRect(5, g)); // the next page reuses the same spots
   });
