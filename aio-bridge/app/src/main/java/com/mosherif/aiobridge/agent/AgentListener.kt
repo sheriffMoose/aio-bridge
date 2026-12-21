@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge.agent
 
+import com.mosherif.aiobridge.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -123,7 +124,7 @@ object AgentListener {
         nm.notify(
             e.id.hashCode(),
             Notification.Builder(c, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_glasses)
                 .setContentTitle(e.headline())
                 .setContentText(e.body())
                 .setStyle(Notification.BigTextStyle().bigText(e.body()))

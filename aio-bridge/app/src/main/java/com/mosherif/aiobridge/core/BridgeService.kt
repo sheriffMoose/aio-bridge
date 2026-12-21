@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge.core
 
+import com.mosherif.aiobridge.R
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -160,7 +161,7 @@ class BridgeService : Service() {
         return Notification.Builder(this, CHANNEL)
             .setContentTitle("Glasses Connected!")
             .setContentText("Tap to choose what your glasses apps can use")
-            .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+            .setSmallIcon(R.drawable.ic_stat_glasses)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
             .setOngoing(true)
             .build()
@@ -198,7 +199,7 @@ object PairingPrompt {
         nm.notify(
             n,
             Notification.Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_stat_glasses)
                 .setContentTitle("Allow ${r.name} to use $what?")
                 .setContentText("Asked from $from. Only allow apps you just opened on your glasses.")
                 .setStyle(Notification.BigTextStyle().bigText("Only allow apps you just opened on your glasses. Asked from $from."))
