@@ -29,7 +29,9 @@ const LINE = 27; // the firmware's fixed line height
 export const TILE_H = 4 * LINE + 2 * INSET;
 /** The icon's size in px; it fills the two middle lines. */
 export const ICON = 48;
-const MARK = "▶ "; // before the selected tile's name: a text change, so moving it needs no page rebuild
+// Brackets round the selected tile's name: a text change, so moving it needs no page rebuild (a border would).
+const OPEN = "【 ";
+const CLOSE = " 】";
 const SPACE = getTextWidth(" ");
 
 /** The saved picks: a JSON array of device ids; anything else means none. */
@@ -55,7 +57,7 @@ export const centre = (line: string, width: number) =>
     Math.max(0, Math.round((width - getTextWidth(line)) / 2 / SPACE)),
   ) + line;
 
-/** What one tile's text box says, centred in `width` (its inner width): the name (▶ when selected), two empty lines
+/** What one tile's text box says, centred in `width` (its inner width): the name (in 【】 when selected), two empty lines
  *  over the icon, then a status word when there is one. The on/off state itself is the icon. */
 export function tileText(
   d: Device,
@@ -63,8 +65,9 @@ export function tileText(
   width: number,
   selected = false,
 ): string {
-  const mark = selected ? MARK : "";
-  const name = mark + pxTruncate(d.label, width - getTextWidth(mark));
+  const marks = selected ? getTextWidth(OPEN + CLOSE) : 0;
+  const label = pxTruncate(d.label, width - marks);
+  const name = selected ? OPEN + label + CLOSE : label;
   const status =
     pending === "busy"
       ? "…"

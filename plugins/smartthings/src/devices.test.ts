@@ -69,10 +69,10 @@ describe("tileText", () => {
     ).toEqual(["MO Outlet", "", "", ""]);
     expect(lines(tileText(d("a", { on: false }), undefined, W))[3]).toBe("");
   });
-  it("marks the selected tile with ▶", () => {
+  it("puts the selected tile's name in brackets", () => {
     expect(
       lines(tileText(d("a", { label: "MO Outlet" }), undefined, W, true))[0],
-    ).toBe("▶ MO Outlet");
+    ).toBe("【 MO Outlet 】");
   });
   it("shows unknown, offline, busy and failed as words", () => {
     expect(lines(tileText(d("a", { on: null }), undefined, W))[3]).toBe("?");
@@ -91,11 +91,11 @@ describe("tileText", () => {
     );
     expect(centre("x".repeat(80), W)).toBe("x".repeat(80)); // too wide: no spaces
   });
-  it("cuts long names to one line, ▶ included", () => {
+  it("cuts long names to one line, brackets included", () => {
     const name = lines(
       tileText(d("a", { label: "x".repeat(60) }), undefined, W, true),
     )[0];
-    expect(name.endsWith("...")).toBe(true);
+    expect(name.endsWith("... 】")).toBe(true);
     expect(getTextWidth(name)).toBeLessThanOrEqual(W);
   });
   it("picks the icon from the state", () => {
