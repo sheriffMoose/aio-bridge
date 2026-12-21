@@ -1,0 +1,40 @@
+{
+  "openrpc": "1.3.2",
+  "info": {
+    "title": "PC Stats",
+    "version": "1.0.0",
+    "description": "Live stats of your PC (CPU, RAM, GPU, ping, FPS), read from aio-server over Tailscale."
+  },
+  "x-aio-id": "pc",
+  "x-aio-protocol": "aio/1",
+  "methods": [
+    {
+      "name": "metrics",
+      "summary": "Current values and the last 60 seconds of each metric",
+      "params": [
+        { "name": "ping", "required": false, "schema": { "type": "string" } },
+        {
+          "name": "widget",
+          "required": false,
+          "schema": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 } }
+        }
+      ],
+      "result": {
+        "name": "metrics",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "ts": { "type": "integer" },
+            "values": { "type": "object" },
+            "history": { "type": "object" }
+          },
+          "required": ["ts", "values"]
+        }
+      },
+      "errors": [
+        { "code": 1, "message": "not configured" },
+        { "code": 2, "message": "PC unreachable" }
+      ]
+    }
+  ]
+}

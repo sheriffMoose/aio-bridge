@@ -1,6 +1,7 @@
 package com.mosherif.aiobridge
 
 import com.mosherif.aiobridge.agent.AgentListener
+import com.mosherif.aiobridge.pc.PcModule
 import com.mosherif.aiobridge.battery.EvenBle
 import android.animation.LayoutTransition
 import android.app.Activity
@@ -331,7 +332,7 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this),
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
                 checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT), found, pairingHost, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
         if (key == shown) return
@@ -363,6 +364,7 @@ class MainActivity : Activity() {
             })
         }
         panels.addView(agentPanel())
+        panels.addView(pcPanel())
         panels.addView(accessPanel(grants))
     }
 
@@ -394,6 +396,32 @@ class MainActivity : Activity() {
             )
         }
     }
+
+    /** aio-server on the PC: PC Stats for the glasses, over Tailscale. Always available, like Battery; the status is the last call's. */
+    private fun pcPanel(): View =
+        panel("pc", "PC Stats", Bridge.pc?.status ?: "Not set up", null) {
+            fun field(hint: String, value: String, type: Int) =
+                EditText(this).apply {
+                    this.hint = hint
+                    setText(value)
+                    background = outline()
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+                    inputType = type
+                }
+            val url = field("Server, e.g. http://100.84.78.41:18795", PcModule.url(this), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+            val token =
+                field(if (PcModule.hasToken(this)) "Token saved (type to replace)" else "Token (aio-server's token.txt)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+            listOf(
+                text("Shows your PC's stats on the glasses (PC Stats). The PC runs aio-server; this phone needs Tailscale on.", android.R.style.TextAppearance_DeviceDefault_Small),
+                url,
+                token,
+                button("Save") {
+                    PcModule.save(this, url.text.toString(), token.text.toString())
+                    shown = ""
+                }.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL },
+            )
+        }
 
     private fun tvPanel(state: TvState?): View {
         val on = registry.builtinOn("tv")

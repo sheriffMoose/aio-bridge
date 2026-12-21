@@ -33,12 +33,18 @@ const json = (status, body) =>
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const m = url.pathname.match(/^\/w\/battery(?:\/([0-9a-f]{64}))?$/);
+    const m = url.pathname.match(
+      /^\/w\/(battery|pcstats)(?:\/([0-9a-f]{64}))?$/,
+    );
     if (!m) return json(404, { error: "not found" });
-    const store = (key) => env.WIDGET.get(env.WIDGET.idFromName(key));
+    // Battery keeps the bare hash (its stored copies predate PC Stats); a token granted both can't clash.
+    const store = (hash) =>
+      env.WIDGET.get(
+        env.WIDGET.idFromName(m[1] === "battery" ? hash : `${m[1]}:${hash}`),
+      );
 
     // shortcut: anyone who knows a hash may overwrite it (only the phone and this relay know it); add a write secret if abused.
-    if (req.method === "PUT" && m[1]) {
+    if (req.method === "PUT" && m[2]) {
       const body = await req.text();
       if (body.length > MAX) return json(413, { error: "too big" });
       try {
@@ -46,13 +52,13 @@ export default {
       } catch {
         return json(400, { error: "not JSON" });
       }
-      await store(m[1]).write(body);
+      await store(m[2]).write(body);
       return new Response(null, { status: 204 });
     }
-    if (req.method === "GET" && !m[1]) {
+    if (req.method === "GET" && !m[2]) {
       const token = url.searchParams.get("token") ?? "";
       if (!HEX64.test(token))
-        return json(401, { error: "pair Battery Status on the glasses first" });
+        return json(401, { error: "open the app on the glasses first" });
       const body = await store(await sha256(token)).read();
       return body
         ? json(200, body)

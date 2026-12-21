@@ -54,6 +54,13 @@ class SchemaTest {
     }
 
     @Test
+    fun maxItems() {
+        val s = JSONObject().put("type", "array").put("maxItems", 2)
+        assertNull(Schema.check(s, JSONArray().put(1).put(2)))
+        assertTrue(Schema.check(s, JSONArray().put(1).put(2).put(3)) != null)
+    }
+
+    @Test
     fun integerIsANumberButNotViceVersa() {
         assertNull(Schema.check(JSONObject().put("type", "number"), 3))
         assertTrue(Schema.check(JSONObject().put("type", "integer"), 3.5) != null)

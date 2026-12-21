@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * The JSON Schema subset aio/1 manifests may use: type, properties, required, additionalProperties:false, enum,
- * minimum, maximum, minLength, maxLength, items. Anything else in a schema is ignored.
+ * minimum, maximum, minLength, maxLength, items, maxItems. Anything else in a schema is ignored.
  */
 object Schema {
     /** Null when [value] fits [schema], else a message naming the offending path. */
@@ -38,6 +38,7 @@ object Schema {
             }
         }
         if (v is JSONArray) {
+            if (schema.has("maxItems") && v.length() > schema.getInt("maxItems")) return "$path has too many items"
             schema.optJSONObject("items")?.let { items ->
                 for (i in 0 until v.length()) check(items, v.get(i), "$path[$i]")?.let { return it }
             }
