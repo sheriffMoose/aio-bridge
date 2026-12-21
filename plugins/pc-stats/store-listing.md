@@ -20,8 +20,11 @@ tiles, each with a 60-second sparkline, or as a fast plain-text view.
 
 Needs the free AIO Bridge app on your Android phone, and the aio-server app running on your Windows PC with an NVIDIA
 GPU, reachable from your phone (for example over Tailscale). Enter the PC's address and token in AIO Bridge → PC Stats.
-CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentMon and aio-server running as admin.
+CPU temperature needs HWiNFO (free) with Gadget reporting on; FPS needs PresentMon, with aio-server running as admin or your
+Windows user in the Performance Log Users group.
 Anything missing shows --. The first time you open PC Stats, tap Allow on your phone.
+
+**Changelog 0.1.1** (≤ 500): Store description added; no app changes.
 
 **Changelog 0.1.0** (≤ 500): First beta: 12 live PC metrics with sparklines, a custom tile grid, a text view and a
 choice of ping server and a dashboard widget.
