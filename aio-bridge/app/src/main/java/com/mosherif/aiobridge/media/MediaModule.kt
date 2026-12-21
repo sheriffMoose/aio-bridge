@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge.media
 
+import com.mosherif.aiobridge.hub.HubError
 import com.mosherif.aiobridge.hub.Module
 import com.mosherif.aiobridge.sdk.AioError
 import java.util.Base64
@@ -63,7 +64,7 @@ class MediaModule(
                         "next" -> p::next
                         "volDown" -> p::volDown
                         "volUp" -> p::volUp
-                        else -> throw AioError(-32602, "action must be prev, toggle, next, volDown or volUp")
+                        else -> throw HubError(-32602, "action must be prev, toggle, next, volDown or volUp")
                     }
                 run()
                 state(p)

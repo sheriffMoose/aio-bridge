@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge.media
 
+import com.mosherif.aiobridge.hub.HubError
 import com.mosherif.aiobridge.sdk.AioError
 import java.io.File
 import java.util.Base64
@@ -90,7 +91,12 @@ class MediaModuleTest {
     @Test
     fun controlRejectsUnknown() {
         val p = FakePlayer()
-        assertEquals(-32602, code { module(p).call("control", JSONObject().put("action", "mute")) })
+        try {
+            module(p).call("control", JSONObject().put("action", "mute"))
+            fail("no HubError")
+        } catch (e: HubError) {
+            assertEquals(-32602, e.code)
+        }
         assertTrue(p.calls.isEmpty())
     }
 
