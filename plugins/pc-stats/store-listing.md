@@ -69,7 +69,8 @@ the app means you accept the current terms. Questions: contact the developer thr
 ## Assets
 
 - Cover: `screenshots/0-cover.png` (576×288, transparent; tiles cut from the real `1-grid.png` capture)
-- Screenshots (Even simulator, 576×288): `screenshots/1-grid.png`, `2-text.png`, `3-grid-2x2.png`, `4-grid-4x4.png`,
-  `6-pc-offline.png`; `5-phone-editor.png` is the simulator's phone view and predates the Ping server setting. The
-  grid shots (and the cover cut from `1-grid.png`) show the pre-1.0.4 default tile order
+- Screenshots: `screenshots/1-grid.png`, `2-text.png`, `3-grid-2x2.png`, `4-grid-4x4.png`, `6-pc-offline.png`: original
+  576×288 RGBA glasses captures from the simulator (`/api/screenshot/glasses`), green UI on a transparent background
+  (Even Hub rejects black backgrounds), live data from aio-server with HWiNFO and a game running, default tile order.
+  `5-phone-editor.png` is the simulator's phone view, not a glasses capture: don't upload it
 - Icon: `icon.png` (24×24, Even Hub icon rules); `icon-preview.png` is a 10× preview, not uploaded
