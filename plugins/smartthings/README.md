@@ -1,0 +1,36 @@
+# SmartThings
+
+An Even Hub plugin: your SmartThings switches and outlets as a 4 × 2 grid of tiles on the G2. Swipe to move, tap to
+turn the selected device on or off, double-tap to exit. More than 8 picks continue on the next page.
+
+It talks only to [AIO Bridge](../../aio-bridge/README.md) on the phone (`http://127.0.0.1:8770`); AIO Bridge signs in to
+SmartThings and keeps the tokens.
+
+## Set up
+
+1. In AIO Bridge, open **SmartThings**, switch it on and tap **Sign in** (Samsung account, in the browser).
+2. Open the plugin. The first time, the glasses say **Tap Allow on your phone**: tap **Allow** in AIO Bridge.
+3. On the plugin's phone page, tap ☆ next to the devices you want on the glasses (up to 20). ↑ ↓ change the order.
+
+## What the glasses say
+
+| Message                              | Meaning                                                   |
+| ------------------------------------ | --------------------------------------------------------- |
+| Pick devices on your phone           | Nothing picked yet                                        |
+| Sign in to SmartThings in AIO Bridge | Not signed in, or SmartThings ended the sign-in           |
+| SmartThings offline                  | AIO Bridge can't reach SmartThings                        |
+| Open AIO Bridge on your phone        | AIO Bridge isn't running                                  |
+| `…` / `failed` on a tile             | A switch in flight / it failed (the real state after 3 s) |
+
+States refresh every 5 s while the plugin is open. Only on/off switches (no locks, dimming or thermostats).
+
+## Develop
+
+```powershell
+npm install
+npm test
+npm run dev
+```
+
+`npm run dev` serves on Vite's port; in dev builds `?seed=<id>,<id>` pre-picks devices (the simulator can't tap the
+phone page). Package: `npm run build`, then `evenhub pack app.json dist -o smartthings.ehpk`.

@@ -24,9 +24,13 @@ after Dec 30, 2024 expire after 24 hours.
 
 ## What he sees
 
-- **Glasses:** a list of his favorite devices, one per line: `● MO Outlet   on` / `○ FO Ceiling  off`, offline devices
-  marked `offline`. Scroll moves the cursor, tap toggles the selected device (line shows `…` until SmartThings confirms,
-  then the new state). States refresh every 5 s while the plugin is open. Double-tap exits (store rule).
+- **Glasses (his decisions, Dec 21):** a 4 × 2 grid of bordered text boxes, one per picked device (name, then `● On`
+  /`n  `○
+  Off`/`offline`). He asked for tiles, picked text boxes over images (images are slow over Bluetooth), then a fixed`n 4
+  × 2 over an adjustable layout (the glasses allow 8 text boxes per page; he dislikes asymmetric grids). The selected
+  box`n  has a thick bright border. Swipe moves the selection (wrapping; more than 8 picks continue on the next page), tap`n
+  toggles (`…` until SmartThings answers, `failed` for 3 s on error), double-tap exits. States refresh every 5 s.`n SVG
+  icons were asked about: not possible in text boxes; an image grid could do it at ~1 s lag per change.
 - **Phone page (his decision, Dec 21):** the plugin's phone page lists the devices and he selects which ones show on the
   glasses. Proposal for how: every switchable device grouped by room (like the spike page), a star to add or remove it
   from the glasses list, drag to reorder. Saved in the SDK's local storage. Default: no favorites → glasses say "Pick
