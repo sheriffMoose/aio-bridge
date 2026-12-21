@@ -15,26 +15,23 @@ object Offers {
     private val URL = Regex("""http://(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})""")
 
     fun inTailnet(ip: String): Boolean {
-        val p = ip.split(".")
-        if (p.size != 4) return false
-        val n = p.map { it.toIntOrNull() ?: return false }
-        return n[0] == 100 && n[1] in 64..127
+        val octets = ip.split(".").map { it.toIntOrNull()?.takeIf { n -> n in 0..255 } ?: return false }
+        // Canonical form only: rejects "100.064.0.1", "+100.+64.0.0".
+        return octets.size == 4 && octets.joinToString(".") == ip && octets[0] == 100 && octets[1] in 64..127
     }
 
     fun check(sourceIp: String, body: String): Check {
-        if (!inTailnet(sourceIp)) return No(403, "not your device")
-        val o = try { JSONObject(body) } catch (e: Exception) { return No(400, "bad body") }
-        val app = o.optString("app")
-        val url = o.optString("url")
-        val token = o.optString("token")
-        val m = URL.matchEntire(url)
+        if (!inTailnet(sourceIp)) return Check.No(403, "not your device")
+        val o = try { JSONObject(body) } catch (e: Exception) { return Check.No(400, "bad body") }
+        val app = o.opt("app") as? String
+        val url = o.opt("url") as? String
+        val token = o.opt("token") as? String
+        val m = url?.let { URL.matchEntire(it) }
         val port = m?.groupValues?.get(2)?.toInt() ?: 0
-        if (app !in setOf("pc", "agent") || m == null || port !in 1..65535 || token.length !in 16..256 || token.any { it !in ' '..'~' }) {
-            return No(400, "bad body")
-        }
-        if (m.groupValues[1] != sourceIp) return No(403, "not your device")
-        return Check.Ok(Offer(app, url, token, o.optString("host")))
+        val tokenOk = token != null && token.length in 16..256 && token == token.trim() && token.all { it in ' '..'~' }
+        if (app !in setOf("pc", "agent") || m == null || port !in 1..65535 || !tokenOk) return Check.No(400, "bad body")
+        if (m.groupValues[1] != sourceIp) return Check.No(403, "not your device")
+        val host = ((o.opt("host") as? String) ?: "").filterNot { it.isISOControl() }.take(64)
+        return Check.Ok(Offer(app!!, url, token!!, host))
     }
-
-    private fun No(status: Int, error: String) = Check.No(status, error)
 }
