@@ -18,7 +18,7 @@ import {
   NOT_AUTHORISED,
 } from "../../aio-client/aio-client";
 import { drawGrid } from "./draw";
-import { cellRect, parseLayout, type Layout } from "./layout";
+import { cellRect, parseLayout, widgetKeys, type Layout } from "./layout";
 import { METRICS } from "./metrics";
 import {
   cleanHost,
@@ -237,7 +237,13 @@ async function poll() {
   for (;;) {
     const t0 = Date.now();
     try {
-      snap = normalise(await aio.call<Snapshot>("pc.metrics", { ping }, 4500));
+      snap = normalise(
+        await aio.call<Snapshot>(
+          "pc.metrics",
+          { ping, widget: widgetKeys(layout) },
+          4500,
+        ),
+      );
       lastOk = Date.now();
       say(null);
     } catch (e) {

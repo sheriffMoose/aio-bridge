@@ -10,7 +10,10 @@
     {
       "name": "network",
       "desc": "Reads your PC's stats from AIO Bridge on this phone",
-      "whitelist": ["http://127.0.0.1:8770"]
+      "whitelist": [
+        "http://127.0.0.1:8770",
+        "https://aio-relay.mosherif-labs.workers.dev"
+      ]
     }
   ],
   "supported_languages": ["en"]

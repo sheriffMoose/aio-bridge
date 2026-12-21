@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LAYOUT, cellRect, parseLayout } from "./layout";
+import { DEFAULT_LAYOUT, cellRect, parseLayout, widgetKeys } from "./layout";
 import { METRICS } from "./metrics";
 
 const m = (k: string) => METRICS.find((x) => x.key === k)!;
 
 describe("layout", () => {
+  it("widget keys are the first four metrics, skipping empty cells", () => {
+    expect(widgetKeys(DEFAULT_LAYOUT)).toEqual([
+      "cpu_pct",
+      "cpu_temp",
+      "cpu_w",
+      "ram_pct",
+    ]);
+    const l = parseLayout(
+      '{"cols":2,"rows":2,"cells":[null,"fps",null,"gpu_w"]}',
+    );
+    expect(widgetKeys(l)).toEqual(["fps", "gpu_w"]);
+  });
   it("default is 3x4 in spec order", () => {
     expect(DEFAULT_LAYOUT.cols).toBe(3);
     expect(DEFAULT_LAYOUT.rows).toBe(4);

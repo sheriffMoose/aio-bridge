@@ -38,6 +38,10 @@ export function parseLayout(json: string | null): Layout {
   }
 }
 
+/** The dashboard widget's tiles: the first four metrics on the grid (AIO Bridge fills up the rest). */
+export const widgetKeys = (l: Layout) =>
+  l.cells.filter((k): k is MetricKey => k !== null).slice(0, 4);
+
 /** Cell i on the 576x288 screen; floor sizes, last col/row absorbs the remainder. */
 export function cellRect(l: Layout, i: number) {
   const c = i % l.cols;
