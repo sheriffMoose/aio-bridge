@@ -114,3 +114,24 @@ test('offer posts to online android devices until acked', async () => {
     assert.strictEqual(calls.length, n + 1, `retried after ${r}`);
   }
 });
+
+test('a stopped daemon is a failure, not an empty list', async () => {
+  const t = make({ status: async () => ({ ...fixture, BackendState: 'Stopped' }) });
+  assert.strictEqual(await t.refresh(), false);
+  await t.refresh();
+  assert.strictEqual(t.available(), false);
+  assert.throws(() => parseStatus({ ...fixture, BackendState: 'Stopped' }));
+});
+
+test('an offline android device gets no offer', async () => {
+  const calls = [];
+  const peer = { HostName: 'old-phone', OS: 'android', TailscaleIPs: ['100.70.0.1'], Online: false };
+  const status = async () => ({
+    ...fixture,
+    Peer: { ...fixture.Peer, off: { ...peer, UserID: fixture.Self.UserID } },
+  });
+  const t = make({ status, post: async (url) => (calls.push(url), 200) });
+  await t.refresh();
+  await t.offer({ app: 'pc', port: 1, token: 't'.repeat(20) });
+  assert.deepStrictEqual(calls, [`http://${PHONE}:8772/v1/offer`]);
+});

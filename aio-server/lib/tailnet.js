@@ -9,6 +9,7 @@ const ipv4 = (d) => (d.TailscaleIPs || []).find((a) => /^\d+\.\d+\.\d+\.\d+$/.te
 const toDevice = (d) => ({ name: d.HostName, os: d.OS, ip: ipv4(d), online: !!d.Online });
 
 function parseStatus(json) {
+  if (json.BackendState && json.BackendState !== 'Running') throw new Error(`tailscale ${json.BackendState}`);
   const self = json.Self;
   const peers = Object.values(json.Peer || {}).filter((p) => p.UserID === self.UserID);
   return {
@@ -76,15 +77,15 @@ function createTailnet({ status = runStatus, post = defaultPost, filter, log = c
   }
 
   async function offer({ app, port, token }) {
-    if (!state) return;
+    if (!state?.self.ip) return;
     const url = `http://${state.self.ip}:${port}`;
     for (const d of state.devices) {
       if (d.os !== 'android' || !d.online) continue;
       const key = `${d.ip}|${token}|${url}`;
       if (acked.has(key)) continue;
       try {
-        const status = await post(`http://${d.ip}:${OFFER_PORT}/v1/offer`, { app, url, token, host: state.self.name });
-        if (status === 200) acked.add(key);
+        const code = await post(`http://${d.ip}:${OFFER_PORT}/v1/offer`, { app, url, token, host: state.self.name });
+        if (code === 200) acked.add(key);
       } catch {
         // retried on the next offer
       }
@@ -92,7 +93,17 @@ function createTailnet({ status = runStatus, post = defaultPost, filter, log = c
   }
 
   function start(cfg, everyMs = 60000) {
-    const tick = () => refresh().then(() => offer(cfg));
+    let busy = false;
+    const tick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        await refresh();
+        await offer(cfg);
+      } finally {
+        busy = false;
+      }
+    };
     tick();
     const timer = setInterval(tick, everyMs);
     timer.unref();
