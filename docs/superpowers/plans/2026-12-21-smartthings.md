@@ -63,7 +63,7 @@ talks only to AIO Bridge at `http://127.0.0.1:8770` through `aio-client`.
 - `companion fun challenge(verifier: String): String` (base64url SHA-256).
 
 - [ ] Tests: `challengeMatchesRfc7636Vector` (RFC 7636 appendix B: verifier
-      `dBjftJeZ4CVP-mJ0kS7kfgbPcGjQfVnrsnXUJBEA6A4` → `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`),
+      `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk` → `E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`),
       `authorizeUrlHasAllParams`, `finishSavesTokens`, `refreshesWhenUnderAnHour` (asserts the refresh form and that the
       new pair is saved), `refreshFailureClearsTokens`, `signOutClears`.
 - [ ] Run `.\gradlew :app:testDebugUnitTest --tests "*StAuthTest"` → fail, implement, → pass. Commit.
