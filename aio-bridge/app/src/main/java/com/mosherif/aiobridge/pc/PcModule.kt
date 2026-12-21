@@ -65,7 +65,7 @@ class PcModule(
      */
     fun widget(wait: Long = 5_000): String {
         val params = JSONObject().apply { kv.get("ping")?.let { put("ping", it) } }
-        val layout = kv.get("layout")?.let { PcWidget.layout(JSONObject(it)) } ?: PcWidget.DEFAULT_LAYOUT
+        val layout = kv.get("layout")?.let { runCatching { PcWidget.layout(JSONObject(it)) }.getOrNull() } ?: PcWidget.DEFAULT_LAYOUT
         return try {
             var snap = call("metrics", params) as JSONObject
             if (snap.optJSONObject("values")?.isNull("cpu_pct") != false) {
