@@ -58,13 +58,17 @@ class PcWidgetTest {
     }
 
     @Test
-    fun moduleWakesThePcThenDrawsWithTheKeptPingAndKeys() {
+    fun moduleWakesAnAsleepPcThenDrawsWithTheKeptPingAndKeys() {
         val kv = com.mosherif.aiobridge.hub.MemoryKeyValue().apply { put("ping", "1.1.1.1"); put("widget", "fps,gpu_w") }
         val urls = mutableListOf<String>()
-        val m = PcModule({ u, _ -> urls += u; JSONObject().put("values", values).toString() }, { "http://pc" to "t" }, JSONObject(), kv)
+        var calls = 0 // the first answer is from a PC that was asleep (no values yet)
+        val m = PcModule({ u, _ -> urls += u; JSONObject().put("values", if (calls++ == 0) JSONObject() else values).toString() }, { "http://pc" to "t" }, JSONObject(), kv)
         val o = JSONObject(m.widget(wait = 0))
         assertEquals(listOf("http://pc/v1/metrics?ping=1.1.1.1", "http://pc/v1/metrics?ping=1.1.1.1"), urls)
         assertEquals(true, o.getString("more").startsWith("CPU 88W · RAM 96%"))
+        urls.clear()
+        m.widget(wait = 0)
+        assertEquals(1, urls.size) // already awake (cpu_pct set): no second call
         assertEquals("Set up PC in AIO Bridge", JSONObject(PcModule({ _, _ -> "{}" }, { "" to "" }, JSONObject()).widget(0)).getString("status"))
         assertEquals("PC offline", JSONObject(PcModule({ _, _ -> throw java.io.IOException() }, { "http://pc" to "t" }, JSONObject()).widget(0)).getString("status"))
     }

@@ -62,15 +62,19 @@ class PcModule(
 
     /**
      * The dashboard widget's data (relay, once a minute). aio-server samples only while polled: the first call wakes
-     * it, the second, [wait] ms later, has values. Uses the plugin's last ping host so the target doesn't reset.
+     * it, the second, [wait] ms later, has values (skipped when it was already awake: the plugin is open). Uses the
+     * plugin's last ping host so the target doesn't reset.
      */
     fun widget(wait: Long = 5_000): String {
         val params = JSONObject().apply { kv.get("ping")?.let { put("ping", it) } }
         val keys = kv.get("widget")?.split(",").orEmpty()
         return try {
-            call("metrics", params)
-            Thread.sleep(wait)
-            widgetData.update((call("metrics", params) as JSONObject).optJSONObject("values") ?: JSONObject(), keys)
+            var snap = call("metrics", params) as JSONObject
+            if (snap.optJSONObject("values")?.isNull("cpu_pct") != false) {
+                Thread.sleep(wait)
+                snap = call("metrics", params) as JSONObject
+            }
+            widgetData.update(snap.optJSONObject("values") ?: JSONObject(), keys)
         } catch (e: AioError) {
             widgetData.update(null, keys, if (e.code == 1) "Set up PC in AIO Bridge" else "PC offline")
         }

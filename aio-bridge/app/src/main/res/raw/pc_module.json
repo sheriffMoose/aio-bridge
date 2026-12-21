@@ -16,7 +16,7 @@
         {
           "name": "widget",
           "required": false,
-          "schema": { "type": "array", "items": { "type": "string", "maxLength": 16 } }
+          "schema": { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 16 } }
         }
       ],
       "result": {

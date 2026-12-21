@@ -98,8 +98,9 @@ class BridgeService : Service() {
         com.mosherif.aiobridge.agent.AgentListener.ensure(this) // even-agent task notifications, when set up
         if (relayTimer == null) {
             val relays = Bridge.relays(this)
-            relayTimer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor().apply {
-                scheduleWithFixedDelay({ relays.forEach { runCatching(it::push) } }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
+            // One thread each: PC Stats' push waits ~5 s for aio-server, which mustn't delay Battery's.
+            relayTimer = java.util.concurrent.Executors.newScheduledThreadPool(relays.size).apply {
+                for (r in relays) scheduleWithFixedDelay({ runCatching(r::push) }, 5, 60, java.util.concurrent.TimeUnit.SECONDS) // the widget refreshes each minute
             }
         }
         if (secure == null) secure = runCatching { secureServer(hub) }.onFailure { Log.e(TAG, "No HTTPS on 8771", it) }.getOrNull()
