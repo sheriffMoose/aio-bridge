@@ -161,8 +161,9 @@ class MainActivity : Activity() {
             isAllCaps = false
             setTextColor(accent)
             minWidth = 0
-            minimumHeight = dp(40)
-            setPadding(dp(16), 0, dp(16), 0)
+            minHeight = dp(34)
+            minimumHeight = dp(34)
+            setPadding(dp(12), 0, dp(12), 0)
             layoutParams = LinearLayout.LayoutParams(-2, -2)
             val pill = GradientDrawable().apply {
                 setColor(accent and 0x00FFFFFF or 0x33000000)
@@ -198,7 +199,7 @@ class MainActivity : Activity() {
         }
 
     /** A panel: a header (title, status and device badges, optional info tooltip and switch, chevron) that opens [body] below it. */
-    private fun panel(key: String, title: String, status: String, switch: Switch?, device: String? = null, info: String? = null, body: () -> List<View>) =
+    private fun panel(key: String, title: String, status: String, switch: Switch?, device: String? = null, info: String? = null, expandable: Boolean = true, body: () -> List<View>) =
         LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -206,17 +207,17 @@ class MainActivity : Activity() {
                 cornerRadius = dp(20).toFloat()
             }
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
-            val expanded = open == key
+            val expanded = expandable && open == key // nothing to show: no chevron, no tap
             val header =
                 LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     minimumHeight = dp(72)
                     setPadding(dp(20), dp(12), dp(12), dp(12))
-                    isClickable = true
-                    background = getDrawable(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
-                    contentDescription = "$title, ${if (expanded) "collapse" else "expand"}"
-                    setOnClickListener {
+                    isClickable = expandable
+                    if (expandable) background = getDrawable(TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+                    contentDescription = if (expandable) "$title, ${if (expanded) "collapse" else "expand"}" else title
+                    if (expandable) setOnClickListener {
                         open = if (expanded) null else key
                         shown = ""
                         render()
@@ -224,6 +225,7 @@ class MainActivity : Activity() {
                     addView(ImageView(context).apply {
                         setImageResource(R.drawable.ic_chevron)
                         rotation = if (expanded) 0f else -90f
+                        visibility = if (expandable) View.VISIBLE else View.INVISIBLE
                     }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(12) })
                     addView(LinearLayout(context).apply {
                         orientation = LinearLayout.VERTICAL
@@ -235,7 +237,7 @@ class MainActivity : Activity() {
                         contentDescription = "About $title"
                         tooltipText = info
                         setOnClickListener { performLongClick() }
-                    }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(8) })
+                    }, LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(10) })
                     if (switch != null) addView(switch)
                 }
             addView(header)
@@ -618,7 +620,7 @@ class MainActivity : Activity() {
         val nearby = checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val switch = toggle(on, "Let glasses apps use Battery Status") { registry.setBuiltinOn("battery", it) }
         val info = "Shares this phone's battery, and your earbuds' and watch's, with the glasses. Your glasses' and ring's batteries are read over Bluetooth."
-        return panel("battery", "Battery Status", if (on) "On" else "Off", switch, info = info) {
+        return panel("battery", "Battery Status", if (on) "On" else "Off", switch, info = info, expandable = !nearby) {
             listOfNotNull(
                 if (nearby) null
                 else button("Allow Nearby devices") { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 2) },
@@ -633,7 +635,7 @@ class MainActivity : Activity() {
             else -> "${grants.size} apps"
         }
         val info = "When an app on your glasses asks to use a feature, you'll be asked to allow it. Allowed apps are listed here."
-        return panel("access", "Access", line, null, info = info) {
+        return panel("access", "Access", line, null, info = info, expandable = grants.isNotEmpty()) {
             if (grants.isEmpty()) {
                 emptyList()
             } else {
