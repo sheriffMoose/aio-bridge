@@ -1,0 +1,60 @@
+{
+ "contents": {
+  "elementRenderer": {
+   "newElement": {
+    "type": {
+     "componentType": {
+      "model": {
+       "timedLyricsModel": {
+        "lyricsData": {
+         "timedLyricsData": [
+          {
+           "lyricLine": "♪",
+           "cueRange": {
+            "startTimeMilliseconds": "0",
+            "endTimeMilliseconds": "13540",
+            "metadata": {
+             "id": "0"
+            }
+           }
+          },
+          {
+           "lyricLine": "Yeah",
+           "cueRange": {
+            "startTimeMilliseconds": "13540",
+            "endTimeMilliseconds": "16260",
+            "metadata": {
+             "id": "1"
+            }
+           }
+          },
+          {
+           "lyricLine": "♪",
+           "cueRange": {
+            "startTimeMilliseconds": "16260",
+            "endTimeMilliseconds": "27370",
+            "metadata": {
+             "id": "2"
+            }
+           }
+          },
+          {
+           "lyricLine": "I've been tryna call",
+           "cueRange": {
+            "startTimeMilliseconds": "27370",
+            "endTimeMilliseconds": "30200",
+            "metadata": {
+             "id": "3"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

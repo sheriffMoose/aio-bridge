@@ -33,6 +33,8 @@ object Bridge {
         private set
     @Volatile var smartthings: SmartThingsModule? = null
         private set
+    @Volatile var media: com.mosherif.aiobridge.media.MediaModule? = null
+        private set
 
     @Volatile private var relays: List<com.mosherif.aiobridge.battery.WidgetRelay>? = null
 
@@ -63,7 +65,8 @@ object Bridge {
         val battery = BatteryStatusModule(app)
         val pcModule = PcModule.create(app).also { pc = it }
         val st = SmartThingsModule.create(app).also { smartthings = it }
-        val builtins = listOf(TvController.get(app).module, battery, pcModule, st)
+        val media = com.mosherif.aiobridge.media.MediaModule.create(app).also { this.media = it }
+        val builtins = listOf(TvController.get(app).module, battery, pcModule, st, media)
         var reg: ModuleRegistry? = null
         val h = Hub(BuildConfig.VERSION_NAME, { reg?.modules() ?: builtins }, kv) { PairingPrompt.show(app, it) }
         builtins.forEach(h::attach)

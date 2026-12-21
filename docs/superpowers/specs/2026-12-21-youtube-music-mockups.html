@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>YouTube Music G2 mockups</title>
+<style>
+  body { margin: 0; padding: 24px; background: #1b1b1b; font-family: system-ui, sans-serif; color: #ccc; }
+  h1 { font-size: 18px; margin: 0 0 16px; color: #eee; }
+  .grid { display: grid; grid-template-columns: repeat(2, 576px); gap: 28px 24px; }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; margin-top: 6px; }
+  /* one G2 lens: 576 x 288, green on black */
+  .lens { position: relative; width: 576px; height: 288px; background: #000; color: #3dff7a;
+          font: 20px/1.25 "Segoe UI", system-ui, sans-serif; overflow: hidden; border-radius: 6px; }
+  .lens * { position: absolute; margin: 0; white-space: nowrap; }
+  .cover { left: 16px; top: 16px; width: 100px; height: 100px; }
+  .meta { left: 132px; top: 14px; }
+  .title { font-size: 24px; }
+  .artist { top: 30px; opacity: .65; }
+  .wave { left: 132px; top: 76px; letter-spacing: -1px; font-size: 22px; }
+  .wave .rest { position: static; }
+  .time { left: 452px; top: 80px; font-size: 17px; opacity: .8; }
+  .controls { left: 132px; top: 118px; font-size: 22px; word-spacing: 8px; }
+  .controls b { position: static; font-weight: 700; }
+  .vol { right: 16px; top: 118px; font-size: 22px; word-spacing: 8px; }
+  .vol b { position: static; font-weight: 700; }
+  .rule { left: 16px; top: 160px; width: 544px; border-top: 1px solid #3dff7a; opacity: .25; }
+  .lyric { left: 16px; top: 176px; font-size: 22px; }
+  .lyric2 { left: 16px; top: 212px; opacity: .4; }
+  .err { left: 16px; top: 252px; font-size: 16px; opacity: .8; }
+  .center { left: 0; top: 0; width: 576px; height: 288px; display: flex; align-items: center; justify-content: center;
+            position: absolute; text-align: center; white-space: normal; flex-direction: column; gap: 8px; }
+  .center * { position: static; }
+</style>
+</head>
+<body>
+<h1>YouTube Music on G2: glasses screens (576 × 288, mock, glasses-font characters only)</h1>
+<div class="grid" id="grid"></div>
+
+<template id="cover">
+  <svg class="cover" viewBox="0 0 100 100">
+    <rect width="100" height="100" fill="#0b3a1b" />
+    <circle cx="50" cy="50" r="40" fill="#1a7a3a" />
+    <circle cx="50" cy="50" r="26" fill="#2fcf63" />
+    <circle cx="50" cy="50" r="10" fill="#000" />
+    <rect x="0" y="80" width="100" height="20" fill="#3dff7a" opacity=".5" />
+  </svg>
+</template>
+
+<script>
+  const wave = "▁▃▅█▅▃▁▃▅█▆▃▁▂▅█▅▃";
+  const cover = document.getElementById("cover").innerHTML;
+  const mark = (g, i, sel) => (i === sel ? `<b>【${g}】</b>` : g);
+  const row = (sel, playing) => ["|◀", playing ? "‖" : "▶", "▶|"].map((g, i) => mark(g, i, sel)).join(" ");
+  const vol = (sel, v) => `${mark("−", 3, sel)} ${v} ${mark("+", 4, sel)}`;
+  const player = (o) => `
+    ${cover}
+    <div class="meta"><p class="title">${o.title}</p><p class="artist">${o.artist}</p></div>
+    <p class="wave">${wave.slice(0, o.played)}<span class="rest">${"▁".repeat(18 - o.played)}</span></p>
+    <p class="time">${o.time}</p>
+    <p class="controls">${row(o.sel, o.playing)}</p>
+    <p class="vol">${vol(o.sel, o.vol)}</p>
+    <div class="rule"></div>
+    ${o.l1 ? `<p class="lyric">${o.l1}</p><p class="lyric2">${o.l2}</p>` : `<p class="lyric" style="opacity:.4">No lyrics</p>`}
+    ${o.err ? `<p class="err">${o.err}</p>` : ""}`;
+
+  const screens = [
+    ["1. Playing, lyrics synced, highlight on play/pause (start)", player({
+      title: "Midnight Signal", artist: "The Night Radio", played: 9, time: "1:42 / 3:20",
+      sel: 1, playing: true, vol: "80%",
+      l1: "I keep the city lights on for you", l2: "Every corner hums your name" })],
+    ["2. Swiped to volume up, tapped twice", player({
+      title: "Midnight Signal", artist: "The Night Radio", played: 10, time: "1:51 / 3:20",
+      sel: 4, playing: true, vol: "93%",
+      l1: "Every corner hums your name", l2: "Static in the rain" })],
+    ["3. Paused, volume down to 0%, LRCLIB has no lyrics", player({
+      title: "A Very Long Song Title That Ge…", artist: "Somebody feat. Someone Else", played: 4,
+      time: "0:48 / 4:05", sel: 3, playing: false, vol: "0%" })],
+    ["4. Control failed (error bar)", player({
+      title: "Midnight Signal", artist: "The Night Radio", played: 12, time: "2:10 / 3:20",
+      sel: 2, playing: true, vol: "80%",
+      l1: "Static in the rain", l2: "", err: "failed: next track" })],
+    ["5. YouTube Music not playing", `<div class="center"><p style="font-size:30px">♪</p>
+      <p>Open YouTube Music on your phone</p><p style="opacity:.5;font-size:16px">double-tap to exit</p></div>`],
+    ["6. First run: no notification access", `<div class="center"><p>Allow notification access</p>
+      <p style="opacity:.6">AIO Bridge → YouTube Music → Grant</p></div>`],
+  ];
+
+  document.getElementById("grid").innerHTML = screens
+    .map(([cap, html]) => `<figure><div class="lens">${html}</div><figcaption>${cap}</figcaption></figure>`).join("");
+</script>
+</body>
+</html>

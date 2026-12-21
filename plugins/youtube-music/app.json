@@ -1,0 +1,17 @@
+{
+  "package_id": "com.mosherif.youtubemusic",
+  "edition": "202601",
+  "name": "YouTube Music Player",
+  "version": "0.1.0",
+  "min_app_version": "2.5.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "network",
+      "desc": "Shows and controls YouTube Music on this phone through AIO Bridge",
+      "whitelist": ["http://127.0.0.1:8770"]
+    }
+  ],
+  "supported_languages": ["en"]
+}
