@@ -21,6 +21,8 @@ Status, tap Allow on your phone. To see earbuds, allow Nearby devices in AIO Bri
 **Changelog 1.0.3** (≤ 500): The dashboard widget is back: see your phone, glasses, ring and earbud batteries on the
 Even dashboard. Needs AIO Bridge 1.0.2 or newer.
 
+**Changelog 1.0.4** (≤ 500): The phone page shows the glasses gestures with icons.
+
 ## Privacy policy
 
 Battery Status collects no personal data. On the glasses and the phone page it talks only to AIO Bridge on your own

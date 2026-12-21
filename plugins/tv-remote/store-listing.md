@@ -20,6 +20,8 @@ then runs in the background. The first time you open TV Remote, tap Allow on you
 
 **Changelog 1.0.0** (≤ 500): First release.
 
+**Changelog 1.0.2** (≤ 500): The phone page shows the glasses gestures with icons.
+
 **Release notes (en)**: First release: navigate, volume and power for Google TV from your G2.
 
 ## Privacy policy
