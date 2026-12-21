@@ -9,17 +9,17 @@ your phone, which shows them on the G2 glasses (see [plugins/pc-stats](../plugin
 
 ## What it reads
 
-| Metrics                                     | From                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| `cpu_pct`, `ram_pct`, `ram_gb`              | Windows (Node's `os` module)                                             |
-| `cpu_temp`                                  | HWiNFO "Gadget" registry export: the **CPU Package** sensor              |
-| `cpu_w`                                     | `typeperf` on the Energy Meter counter `rapl_package0_pkg`               |
-| `gpu_pct`, `gpu_temp`, `gpu_w`, `vram_*`    | `nvidia-smi`                                                             |
-| `fps`                                       | PresentMon console, expected at `C:\Tools\PresentMon\PresentMon.exe`     |
-| `ping_ms`                                   | `ping.exe` to one host (default `www.google.com`, the phone can change it) |
+| Metrics                                  | From                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `cpu_pct`, `ram_pct`, `ram_gb`           | Windows (Node's `os` module)                                               |
+| `cpu_temp`                               | HWiNFO "Gadget" registry export: the **CPU Package** sensor                |
+| `cpu_w`                                  | `typeperf` on the Energy Meter counter `rapl_package0_pkg`                 |
+| `gpu_pct`, `gpu_temp`, `gpu_w`, `vram_*` | `nvidia-smi`                                                               |
+| `fps`                                    | PresentMon console, expected at `C:\Tools\PresentMon\PresentMon.exe`       |
+| `ping_ms`                                | `ping.exe` to one host (default `www.google.com`, the phone can change it) |
 
-Samplers run only while something is polling: they stop 10 s after the last request. A value older than 3 s is
-reported as `null`. The server keeps the last 60 samples per metric for the sparklines.
+Samplers run only while something is polling: they stop 10 s after the last request. A value older than 3 s is reported
+as `null`. The server keeps the last 60 samples per metric for the sparklines.
 
 ## Set up (once)
 
@@ -33,8 +33,8 @@ reported as `null`. The server keeps the last 60 samples per metric for the spar
    pm2 save
    ```
 
-3. CPU temperature: run **HWiNFO** in **Sensors-only** mode with **Auto Start**. In its sensor settings turn on
-   **Enable reporting to Gadget** for **DTS → CPU Package**.
+3. CPU temperature: run **HWiNFO** in **Sensors-only** mode with **Auto Start**. In its sensor settings turn on **Enable
+   reporting to Gadget** for **DTS → CPU Package**.
 4. FPS: put the PresentMon 2.6.1 console build at `C:\Tools\PresentMon\PresentMon.exe`. FPS shows only while a game is
    in front.
 5. On the phone, in AIO Bridge → **PC Stats**: server `http://<PC Tailscale IP>:18795` and the contents of `token.txt`.
@@ -48,24 +48,24 @@ One endpoint. Every request needs `Authorization: Bearer <token.txt contents>`.
 curl.exe -H "Authorization: Bearer <token>" "http://localhost:18795/v1/metrics?ping=www.cloudflare.com"
 ```
 
-| Request                       | Answer                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------- |
+| Request                       | Answer                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------- |
 | `GET /v1/metrics[?ping=host]` | `{ts, values: {<metric>: number or null}, history: {<metric>: [60 values]}}` |
-| wrong or missing token        | 401 `{"error":"unauthorized"}`                                            |
-| anything else                 | 404 `{"error":"not found"}`                                               |
+| wrong or missing token        | 401 `{"error":"unauthorized"}`                                               |
+| anything else                 | 404 `{"error":"not found"}`                                                  |
 
 `ping` is a host name or IPv4 (letters, digits, dots and dashes, not starting with a dash). Anything else is ignored.
 Changing it clears the PING history.
 
 ## Troubleshooting
 
-| You see                         | Do this                                                                           |
-| ------------------------------- | --------------------------------------------------------------------------------- |
+| You see                         | Do this                                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
 | PC Stats says "PC offline"      | `pm2 ls` shows `aio-server`? Tailscale up on both? Address and token in AIO Bridge match? |
-| `cpu_temp` is `null`            | Start HWiNFO (Sensors-only) with Gadget reporting on for CPU Package.             |
-| `fps` is `null`                 | Run under an admin pm2, check the PresentMon path, and have a game in front.      |
-| `gpu_*` and `vram_*` are `null` | `nvidia-smi` must work in a terminal. NVIDIA GPUs only.                           |
-| `cpu_w` is `null`               | The `\Energy Meter(rapl_package0_pkg)\Power` counter isn't on this PC.            |
+| `cpu_temp` is `null`            | Start HWiNFO (Sensors-only) with Gadget reporting on for CPU Package.                     |
+| `fps` is `null`                 | Run under an admin pm2, check the PresentMon path, and have a game in front.              |
+| `gpu_*` and `vram_*` are `null` | `nvidia-smi` must work in a terminal. NVIDIA GPUs only.                                   |
+| `cpu_w` is `null`               | The `\Energy Meter(rapl_package0_pkg)\Power` counter isn't on this PC.                    |
 
 ## Develop
 

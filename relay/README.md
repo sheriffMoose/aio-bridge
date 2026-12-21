@@ -23,11 +23,11 @@ Code: [`src/index.js`](src/index.js). Config: [`wrangler.toml`](wrangler.toml) (
 
 `<kind>` is `battery` or `pcstats`. Responses carry `cache-control: no-store`.
 
-| Request                        | Answer                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------- |
+| Request                        | Answer                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------- |
 | `PUT /w/<kind>/<64 hex chars>` | Stores the body (JSON, up to 200 000 characters). 204; 400 not JSON; 413 too big |
 | `GET /w/<kind>?token=<token>`  | The stored JSON. 401 if the token isn't 64 hex characters; 404 if nothing stored |
-| other paths                    | 404; other methods 405                                                          |
+| other paths                    | 404; other methods 405                                                           |
 
 ## Privacy
 
@@ -36,8 +36,8 @@ Code: [`src/index.js`](src/index.js). Config: [`wrangler.toml`](wrangler.toml) (
 - The key is `sha256(token)`. The relay never stores the token itself; it sees it only in the `GET`, to hash it.
 - Whoever has the token (or its hash) can read that copy. The token is random and stays on your phone and in your
   plugin's storage.
-- Known limit, noted in the code: anyone who knows a hash can overwrite that copy. Only the phone and the relay know
-  it; a write secret can be added if it's ever abused.
+- Known limit, noted in the code: anyone who knows a hash can overwrite that copy. Only the phone and the relay know it;
+  a write secret can be added if it's ever abused.
 - Revoking a plugin in AIO Bridge stops its uploads. The last copy stays in the relay.
 
 ## Deploy (once, or after a change)
@@ -58,8 +58,8 @@ Try it locally: `npx wrangler dev`.
 
 ## Troubleshooting
 
-| Widget shows                      | Do this                                                                |
-| --------------------------------- | ---------------------------------------------------------------------- |
-| "open the app on the glasses first" | The widget has no token yet: open the plugin on the glasses once.      |
-| "open AIO Bridge on your phone"   | Nothing uploaded yet: open AIO Bridge (phone online) and wait a minute. |
-| Old data                          | The phone is offline or AIO Bridge was killed; open it again.          |
+| Widget shows                        | Do this                                                                 |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| "open the app on the glasses first" | The widget has no token yet: open the plugin on the glasses once.       |
+| "open AIO Bridge on your phone"     | Nothing uploaded yet: open AIO Bridge (phone online) and wait a minute. |
+| Old data                            | The phone is offline or AIO Bridge was killed; open it again.           |
