@@ -1,4 +1,5 @@
 import { MAX_FAVORITES, favorites, type Device } from "./devices";
+import { symbol } from "./symbols";
 
 const esc = (s: string) =>
   s.replace(
@@ -9,11 +10,45 @@ const esc = (s: string) =>
       ]!,
   );
 
-const state = (d: Device) =>
-  !d.online ? "offline" : d.on === null ? "" : d.on ? "on" : "off";
+/** Leading icon and subtitle: the light's state, or offline (red text plus a crossed cloud, never colour alone). */
+function stateBits(d: Device, room: boolean) {
+  const where = room ? ` · ${esc(d.room)}` : "";
+  if (!d.online)
+    return {
+      icon: symbol("cloud_off"),
+      sub: `<span class="sub off">Offline${where}</span>`,
+    };
+  const text = d.on === null ? "Unknown" : d.on ? "On" : "Off";
+  return {
+    icon: symbol(d.on ? "lightbulb_fill" : "lightbulb"),
+    sub: `<span class="sub">${text}${where}</span>`,
+  };
+}
+
+const iconButton = (
+  data: string,
+  id: string,
+  label: string,
+  icon: string,
+  extra = "",
+) =>
+  `<button class="icon" ${data}="${esc(id)}" aria-label="${label}"${extra}>${icon}</button>`;
 
 const star = (d: Device, picked: boolean) =>
-  `<button class="star" data-star="${esc(d.id)}" aria-pressed="${picked}" aria-label="${picked ? "Remove from" : "Show on"} glasses">${picked ? "★" : "☆"}</button>`;
+  iconButton(
+    "data-star",
+    d.id,
+    picked
+      ? `Remove ${esc(d.label)} from glasses`
+      : `Show ${esc(d.label)} on glasses`,
+    symbol(picked ? "star_fill" : "star"),
+    ` aria-pressed="${picked}"`,
+  );
+
+function row(d: Device, trailing: string, room: boolean) {
+  const { icon, sub } = stateBits(d, room);
+  return `<li class="row"><span class="lead">${icon}</span><span class="text"><span class="title">${esc(d.label)}</span>${sub}</span>${trailing}</li>`;
+}
 
 /** The phone page: the devices on the glasses (in order, with move buttons), then every device by room. */
 export function phoneHtml(
@@ -23,15 +58,30 @@ export function phoneHtml(
 ): string {
   const picked = favorites(all, ids);
   const pickedHtml = picked.length
-    ? `<ol class="picked">${picked
-        .map(
-          (d) =>
-            `<li><span class="name">${esc(d.label)}</span><span class="state">${state(d)}</span>` +
-            `<button data-up="${esc(d.id)}" aria-label="Move up">↑</button>` +
-            `<button data-down="${esc(d.id)}" aria-label="Move down">↓</button>${star(d, true)}</li>`,
+    ? `<ol class="card picked">${picked
+        .map((d, i) =>
+          row(
+            d,
+            iconButton(
+              "data-up",
+              d.id,
+              `Move ${esc(d.label)} up`,
+              symbol("arrow_upward"),
+              i === 0 ? " disabled" : "",
+            ) +
+              iconButton(
+                "data-down",
+                d.id,
+                `Move ${esc(d.label)} down`,
+                symbol("arrow_downward"),
+                i === picked.length - 1 ? " disabled" : "",
+              ) +
+              star(d, true),
+            true,
+          ),
         )
         .join("")}</ol>`
-    : `<ol class="picked"></ol><p class="note">Nothing on your glasses yet. Tap ☆ next to a device below.</p>`;
+    : `<ol class="card picked"></ol><p class="card empty">Nothing on your glasses yet. Tap the star next to a device below.</p>`;
   const rooms = new Map<string, Device[]>();
   for (const d of all) rooms.set(d.room, [...(rooms.get(d.room) ?? []), d]);
   const roomsHtml = [...rooms.keys()]
@@ -40,16 +90,13 @@ export function phoneHtml(
       (r) =>
         `<h3>${esc(r)}</h3><ul class="card">${rooms
           .get(r)!
-          .map(
-            (d) =>
-              `<li><span class="name">${esc(d.label)}</span><span class="state">${state(d)}</span>${star(d, ids.includes(d.id))}</li>`,
-          )
+          .map((d) => row(d, star(d, ids.includes(d.id)), false))
           .join("")}</ul>`,
     )
     .join("");
   return (
     `<p class="status">${esc(status)}</p>` +
-    `<h2>On your glasses (${picked.length}/${MAX_FAVORITES})</h2>${pickedHtml}` +
-    `<h2>Your devices</h2><p class="note">Pick up to ${MAX_FAVORITES}. Swipe on the glasses to move, tap to switch.</p>${roomsHtml}`
+    `<section><h2>On your glasses <span class="count">${picked.length}/${MAX_FAVORITES}</span></h2>${pickedHtml}</section>` +
+    `<section><h2>Your devices</h2><p class="note">Pick up to ${MAX_FAVORITES}. On the glasses, swipe to move and tap to switch.</p>${roomsHtml}</section>`
   );
 }

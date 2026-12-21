@@ -19,7 +19,7 @@ describe("phoneHtml", () => {
   it("shows picked devices in order with move and remove buttons", () => {
     const html = phoneHtml(all, ["b", "a"], "Live");
     const picked = html.slice(
-      html.indexOf('class="picked"'),
+      html.indexOf('class="card picked"'),
       html.indexOf("</ol>"),
     );
     expect(picked.indexOf("Fan")).toBeLessThan(picked.indexOf("Lamp"));
@@ -40,5 +40,21 @@ describe("phoneHtml", () => {
         rows: 2,
       }),
     ).toContain('<p class="status">Sign in to SmartThings in AIO Bridge</p>');
+  });
+  it("uses Material Symbols SVGs, not text glyphs, for icons", () => {
+    const html = phoneHtml(all, ["a", "b"], "Live");
+    expect(html).not.toMatch(/[★☆↑↓●○]/);
+    expect(html).toContain('viewBox="0 -960 960 960"');
+  });
+  it("disables moving the first up and the last down", () => {
+    const html = phoneHtml(all, ["a", "b"], "Live");
+    expect(html).toMatch(/data-up="a"[^>]* disabled/);
+    expect(html).toMatch(/data-down="b"[^>]* disabled/);
+    expect(html).not.toMatch(/data-down="a"[^>]* disabled/);
+  });
+  it("labels offline in words, not only red", () => {
+    expect(phoneHtml(all, [], "Live")).toContain(
+      '<span class="sub off">Offline</span>',
+    );
   });
 });
