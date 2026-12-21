@@ -33,7 +33,9 @@ const json = (status, body) =>
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    const m = url.pathname.match(/^\/w\/battery(?:\/([0-9a-f]{64}))?$/);
+    const m = url.pathname.match(
+      /^\/w\/(?:battery|pcstats)(?:\/([0-9a-f]{64}))?$/,
+    );
     if (!m) return json(404, { error: "not found" });
     const store = (key) => env.WIDGET.get(env.WIDGET.idFromName(key));
 
@@ -52,7 +54,7 @@ export default {
     if (req.method === "GET" && !m[1]) {
       const token = url.searchParams.get("token") ?? "";
       if (!HEX64.test(token))
-        return json(401, { error: "pair Battery Status on the glasses first" });
+        return json(401, { error: "open the app on the glasses first" });
       const body = await store(await sha256(token)).read();
       return body
         ? json(200, body)
