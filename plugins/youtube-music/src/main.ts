@@ -1,2 +1,330 @@
-// Task 6 fills this in.
-export {};
+import {
+  CreateStartUpPageContainer,
+  ImageContainerProperty,
+  ImageRawDataUpdate,
+  ImageRawDataUpdateResult,
+  OsEventTypeList,
+  TextContainerProperty,
+  TextContainerUpgrade,
+  waitForEvenAppBridge,
+  type EvenAppBridge,
+  type EvenHubEvent,
+} from "@evenrealities/even_hub_sdk";
+import {
+  AioClient,
+  AioRpcError,
+  BRIDGE_DOWN,
+  NOT_AUTHORISED,
+} from "../../aio-client/aio-client";
+import { coverPng } from "./cover";
+import { greyPng } from "./png";
+import { Player, type Action, type Boxes, type Lyrics } from "./player";
+import type { State } from "./view";
+
+export type Aio = Pick<AioClient, "call" | "events" | "paired" | "pair">;
+
+const LYRICS_MS = 15_000;
+const CONTROL_MS = 5000;
+const ART_MS = 5000;
+const FAILED_MS = 3000;
+
+// Text boxes 1–7, the cover 8. "message" has no box of its own: it shows in meta, with the rest blank.
+type Box = Exclude<keyof Boxes, "message">;
+const BOXES: [Box, number, number, number, number, number][] = [
+  ["meta", 2, 132, 8, 428, 64],
+  ["progress", 3, 132, 72, 428, 32],
+  ["controls", 4, 132, 110, 428, 36],
+  ["lyric1", 5, 16, 170, 544, 34],
+  ["lyric2", 6, 16, 206, 544, 30],
+  ["error", 7, 16, 248, 544, 30],
+];
+const COVER_ID = 8;
+const LYRIC2_BRIGHTNESS = 2; // the next lyric line, dimmer than the current one (4)
+
+let bridge: EvenAppBridge;
+let aio: Aio;
+const player = new Player();
+let denied = false;
+
+const page = () =>
+  new CreateStartUpPageContainer({
+    containerTotalNum: BOXES.length + 2,
+    textObject: [
+      // Gestures go to an invisible box holding one dot (as in TV Remote).
+      new TextContainerProperty({
+        containerID: 1,
+        containerName: "capture",
+        xPosition: 0,
+        yPosition: 0,
+        width: 0,
+        height: 0,
+        isEventCapture: 1,
+        content: ".",
+      }),
+      ...BOXES.map(
+        ([name, id, x, y, w, h]) =>
+          new TextContainerProperty({
+            containerID: id,
+            containerName: name,
+            xPosition: x,
+            yPosition: y,
+            width: w,
+            height: h,
+            isEventCapture: 0,
+            content: " ",
+            ...(name === "lyric2" ? { textColor: LYRIC2_BRIGHTNESS } : {}),
+          }),
+      ),
+    ],
+    imageObject: [
+      new ImageContainerProperty({
+        containerID: COVER_ID,
+        containerName: "cover",
+        xPosition: 16,
+        yPosition: 16,
+        width: 100,
+        height: 100,
+      }),
+    ],
+  });
+
+/** Box texts as sent; " " stands for empty (as in SmartThings). */
+const sent: Record<string, string> = {};
+let sentArt: string | undefined = "";
+let black: number[] | null = null;
+
+/** The text each box should show now. */
+function texts(): Record<Box, string> {
+  const r = player.render(Date.now());
+  const t = { ...r } as Record<Box, string>;
+  if (r.message) t.meta = r.message;
+  return t;
+}
+
+async function renderOnce() {
+  const t = texts();
+  for (const [name, id] of BOXES) {
+    const content = t[name] || " ";
+    if (content === sent[name]) continue;
+    const ok = await bridge.textContainerUpgrade(
+      new TextContainerUpgrade({
+        containerID: id,
+        containerName: name,
+        content,
+        ...(name === "lyric2" ? { textColor: LYRIC2_BRIGHTNESS } : {}),
+      }),
+    );
+    if (ok) sent[name] = content;
+  }
+  // The cover, after the text: about a second over Bluetooth. Black while nothing (or a message) shows.
+  const s = player.state;
+  const want = player.render(Date.now()).message ? undefined : s.artId;
+  if (want === sentArt) return;
+  let imageData: number[];
+  if (want === undefined)
+    imageData = black ??= Array.from(
+      await greyPng(new Uint8Array(100 * 100), 100, 100),
+    );
+  else {
+    try {
+      const art = await aio.call<{ artId: string; png: string }>(
+        "media.art",
+        {},
+        ART_MS,
+      );
+      if (art.artId !== player.state.artId) return; // the track moved on: its state event redraws
+      imageData = await coverPng(
+        Uint8Array.from(atob(art.png), (c) => c.charCodeAt(0)),
+      );
+    } catch (e) {
+      console.error("YouTube Music: cover failed", e);
+      sentArt = want; // no retry loop; the next track tries again
+      return;
+    }
+  }
+  const r = await bridge.updateImageRawData(
+    new ImageRawDataUpdate({
+      containerID: COVER_ID,
+      containerName: "cover",
+      imageData,
+    }),
+  );
+  if (r === ImageRawDataUpdateResult.success) sentArt = want;
+  else console.error(`YouTube Music: cover refused: ${r}`);
+}
+
+let busy = false;
+let again = false;
+/** One send at a time; a request while busy redraws once afterwards with the latest state. */
+async function render() {
+  if (busy) return void (again = true);
+  busy = true;
+  try {
+    do {
+      again = false;
+      await renderOnce();
+    } while (again);
+  } catch (e) {
+    console.error("YouTube Music: render failed", e);
+  } finally {
+    busy = false;
+  }
+}
+
+function apply(s: State) {
+  const before = player.state.artId;
+  player.note = "";
+  player.apply(s);
+  if (s.available && s.artId !== before) void lyrics(s.artId);
+  void render();
+}
+
+async function lyrics(artId: string | undefined) {
+  let r: Lyrics = { source: null, lines: [] };
+  try {
+    r = await aio.call<Lyrics>("media.lyrics", {}, LYRICS_MS);
+  } catch {
+    // no lyrics: shown as such
+  }
+  player.lyricsFor(artId, r);
+  void render();
+}
+
+const code = (e: unknown) => (e instanceof AioRpcError ? e.code : BRIDGE_DOWN);
+
+function note(text: string) {
+  player.note = text;
+  void render();
+}
+
+/** A failed media.* call; true when the caller should stop (pairing takes over). */
+function fail(e: unknown): boolean {
+  const c = code(e);
+  if (c === NOT_AUTHORISED) {
+    if (!denied) void pair(); // after a denial only a tap asks again
+    return true;
+  }
+  if (c === BRIDGE_DOWN) note("Open AIO Bridge on your phone");
+  else {
+    player.note = "";
+    player.failed(c);
+    void render();
+  }
+  return false;
+}
+
+const readState = () =>
+  aio.call<State>("media.state").then(apply, (e) => void fail(e));
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Reads the state, then follows `media.state` events; while access is off it re-reads every 2 s (no events then). */
+async function follow() {
+  for (;;) {
+    if (pairing) await pairing;
+    if (denied) return;
+    try {
+      apply(await aio.call<State>("media.state"));
+      await aio.events(
+        ["media.state"],
+        (_, p) => apply(p as State),
+        new AbortController().signal,
+        (up) => (up ? void readState() : note("Open AIO Bridge on your phone")),
+      );
+    } catch (e) {
+      if (fail(e)) continue;
+      await sleep(2000);
+    }
+  }
+}
+
+async function control(a: Action) {
+  try {
+    apply(await aio.call<State>("media.control", { action: a }, CONTROL_MS));
+  } catch (e) {
+    if (code(e) === NOT_AUTHORISED) return void pair();
+    player.controlFailed(a, Date.now());
+    void render();
+    setTimeout(render, FAILED_MS);
+  }
+}
+
+let pairing: Promise<void> | null = null;
+/** At most one pairing at a time, however many calls come back NOT_AUTHORISED. */
+function pair() {
+  pairing ??= (async () => {
+    for (;;) {
+      try {
+        await aio.pair(() => note("Tap Allow on your phone"));
+        note("Connecting…");
+        return;
+      } catch (e) {
+        if (code(e) !== BRIDGE_DOWN) {
+          denied = true;
+          note("Not allowed. Tap to ask again");
+          return;
+        }
+        note("Open AIO Bridge on your phone");
+        await sleep(2000);
+      }
+    }
+  })().finally(() => (pairing = null));
+  return pairing;
+}
+
+let tick: ReturnType<typeof setInterval> | undefined;
+function foreground(on: boolean) {
+  clearInterval(tick);
+  tick = undefined;
+  if (!on) return;
+  // Progress and lyrics move from the last known position; paused, nothing moves, so no tick work.
+  tick = setInterval(() => player.state.playing && void render(), 1000);
+  void readState();
+}
+
+function onEvent(e: EvenHubEvent) {
+  const ev = e.textEvent ?? e.sysEvent;
+  if (!ev) return;
+  const t = ev.eventType ?? OsEventTypeList.CLICK_EVENT; // CLICK_EVENT is 0, which protobuf JSON may omit
+  if (t === OsEventTypeList.DOUBLE_CLICK_EVENT)
+    return void bridge.shutDownPageContainer(1); // the glasses' exit dialog
+  if (t === OsEventTypeList.FOREGROUND_ENTER_EVENT) return foreground(true);
+  if (t === OsEventTypeList.FOREGROUND_EXIT_EVENT) return foreground(false);
+  if (t === OsEventTypeList.SCROLL_BOTTOM_EVENT) player.swipe(1);
+  else if (t === OsEventTypeList.SCROLL_TOP_EVENT) player.swipe(-1);
+  else if (t === OsEventTypeList.CLICK_EVENT) {
+    if (denied) {
+      denied = false;
+      return void pair().then(follow);
+    }
+    const a = player.press();
+    if (a) void control(a);
+    return;
+  } else return;
+  void render();
+}
+
+async function main() {
+  bridge = await waitForEvenAppBridge();
+  player.note = "Connecting…";
+  const r = await bridge.createStartUpPageContainer(page());
+  if (r !== 0) console.error(`YouTube Music: start-up page refused: ${r}`);
+  bridge.onEvenHubEvent(onEvent);
+  // Dev only (stripped from builds): ?fake plays a made-up track, since the simulator has no AIO Bridge.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake"))
+    aio = (await import("./fake")).fakeAio();
+  else
+    aio = new AioClient({
+      name: "YouTube Music Player",
+      modules: ["media"],
+      store: {
+        get: async (k) => (await bridge.getLocalStorage(k)) || null,
+        set: async (k, v) => void (await bridge.setLocalStorage(k, v)),
+      },
+    });
+  if (!(await aio.paired())) void pair();
+  foreground(true);
+  void follow();
+}
+
+main();

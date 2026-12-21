@@ -47,14 +47,14 @@ describe("view", () => {
     expect(progressText(0, 0)).not.toContain("/");
     expect(progressText(102_000, 200_000)).toMatch(/1:42 \/ 3:20$/);
     expect(getTextWidth(progressText(102_000, 200_000))).toBeLessThanOrEqual(
-      528,
+      428,
     );
   });
   it("controlsText", () => {
     expect(controlsText(1, true, 80)).toMatch(/^\|◀ +【‖】 +▶\| +− 80% \+$/);
     expect(controlsText(4, false, 0)).toMatch(/▶ .*【\+】$/);
     expect(controlsText(3, false, 5)).toContain("【−】");
-    expect(getTextWidth(controlsText(1, true, 80))).toBeLessThanOrEqual(528);
+    expect(getTextWidth(controlsText(1, true, 80))).toBeLessThanOrEqual(428);
   });
   it("volPct", () => {
     expect(volPct({ available: true, volume: 7, maxVolume: 15 })).toBe(47);

@@ -17,7 +17,7 @@ export type State = {
 export type Line = { ms: number; text: string };
 export const ACTIONS = ["prev", "toggle", "next", "volDown", "volUp"] as const;
 
-const WIDTH = 528; // a text box at x 32 → 560
+const WIDTH = 428; // the progress and controls boxes: x 132 → 560, no padding
 const SPACE = getTextWidth(" ");
 const PATTERN = "▃▅▇▅▄▆▂▅▇▄";
 

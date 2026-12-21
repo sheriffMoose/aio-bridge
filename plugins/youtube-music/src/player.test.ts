@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { Player } from "./player";
+
+const track = (artId: string, title: string) => ({
+  available: true,
+  title,
+  artist: "Artist",
+  durationMs: 200_000,
+  positionMs: 10_000,
+  positionAt: 0,
+  playing: false,
+  volume: 8,
+  maxVolume: 10,
+  artId,
+});
+const A = track("a", "Song A");
+const B = track("b", "Song B");
+
+describe("Player", () => {
+  it("startsOnToggle", () => {
+    const p = new Player();
+    p.apply(A);
+    expect(p.sel).toBe(1);
+    expect(p.render(0).controls).toContain("【▶】");
+  });
+  it("swipeWraps", () => {
+    const p = new Player();
+    p.apply(A);
+    p.swipe(-1);
+    p.swipe(-1);
+    expect(p.sel).toBe(4);
+    p.swipe(1);
+    expect(p.sel).toBe(0);
+  });
+  it("pressMapsAction", () => {
+    const p = new Player();
+    expect(p.press()).toBeNull(); // nothing playing
+    p.apply(A);
+    expect(p.press()).toBe("toggle");
+    p.swipe(1);
+    expect(p.press()).toBe("next");
+    p.swipe(1);
+    expect(p.press()).toBe("volDown");
+    p.swipe(1);
+    expect(p.press()).toBe("volUp");
+    p.swipe(1);
+    expect(p.press()).toBe("prev");
+  });
+  it("staleLyricsIgnored", () => {
+    const p = new Player();
+    p.apply(A);
+    p.apply(B);
+    p.lyricsFor("a", { source: "lrclib", lines: [{ ms: 0, text: "old" }] });
+    const r = p.render(0);
+    expect([r.lyric1, r.lyric2]).toEqual(["", ""]);
+    expect(r.meta).toContain("Song B");
+    p.lyricsFor("b", { source: "ytmusic", lines: [{ ms: 0, text: "new" }] });
+    expect(p.render(0).lyric1).toBe("new");
+  });
+  it("noLyricsText", () => {
+    const p = new Player();
+    p.apply(A);
+    p.lyricsFor("a", { source: null, lines: [] });
+    expect(p.render(0).lyric1).toBe("No lyrics");
+  });
+  it("notAvailableMessage", () => {
+    const p = new Player();
+    p.apply({ available: false });
+    const r = p.render(0);
+    expect(r.message).toBe("Nothing playing on your phone");
+    expect([
+      r.meta,
+      r.progress,
+      r.controls,
+      r.lyric1,
+      r.lyric2,
+      r.error,
+    ]).toEqual(["", "", "", "", "", ""]);
+  });
+  it("accessOffMessage", () => {
+    const p = new Player();
+    p.apply(A);
+    p.failed(1);
+    const r = p.render(0);
+    expect(r.message).toBe("Allow notification access in AIO Bridge");
+    expect(r.meta).toBe("");
+    p.apply(A);
+    expect(p.render(0).message).toBe("");
+  });
+  it("errorClearsAfter3s", () => {
+    const p = new Player();
+    p.apply(A);
+    p.controlFailed("toggle", 1000);
+    expect(p.render(3999).error).toBe("failed: play/pause");
+    expect(p.render(4000).error).toBe("");
+    p.controlFailed("volUp", 0);
+    expect(p.render(0).error).toBe("failed: volume");
+  });
+});
