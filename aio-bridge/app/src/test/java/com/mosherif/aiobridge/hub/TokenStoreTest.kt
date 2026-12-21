@@ -52,6 +52,16 @@ class TokenStoreTest {
     }
 
     @Test
+    fun reissuingSameNameReplacesOldGrant() {
+        val old = tokens.issue("PC Stats", "http://a", setOf("pc"))
+        tokens.issue("Other", "http://a", setOf("tv"))
+        val new = tokens.issue("PC Stats", "http://b", setOf("pc"))
+        assertEquals(listOf("Other", "PC Stats"), tokens.list().map { it.name }.sorted())
+        assertNull(tokens.find(old))
+        assertNotNull(tokens.find(new))
+    }
+
+    @Test
     fun storesOnlyHash() {
         val t = tokens.issue("x", null, setOf("tv"))
         assertFalse(kv.values().any { it.contains(t) })

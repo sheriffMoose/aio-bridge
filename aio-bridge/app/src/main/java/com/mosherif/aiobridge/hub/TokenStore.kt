@@ -12,9 +12,10 @@ data class Grant(val id: String, val name: String, val origin: String?, val modu
 class TokenStore(private val kv: KeyValue) {
     private val random = SecureRandom()
 
-    /** Returns the raw token; only its hash is kept. */
+    /** Returns the raw token; only its hash is kept. An app asking again under the same name replaces its old grants. */
     @Synchronized
     fun issue(name: String, origin: String?, modules: Set<String>): String {
+        all().filter { (_, j) -> j.getString("name") == name }.forEach { (id, _) -> revoke(id) }
         val token = hex(ByteArray(32).also(random::nextBytes))
         val id = hex(ByteArray(4).also(random::nextBytes))
         val json =
