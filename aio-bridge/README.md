@@ -95,6 +95,8 @@ Full spec: [protocol/aio-1.md](../protocol/aio-1.md). Send `POST http://127.0.0.
 | `tv.forget {host?}`                       | Forget the TV at `host` (the active one if omitted)                                                                             |
 | `battery.level`, `battery.devices`        | The phone's battery, and every device that reports one                                                                          |
 | `pc.metrics {ping}`                       | One poll of aio-server (error 1 not configured, 2 PC unreachable). `layout`, `widget`, `widgetRefresh` are accepted and ignored |
+| `smartthings.devices`                     | Switchable devices: `{devices: [{id, label, room, on, online}]}` (error 1 not signed in, 2 SmartThings unreachable)             |
+| `smartthings.switch {id, on}`             | Turns a device on or off; returns `{on}` (errors 1, 2, 3 bad device id)                                                         |
 
 ## Add your own module
 
