@@ -48,6 +48,8 @@ your PC** (Agent notifications) and **Privacy** (Access); PC Stats sits after th
 **Forget** on a paired PC unpairs it. Found PCs offer themselves to the phone over Tailscale; nothing is saved until you
 tap **Pair**. The paired PC updates its own address and token, and never switches a panel on or off.
 
+Agent notifications needs even-agent, which is still experimental and isn't published yet.
+
 The glasses and ring cells at the top show each device's battery and whether it is connected.
 
 Dashboard widget: the Battery Status widget is uploaded by this app to the [relay](../relay/README.md) about every
