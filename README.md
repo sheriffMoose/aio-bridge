@@ -1,44 +1,84 @@
-# even-labs
+<div align="center">
 
-Plugins for the Even Realities G2 glasses, plus the phone and PC apps they talk to.
+<img src="docs/assets/banner.svg" alt="even-labs: plugins, a phone hub and an open protocol for the Even Realities G2 glasses" width="100%">
 
-```
-G2 glasses ── Even app (runs the plugins) ──▶ AIO Bridge on your phone ──▶ Google TV, batteries
-                                                      │                  └▶ your PC (aio-server) over Tailscale
-                                                      └▶ relay (Cloudflare) ──▶ dashboard widgets
-```
+<br>
 
-## The parts
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-39ff6a?style=flat-square&labelColor=0b1a10)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/sheriffMoose/even-labs?style=flat-square&color=39ff6a&labelColor=0b1a10&label=AIO%20Bridge)](https://github.com/sheriffMoose/even-labs/releases/latest)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-39ff6a?style=flat-square&labelColor=0b1a10&logo=android&logoColor=white)
+![TypeScript](https://img.shields.io/badge/plugins-TypeScript%20%2B%20Vite-39ff6a?style=flat-square&labelColor=0b1a10&logo=typescript&logoColor=white)
+![Kotlin](https://img.shields.io/badge/hub-Kotlin-39ff6a?style=flat-square&labelColor=0b1a10&logo=kotlin&logoColor=white)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-39ff6a?style=flat-square&labelColor=0b1a10)](CONTRIBUTING.md)
 
-| Part                                                                      | What it is                                                                                                                                                |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`aio-bridge/`](aio-bridge/README.md)                                     | **AIO Bridge**, an Android app (Kotlin): a module hub on the phone at `127.0.0.1:8770`. Panels: Google TV, Battery Status, Agent notifications, PC Stats. |
-| [`aio-bridge/sdk/`](aio-bridge/README.md#add-your-own-module)             | The module SDK: extend `AioModuleService` to add a module from your own Android app.                                                                      |
-| [`aio-bridge/samples/battery/`](aio-bridge/README.md#add-your-own-module) | An example module app: `sample.level` and the `sample.changed` event.                                                                                     |
-| [`protocol/`](protocol/README.md)                                         | **aio/1**, the open protocol (JSON-RPC 2.0 + OpenRPC manifests), with schemas and examples.                                                               |
-| [`plugins/aio-client/`](plugins/aio-client/README.md)                     | A one-file TypeScript client for plugins.                                                                                                                 |
-| [`plugins/tv-remote/`](plugins/tv-remote/README.md)                       | **TV Remote**, an Even Hub plugin: a Google TV remote on the glasses.                                                                                     |
-| [`plugins/battery/`](plugins/battery/README.md)                           | **Battery Status**, an Even Hub plugin: battery rings for the phone, glasses, ring and Bluetooth devices, plus a widget.                                  |
-| [`plugins/pc-stats/`](plugins/pc-stats/README.md)                         | **PC Stats**, an Even Hub plugin: 12 live PC metrics with 60 s sparklines in a grid you lay out on the phone, or a text view.                             |
-| [`plugins/smartthings/`](plugins/smartthings/README.md)                   | **SmartThings Hub**, an Even Hub plugin: your SmartThings switches as a grid of bulb tiles (4 layouts); swipe and tap to switch them.                     |
-| [`aio-server/`](aio-server/README.md)                                     | **aio-server**, the PC app (Node, no dependencies, port 18795): CPU, GPU, RAM, ping and FPS for PC Stats.                                                 |
-| [`relay/`](relay/README.md)                                               | A Cloudflare Worker that holds the latest dashboard widget, because Even Hub widgets need an HTTPS address.                                               |
-| [`docs/`](docs/)                                                          | Design specs, plans and notes (`docs/superpowers/`).                                                                                                      |
+**[Plugins](#-the-plugins)** · **[How it works](#-how-it-works)** · **[Quick start](#-quick-start)** ·
+**[Develop](#-develop)** · **[Repository map](#-repository-map)** · **[Contributing](CONTRIBUTING.md)**
 
-## Start here
+</div>
 
-1. Install **AIO Bridge** on the phone: [aio-bridge/README.md](aio-bridge/README.md) (build or release APK, Samsung
-   battery setting, panels).
-2. Pick a plugin and follow its README:
-   - [TV Remote](plugins/tv-remote/README.md): pair your TV in AIO Bridge first.
-   - [Battery Status](plugins/battery/README.md): works right after step 1.
-   - [PC Stats](plugins/pc-stats/README.md): also set up [aio-server](aio-server/README.md) on the PC.
-   - [SmartThings Hub](plugins/smartthings/README.md): sign in to SmartThings in AIO Bridge first.
-3. The first time a plugin opens, the glasses say **Tap Allow on your phone**. Tap **Allow** in AIO Bridge.
+---
 
-## Run a plugin from source
+Your G2 glasses run Even Hub plugins inside the Even app, which can't reach your TV, your PC or your other devices on its
+own. **even-labs** fills that gap: a set of glasses plugins, **AIO Bridge** (an Android hub on the same phone that does
+the reaching), and **aio/1**, the open protocol between them, so any app can add its own module.
 
-Every plugin in `plugins/` is a Vite project with the same scripts:
+<div align="center">
+<img src="plugins/tv-remote/screenshots/ar/1-navigate-left-right.png" alt="TV Remote on the G2 HUD, over a living room" width="80%">
+<br><sub><i>TV Remote as it reads through the lenses (mockup: simulator capture over a room photo)</i></sub>
+</div>
+
+## ✨ The plugins
+
+<div align="center">
+<img src="docs/assets/gallery.png" alt="TV Remote, Battery Status, PC Stats and SmartThings Hub on the 576×288 G2 display" width="100%">
+</div>
+
+| Plugin                                                  | What you get on the lenses                                                                                  | Needs                                                   |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 📺 **[TV Remote](plugins/tv-remote/README.md)**         | A Google TV remote: swipe to navigate, tap for OK, hold to cycle modes (arrows, volume, power, home, back). | A Google TV paired in AIO Bridge                        |
+| 🔋 **[Battery Status](plugins/battery/README.md)**      | Battery rings for the phone, glasses, R1 ring, earbuds and watch, plus a dashboard widget.                  | AIO Bridge only                                         |
+| 🖥️ **[PC Stats](plugins/pc-stats/README.md)**           | 12 live PC metrics (CPU, GPU, RAM, ping, FPS…) with 60 s sparklines, in a grid you lay out on the phone.    | [aio-server](aio-server/README.md) on the PC, Tailscale |
+| 💡 **[SmartThings Hub](plugins/smartthings/README.md)** | Your SmartThings switches as bulb tiles in four layouts; swipe and tap to switch them.                      | SmartThings sign-in in AIO Bridge                       |
+
+## 🧭 How it works
+
+<div align="center">
+<img src="docs/assets/architecture.svg" alt="G2 glasses talk to the Even app over Bluetooth; plugins call AIO Bridge over aio/1; AIO Bridge reaches Google TV, SmartThings, the PC, a Wear OS watch and the relay" width="100%">
+</div>
+
+1. **Plugins** run in the Even app on your phone and draw on the 576×288 G2 display.
+2. They call **AIO Bridge** at `127.0.0.1:8770` with **[aio/1](protocol/README.md)**: JSON-RPC 2.0 over HTTP, with
+   OpenRPC manifests so `rpc.discover` tells a plugin exactly what each module offers.
+3. The first time a plugin connects, you approve it on the phone (**Allow `<plugin>` to use `<modules>`?**). You can take
+   access back any time in the **Access** panel.
+4. AIO Bridge does the work: TV keys over your Wi-Fi, SmartThings calls, PC metrics over Tailscale, and uploads to the
+   **[relay](relay/README.md)** because dashboard widgets need an HTTPS address.
+
+## 🚀 Quick start
+
+> [!TIP]
+> Five minutes, no build tools: install the APK, then open a plugin.
+
+1. **Install AIO Bridge** on your Android phone from the
+   [latest release](https://github.com/sheriffMoose/even-labs/releases/latest). Open it and allow notifications.
+   On Samsung, also set **Battery → Unrestricted** (the panel has a button for it). Details:
+   [aio-bridge/README.md](aio-bridge/README.md).
+2. **Switch on the panels** you want and finish their setup:
+
+   | Plugin          | Setup in AIO Bridge                                                                             |
+   | --------------- | ----------------------------------------------------------------------------------------------- |
+   | TV Remote       | **Google TV** panel → find your TV → enter the code it shows                                    |
+   | Battery Status  | Nothing more: works right away                                                                  |
+   | PC Stats        | Start [aio-server](aio-server/README.md) on the PC, then tap **Pair** in the **PC Stats** panel |
+   | SmartThings Hub | **SmartThings** panel → sign in                                                                 |
+
+3. **Open the plugin** on your glasses. They say **Tap Allow on your phone**: tap **Allow** in AIO Bridge. Done.
+
+## 🛠️ Develop
+
+<table>
+<tr><th>Glasses plugins</th><th>AIO Bridge (Android)</th><th>aio-server (PC)</th></tr>
+<tr valign="top"><td>
 
 ```powershell
 cd plugins\<plugin>
@@ -47,12 +87,68 @@ npm test
 npm run dev
 ```
 
-Open the dev URL in the Even app (`evenhub qr --url http://<PC IP>:5173` prints a QR). Phone and PC on the same Wi-Fi,
-dev server kept running. To package: `npm run build`, then `evenhub pack app.json dist -o <name>.ehpk`.
+</td><td>
 
-## Credits
+```powershell
+cd aio-bridge
+.\gradlew.bat testDebugUnitTest assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
 
-The TV protocol code is ported from [androidtvremote2](https://github.com/tronikos/androidtvremote2) (Apache-2.0). Icons
-are [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). See
-[`aio-bridge/NOTICE`](aio-bridge/NOTICE). QR codes on the pairing page use
-[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
+</td><td>
+
+```powershell
+cd aio-server
+npm test
+npm start
+```
+
+</td></tr>
+</table>
+
+- **Try a plugin on the glasses:** run `evenhub qr --url http://<PC IP>:5173` and scan the QR with the Even app. Phone
+  and PC on the same Wi-Fi, dev server kept running.
+- **Package a plugin:** `npm run build`, then `evenhub pack app.json dist -o <name>.ehpk`.
+- **Add your own module:** any Android app can extend the hub. Extend `AioModuleService` from
+  [`aio-bridge/sdk/`](aio-bridge/README.md#add-your-own-module); [`samples/battery/`](aio-bridge/samples/battery) is a
+  working example.
+- **Call the hub from a plugin:** copy the one-file [`aio-client.ts`](plugins/aio-client/README.md).
+
+## 🗺️ Repository map
+
+```text
+even-labs/
+├── aio-bridge/          Android hub (Kotlin) · 127.0.0.1:8770
+│   ├── app/             the AIO Bridge app and its built-in modules
+│   ├── sdk/             AioModuleService, to add a module from your own app
+│   ├── samples/battery/ example module app
+│   └── wear/            Wear OS app that reports the watch battery
+├── plugins/
+│   ├── tv-remote/       📺 TV Remote
+│   ├── battery/         🔋 Battery Status
+│   ├── pc-stats/        🖥️ PC Stats
+│   ├── smartthings/     💡 SmartThings Hub
+│   └── aio-client/      one-file TypeScript client for aio/1
+├── protocol/            aio/1 spec, JSON schemas and examples
+├── aio-server/          PC metrics server (Node, no dependencies) · port 18795
+├── relay/               Cloudflare Worker for dashboard widgets
+└── docs/                design specs, plans and reports (docs/superpowers/)
+```
+
+## 🤝 Contributing
+
+Bug reports, new plugins and new modules are all welcome. Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the setup,
+the checks to run and how to write a commit.
+
+## 📜 License and credits
+
+even-labs is released under the **[Apache License 2.0](LICENSE)**. Copyright © 2026 Mostafa Sherif.
+
+- TV protocol code is ported from [androidtvremote2](https://github.com/tronikos/androidtvremote2) (Apache-2.0).
+- Icons are [Material Symbols](https://github.com/google/material-design-icons) (Apache-2.0). See
+  [`aio-bridge/NOTICE`](aio-bridge/NOTICE).
+- QR codes on the pairing page use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
+- The living-room photo in the TV Remote mockup is by [Vlad Khmara](https://unsplash.com/@hvdesignhv) on
+  [Unsplash](https://unsplash.com/photos/9PRDJ6XRp4c) ([Unsplash License](https://unsplash.com/license)).
+
+<sub>even-labs is an independent project, not affiliated with or endorsed by Even Realities, Google or Samsung.</sub>

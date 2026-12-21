@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360" role="img" aria-label="even-labs: plugins, a phone hub and an open protocol for Even Realities G2 glasses">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06120a"/>
+      <stop offset="1" stop-color="#0d1f13"/>
+    </linearGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#39ff6a" opacity="0.035"/>
+    </pattern>
+    <radialGradient id="halo" cx="0.22" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#39ff6a" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#39ff6a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1280" height="360" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#halo)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#scan)"/>
+
+  <!-- glasses -->
+  <g fill="none" stroke="#39ff6a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <rect x="70" y="130" width="140" height="100" rx="46"/>
+    <rect x="250" y="130" width="140" height="100" rx="46"/>
+    <path d="M210 168 q20 -18 40 0"/>
+    <path d="M70 160 l-34 -14"/>
+    <path d="M390 160 l34 -14"/>
+  </g>
+  <!-- HUD text in the lenses -->
+  <g font-family="Consolas, 'SF Mono', Menlo, monospace" fill="#39ff6a" font-size="15" text-anchor="middle">
+    <text x="140" y="176">TV  ◀ OK ▶</text>
+    <text x="140" y="200" opacity="0.7">vol ▮▮▮▯</text>
+    <text x="320" y="176">CPU 12%</text>
+    <text x="320" y="200" opacity="0.7">G2 100 · R1 37</text>
+  </g>
+
+  <!-- title -->
+  <text x="490" y="170" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="92" font-weight="700" fill="#eafff0" letter-spacing="-2">even<tspan fill="#39ff6a">-labs</tspan></text>
+  <text x="494" y="218" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" fill="#a8d8b4">Plugins, a phone hub and an open protocol</text>
+  <text x="494" y="252" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="26" fill="#a8d8b4">for the Even Realities G2 glasses.</text>
+
+  <!-- chips -->
+  <g font-family="Consolas, 'SF Mono', Menlo, monospace" font-size="15" fill="#39ff6a">
+    <rect x="494" y="282" width="128" height="32" rx="16" fill="#39ff6a" fill-opacity="0.08" stroke="#39ff6a" stroke-opacity="0.5"/>
+    <text x="558" y="303" text-anchor="middle">5 plugins</text>
+    <rect x="634" y="282" width="150" height="32" rx="16" fill="#39ff6a" fill-opacity="0.08" stroke="#39ff6a" stroke-opacity="0.5"/>
+    <text x="709" y="303" text-anchor="middle">Android hub</text>
+    <rect x="796" y="282" width="168" height="32" rx="16" fill="#39ff6a" fill-opacity="0.08" stroke="#39ff6a" stroke-opacity="0.5"/>
+    <text x="880" y="303" text-anchor="middle">aio/1 protocol</text>
+    <rect x="976" y="282" width="140" height="32" rx="16" fill="#39ff6a" fill-opacity="0.08" stroke="#39ff6a" stroke-opacity="0.5"/>
+    <text x="1046" y="303" text-anchor="middle">PC server</text>
+  </g>
+</svg>
