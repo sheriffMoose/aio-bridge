@@ -1,8 +1,14 @@
 package com.mosherif.aiobridge.media
 
+import android.content.Context
+import android.util.Log
+import com.mosherif.aiobridge.R
 import com.mosherif.aiobridge.hub.HubError
 import com.mosherif.aiobridge.hub.Module
 import com.mosherif.aiobridge.sdk.AioError
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
@@ -99,4 +105,43 @@ class MediaModule(
                 .put("maxVolume", p.maxVolume)
                 .put("artId", p.artId)
         }
+
+    companion object {
+        fun create(c: Context): MediaModule {
+            val app = c.applicationContext
+            return MediaModule(
+                JSONObject(app.resources.openRawResource(R.raw.media_module).bufferedReader().readText()),
+                { MediaListener.accessGranted(app) },
+                { MediaListener.current?.let(::AndroidPlayer) },
+                LyricsFinder(YtLyrics(::post), LrcLib(::get), log = { Log.w("media", it) }),
+            )
+        }
+
+        private fun post(endpoint: String, body: String): String =
+            request("https://music.youtube.com/youtubei/v1/$endpoint?prettyPrint=false", body, "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36")
+                ?: throw IOException("HTTP 404")
+
+        private fun get(url: String): String? = request(url, null, "AIO-Bridge")
+
+        /** GET, or POST when there is a JSON body; null on 404, IOException on any other non-2xx. */
+        private fun request(url: String, body: String?, agent: String): String? {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            try {
+                conn.connectTimeout = 3_000
+                conn.readTimeout = 5_000
+                conn.setRequestProperty("User-Agent", agent)
+                if (body != null) {
+                    conn.requestMethod = "POST"
+                    conn.doOutput = true
+                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                }
+                if (conn.responseCode == 404) return null
+                if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
+                return conn.inputStream.bufferedReader().readText()
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
 }

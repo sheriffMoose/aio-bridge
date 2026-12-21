@@ -43,6 +43,7 @@ import com.mosherif.aiobridge.core.Bridge
 import com.mosherif.aiobridge.core.BridgeService
 import com.mosherif.aiobridge.hub.Approvals
 import com.mosherif.aiobridge.hub.Grant
+import com.mosherif.aiobridge.media.MediaListener
 import com.mosherif.aiobridge.pair.Check
 import com.mosherif.aiobridge.pair.Offer
 import com.mosherif.aiobridge.pair.Pairing
@@ -463,7 +464,7 @@ class MainActivity : Activity() {
         val features = registry.discovered()
         val grants = hub.tokens.list()
         val key =
-            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), registry.builtinOn("smartthings"), Bridge.smartthings?.status, StAuth.get(this).signedIn(), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
+            listOf(open, state, tv.tvName, registry.builtinOn("tv"), registry.builtinOn("battery"), registry.builtinOn("pc"), registry.builtinOn("smartthings"), Bridge.smartthings?.status, registry.builtinOn("media"), MediaListener.accessGranted(this), StAuth.get(this).signedIn(), AgentListener.status, AgentListener.on(this), Bridge.pc?.status,
                 batteryRows().map { it.done }, found, pairingHost,
                 pairing.found.list("pc"), pairing.found.list("agent"), pairing.saved("pc"), pairing.saved("agent"), manual, asking, tvError,
                 features.joinToString { "${it.pkg}${it.state}${it.problem}" }, grants.joinToString { it.id }).toString()
@@ -497,6 +498,7 @@ class MainActivity : Activity() {
         }
         panels.addView(pcPanel())
         panels.addView(smartThingsPanel())
+        panels.addView(mediaPanel())
         panels.addView(heading("From your PC"))
         panels.addView(agentPanel())
         panels.addView(heading("Privacy"))
@@ -607,6 +609,23 @@ class MainActivity : Activity() {
                             Toast.makeText(this, "Couldn't start sign-in: ${e.message}", Toast.LENGTH_LONG).show()
                         }
                     }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
+            )
+        }
+    }
+
+    /** Media: notification access lets AIO Bridge see and control the phone's media sessions (YouTube Music Player). */
+    private fun mediaPanel(): View {
+        val on = registry.builtinOn("media")
+        val access = MediaListener.accessGranted(this)
+        val status = if (!on) "Off" else if (access) "Ready" else "Notification access off"
+        val switch = toggle(on, "Let glasses apps see and control what's playing") { registry.setBuiltinOn("media", it) }
+        return panel("media", R.drawable.ic_panel_module, "Media", status, switch, info = "Shows what's playing on this phone on the glasses, with controls, cover and lyrics (YouTube Music Player). Works with YouTube Music and any player the notification panel shows.") {
+            listOf(
+                secondary("Notification access: ${if (access) "On" else "Off"}"),
+                button(if (access) "Notification access settings" else "Allow notification access") {
+                    startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(8) },
+                secondary("If AIO Bridge's switch there is greyed out: open App info for AIO Bridge, tap the three-dot menu, choose Allow restricted settings, then try again.").apply { setPadding(0, dp(8), 0, 0) },
             )
         }
     }
