@@ -126,16 +126,48 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .bar {
-        margin-top: 16px;
+      /* The progress bar is a slider: drag to seek. Played part filled up to --pct. */
+      .seek {
+        -webkit-appearance: none;
+        appearance: none;
+        display: block;
+        width: 100%;
+        height: 24px; /* touch target; the track itself is 4 px */
+        margin: 12px 0 0;
+        background: none;
+        cursor: pointer;
+      }
+      .seek::-webkit-slider-runnable-track {
         height: 4px;
         border-radius: 2px;
-        background: var(--bc-4th);
-        overflow: hidden;
+        background: linear-gradient(
+          to right,
+          var(--tc-1st) var(--pct),
+          var(--bc-4th) var(--pct)
+        );
       }
-      .bar span {
-        display: block;
-        height: 100%;
+      .seek::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        margin-top: -6px;
+        border-radius: 50%;
+        background: var(--tc-1st);
+      }
+      .seek::-moz-range-track {
+        height: 4px;
+        border-radius: 2px;
+        background: linear-gradient(
+          to right,
+          var(--tc-1st) var(--pct),
+          var(--bc-4th) var(--pct)
+        );
+      }
+      .seek::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 50%;
         background: var(--tc-1st);
       }
       .time {

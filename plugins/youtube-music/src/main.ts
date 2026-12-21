@@ -21,7 +21,7 @@ import { greyPng } from "./png";
 import { PIC_H, PIC_W, textPicture } from "./picture";
 import { phoneHtml } from "./phone";
 import { Player, type Action, type Boxes, type Lyrics } from "./player";
-import { currentIndex, positionNow } from "./view";
+import { currentIndex, fmt, positionNow } from "./view";
 import type { State } from "./view";
 
 export type Aio = Pick<AioClient, "call" | "events" | "paired" | "pair">;
@@ -229,6 +229,7 @@ function render() {
   renderPhone();
 }
 
+let seeking = false; // the phone page's slider is being dragged
 let cover: { artId: string; url: string } | null = null; // for the phone page, in colour
 let shownHtml = "";
 let shownLine = -1;
@@ -246,7 +247,7 @@ function renderPhone() {
     cover: cover && cover.artId === s.artId ? cover.url : null,
     now,
   });
-  if (html === shownHtml) return;
+  if (html === shownHtml || seeking) return; // a redraw mid-drag would replace the slider under the finger
   const app = document.getElementById("app")!;
   // Only the lyrics card scrolls (the player stays put): keep its place across redraws, then centre a new line.
   const kept = app.querySelector(".lyrics")?.scrollTop ?? 0;
@@ -350,6 +351,23 @@ async function control(a: Action) {
   }
 }
 
+/** The phone page's slider let go: the phone's state event moves the clock (AIO Bridge 1.0.8+ knows seek). */
+async function seek(positionMs: number) {
+  seeking = false;
+  try {
+    await aio.call<State>(
+      "media.control",
+      { action: "seek", positionMs },
+      CONTROL_MS,
+    );
+  } catch (e) {
+    if (code(e) === NOT_AUTHORISED) return void pair();
+    player.controlFailed("seek", Date.now());
+    setTimeout(render, FAILED_MS);
+  }
+  render();
+}
+
 let pairing: Promise<void> | null = null;
 /** At most one pairing at a time, however many calls come back NOT_AUTHORISED. */
 function pair() {
@@ -412,10 +430,26 @@ async function main() {
   const r = await bridge.createStartUpPageContainer(page());
   if (r !== 0) console.error(`YouTube Music: start-up page refused: ${r}`);
   bridge.onEvenHubEvent(onEvent);
-  // The phone page's buttons run the same actions as the glasses.
-  document.getElementById("app")!.addEventListener("click", (e) => {
+  // The phone page's buttons run the same actions as the glasses; its slider seeks on release.
+  const phone = document.getElementById("app")!;
+  phone.addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLElement>("[data-action]");
     if (b) void control(b.dataset.action as Action);
+  });
+  phone.addEventListener("pointerdown", (e) => {
+    if ((e.target as Element).matches(".seek")) seeking = true;
+  });
+  phone.addEventListener("input", (e) => {
+    const s = e.target as HTMLInputElement;
+    if (!s.matches(".seek")) return;
+    seeking = true;
+    s.style.setProperty("--pct", `${(+s.value / +s.max) * 100}%`);
+    phone.querySelector(".time")!.textContent =
+      `${fmt(+s.value)} / ${fmt(+s.max)}`;
+  });
+  phone.addEventListener("change", (e) => {
+    const s = e.target as HTMLInputElement;
+    if (s.matches(".seek")) void seek(+s.value);
   });
   // Dev only (stripped from builds): ?fake plays a made-up track, since the simulator has no AIO Bridge.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake"))

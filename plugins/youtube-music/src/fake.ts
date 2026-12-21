@@ -20,7 +20,10 @@ const LYRICS = [
   "six",
   "seven",
   "eight",
-].map((n, i) => ({ ms: i * 4000, text: `Test lyric line ${n}` }));
+].map((n, i) => ({
+  ms: i * 4000,
+  text: n === "three" ? "" : `Test lyric line ${n}`, // an instrumental break
+}));
 // Placeholder Arabic ("test line one" …), long enough to wrap onto the picture's second line.
 const ARABIC = ["الأول", "الثاني", "الثالث", "الرابع"].map((n, i) => ({
   ms: i * 4000,

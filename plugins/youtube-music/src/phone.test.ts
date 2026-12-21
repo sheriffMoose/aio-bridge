@@ -37,6 +37,7 @@ describe("phoneHtml", () => {
     expect(h).toContain("53%");
     expect(h).toContain('aria-label="Play"'); // paused: the button plays
     expect(h).toContain('src="data:image/png;base64,AAAA"');
+    expect(h).toMatch(/type="range"[^>]*max="200000"[^>]*value="42000"/); // drag to seek
   });
   it("currentLyricMarked", () => {
     const h = phoneHtml(base);

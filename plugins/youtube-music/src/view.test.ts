@@ -51,6 +51,14 @@ describe("view", () => {
     for (let ms = 0; ms <= 600_000; ms += 1_000)
       expect(getTextWidth(progressText(ms, 600_000))).toBeLessThanOrEqual(420);
   });
+  it("pauseIsTwoRectanglesAndPlayKeepsItsWidth", () => {
+    expect(controlsText(0, true, 50)).toContain("▌▌");
+    const next = (playing: boolean) => {
+      const t = controlsText(0, playing, 50);
+      return getTextWidth(t.slice(0, t.lastIndexOf("▶|")));
+    };
+    expect(Math.abs(next(true) - next(false))).toBeLessThanOrEqual(3);
+  });
   it("controlsText keeps every button in place when the selection moves", () => {
     // x of the text before each landmark: "▶|" (next), "−", "+" — the same for every selection (±3 px)
     const xs = (sel: Sel) =>
@@ -72,7 +80,7 @@ describe("view", () => {
   });
   it("controlsText", () => {
     expect(controlsText(1, true, 80)).toMatch(
-      /^ *\|◀ +【‖】 +▶\| +− +80% +\+ *$/,
+      /^ *\|◀ +【 *▌▌ *】 +▶\| +− +80% +\+ *$/,
     );
     expect(controlsText(4, false, 0)).toMatch(/▶ .*【\+】$/);
     expect(controlsText(3, false, 5)).toContain("【−】");

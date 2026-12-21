@@ -46,6 +46,17 @@ export function wave(pos: number, dur: number, cols: number): string {
 const BL = getTextWidth("【");
 const BR = getTextWidth("】");
 
+/** Pause as two rectangles (left half blocks); play padded to its width, so toggling moves nothing. */
+const PAUSE = "  ▌▌"; // ▌ fills the left half of its cell: two spaces in front balance the empty half after the second bar
+const PLAY = (() => {
+  const half = " ".repeat(
+    Math.round(
+      (getTextWidth(PAUSE) - getTextWidth("▶")) / 2 / getTextWidth(" "),
+    ),
+  );
+  return `${half}▶${half}`;
+})();
+
 /** Spaces filling about `px` (the font has no thinner space). */
 const pad = (px: number) =>
   " ".repeat(Math.max(0, Math.round(px / getTextWidth(" "))));
@@ -80,7 +91,7 @@ export function controlsText(
   const w = (on: Sel | -1, i: Sel, t: string) =>
     on === i ? `【${t}】` : `${pad(BL)}${t}${pad(BR)}`;
   const left = (on: Sel | -1) =>
-    `${w(on, 0, "|◀")} ${w(on, 1, playing ? "‖" : "▶")} ${w(on, 2, "▶|")}`;
+    `${w(on, 0, "|◀")} ${w(on, 1, playing ? PAUSE : PLAY)} ${w(on, 2, "▶|")}`;
   const right = (on: Sel | -1, vol: string) =>
     `${w(on, 3, "−")} ${vol} ${w(on, 4, "+")}`;
   // "−" sits where it would with nothing selected at 100%, so neither the selection nor the volume moves it

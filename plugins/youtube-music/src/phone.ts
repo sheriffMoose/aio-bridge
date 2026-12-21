@@ -53,7 +53,7 @@ export function phoneHtml(p: Phone): string {
     : `<span class="cover"></span>`;
   const playing = `<section><div class="card player">
 <div class="now">${cover}<span class="text"><span class="title" dir="auto">${esc(s.title ?? "")}</span><span class="sub" dir="auto">${esc(s.artist ?? "")}</span>${s.app ? `<span class="sub">${esc(s.app)}</span>` : ""}</span></div>
-<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}"><span style="width:${pct.toFixed(1)}%"></span></div>
+<input class="seek" type="range" min="0" max="${dur}" step="1000" value="${Math.round(Math.min(pos, dur))}" aria-label="Position" style="--pct:${pct.toFixed(1)}%"${dur > 0 ? "" : " disabled"}>
 <p class="time">${time}</p>
 <div class="controls">${button("prev", "prev", "Previous")}${s.playing ? button("toggle", "pause", "Pause") : button("toggle", "play", "Play")}${button("next", "next", "Next")}<span class="gap"></span>${button("volDown", "volDown", "Volume down")}<span class="vol">${volPct(s)}%</span>${button("volUp", "volUp", "Volume up")}</div>
 </div></section>`;

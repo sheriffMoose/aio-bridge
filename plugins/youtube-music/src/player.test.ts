@@ -21,7 +21,7 @@ describe("Player", () => {
     const p = new Player();
     p.apply(A);
     expect(p.sel).toBe(1);
-    expect(p.render(0).controls).toContain("【▶】");
+    expect(p.render(0).controls).toMatch(/【 *▶ *】/);
   });
   it("swipeWraps", () => {
     const p = new Player();
@@ -163,5 +163,17 @@ describe("Player", () => {
     p.apply({ ...A, title: "بلبطة" });
     p.note = "Connecting…";
     expect(p.pictures(0)).toEqual({ title: "", lyric: "" });
+  });
+  it("emptyLyricLineIsANote", () => {
+    const p = new Player();
+    p.apply(A);
+    p.lyricsFor("a", {
+      source: "lrclib",
+      lines: [
+        { ms: 0, text: "hello" },
+        { ms: 5000, text: "  " },
+      ],
+    });
+    expect(p.lines![1].text).toBe("♪"); // an instrumental break, not a blank
   });
 });

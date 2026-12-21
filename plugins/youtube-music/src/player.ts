@@ -34,7 +34,8 @@ const rtl = (t: string) => /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(t);
 const META_W = 428;
 const LYRIC_W = 544;
 const FAILED_MS = 3000;
-const WHAT: Record<Action, string> = {
+const WHAT: Record<Action | "seek", string> = {
+  seek: "seek",
   prev: "prev",
   toggle: "play/pause",
   next: "next",
@@ -79,7 +80,7 @@ export class Player {
     if (!this.message()) this.sel = move(this.sel, dir);
   }
 
-  controlFailed(a: Action, now: number) {
+  controlFailed(a: Action | "seek", now: number) {
     this.error = `failed: ${WHAT[a]}`;
     this.errorUntil = now + FAILED_MS;
   }
@@ -87,7 +88,10 @@ export class Player {
   /** Lyrics asked for `artId` (the reply says which track the phone looked up); dropped when the track changed meanwhile. */
   lyricsFor(artId: string | undefined, r: Lyrics) {
     if ((r.artId ?? artId) === this.state.artId) {
-      this.lines = r.source ? r.lines : [];
+      // An empty line is an instrumental break: a note, so it shows (and highlights) rather than a blank.
+      this.lines = r.source
+        ? r.lines.map((l) => (l.text.trim() ? l : { ...l, text: "♪" }))
+        : [];
       this.source = r.source;
     }
   }
