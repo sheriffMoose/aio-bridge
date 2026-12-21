@@ -6,6 +6,7 @@ const KEYS = 'cpu_pct cpu_temp cpu_w ram_pct ram_gb ping_ms vram_pct vram_gb fps
 const STALE_MS = 3000; // a value older than this is null
 const IDLE_MS = 10000; // samplers stop this long after the last touch
 const HISTORY = 60;
+const SESSION = 'even-pcstats';
 const PRESENTMON = 'C:\\Tools\\PresentMon\\PresentMon.exe';
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -127,7 +128,7 @@ class Metrics {
       ],
       presentmon: [
         PRESENTMON,
-        ['--output_stdout', '--stop_existing_session', '--session_name', 'even-pcstats'],
+        ['--output_stdout', '--stop_existing_session', '--session_name', SESSION],
         (l) => {
           const cols = l.split(',');
           if (cols.includes('Application')) header = cols.indexOf('Application');
@@ -172,6 +173,10 @@ class Metrics {
   stop() {
     for (const c of Object.values(this.children)) c.kill();
     this.children = {};
+    try {
+      // A hard-killed PresentMon can leave its ETW session running (costing FPS): end it explicitly.
+      this.spawn(PRESENTMON, ['--terminate_existing_session', '--session_name', SESSION]).on('error', () => {});
+    } catch {}
     this.clearInterval(this.timer);
     this.timer = null;
   }

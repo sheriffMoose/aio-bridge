@@ -60,6 +60,7 @@ function setup(over = {}) {
     spawn: (cmd, args) => {
       const c = fakeChild();
       c.cmd = cmd;
+      c.args = args;
       children.push(c);
       return c;
     },
@@ -145,5 +146,8 @@ test('Metrics: children are killed 10 s after the last touch', async () => {
   assert.ok(children.every((c) => !c.killed));
   t.now += 2000;
   await m.tick();
-  assert.ok(children.length > 0 && children.every((c) => c.killed));
+  assert.ok(children.slice(0, 3).every((c) => c.killed));
+  const end = children[3];
+  assert.ok(end.cmd.endsWith('PresentMon.exe'));
+  assert.deepStrictEqual(end.args, ['--terminate_existing_session', '--session_name', 'even-pcstats']);
 });
