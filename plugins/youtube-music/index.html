@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YouTube Music</title>
+    <title>YouTube Music Player</title>
     <style>
       /* Even Hub APP Guidelines tokens (light mode, the only one published). */
       :root {
@@ -28,8 +28,6 @@
         margin: 0 auto;
       }
       .status,
-      .note,
-      h3,
       .sub,
       .count {
         font-size: 13px; /* Normal Subtitle */
@@ -52,12 +50,6 @@
         align-items: baseline;
         gap: 6px;
       }
-      .note {
-        margin: -6px 0 12px;
-      }
-      h3 {
-        margin: 24px 0 6px;
-      }
       .card {
         background: var(--bc-1st);
         border-radius: 6px;
@@ -65,27 +57,31 @@
         margin: 0;
         padding: 0;
       }
-      .card.picked:empty {
-        display: none;
+      .status.off {
+        color: var(--tc-red);
       }
       .empty {
+        margin: 0;
         padding: 16px;
         font-size: 15px; /* Normal Body */
         font-weight: 300;
         letter-spacing: -0.15px;
       }
-      .row {
+      .player {
+        padding: 16px;
+      }
+      .now {
         display: flex;
         align-items: center;
         gap: 12px;
-        min-height: 60px;
-        padding: 0 8px 0 16px; /* 16 px card inset; the trailing buttons carry their own padding */
       }
-      .row + .row {
-        box-shadow: inset 0 1px 0 var(--bc-3rd); /* divider: assumption, the guidelines set 0 px between rows */
-      }
-      .lead {
-        display: flex;
+      .cover {
+        width: 72px;
+        height: 72px;
+        border-radius: 6px;
+        background: var(--bc-4th);
+        flex: none;
+        object-fit: cover;
       }
       .text {
         flex: 1;
@@ -95,14 +91,49 @@
         gap: 4px; /* tightly coupled lines */
       }
       .title {
-        font-size: 15px; /* Normal Title */
-        letter-spacing: -0.15px;
+        font-size: 17px; /* Medium Title */
+        letter-spacing: -0.17px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .sub.off {
-        color: var(--tc-red);
+      .sub {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bar {
+        margin-top: 16px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--bc-4th);
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: var(--tc-1st);
+      }
+      .time {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--tc-2nd);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        margin: 8px -8px -8px;
+      }
+      .gap {
+        flex: 1;
+      }
+      .vol {
+        min-width: 44px;
+        text-align: center;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
       }
       .sym {
         width: 24px;
@@ -126,35 +157,25 @@
       .icon:active {
         background: var(--bc-4th);
       }
-      .icon:disabled {
-        color: var(--bc-4th);
-        cursor: default;
+      .lyrics {
+        padding: 8px 16px;
       }
-      /* Layout picker: a segmented control; the picked one inverted (not colour alone: aria-pressed too). */
-      .layouts {
-        display: flex;
-        gap: 6px;
-        padding: 6px;
+      .lyrics li {
+        padding: 6px 0;
+        font-size: 15px; /* Normal Body */
+        font-weight: 300;
+        letter-spacing: -0.15px;
+        color: var(--tc-2nd);
       }
-      .layouts button {
-        flex: 1;
-        height: 44px;
-        border: 0;
-        border-radius: 6px;
-        background: var(--bc-3rd);
+      /* The current line: darker and heavier, not colour alone. */
+      .lyrics li[aria-current="true"] {
         color: var(--tc-1st);
-        font: inherit;
-        font-size: 15px;
-        cursor: pointer;
-      }
-      .layouts button[aria-pressed="true"] {
-        background: var(--tc-1st);
-        color: var(--bc-1st);
+        font-weight: 500;
       }
     </style>
   </head>
   <body>
-    <main id="app">YouTube Music</main>
+    <main id="app"></main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

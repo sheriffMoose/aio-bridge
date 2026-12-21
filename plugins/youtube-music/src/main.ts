@@ -19,7 +19,9 @@ import {
 import { coverOrBlack, coverPng } from "./cover";
 import { greyPng } from "./png";
 import { PIC_H, PIC_W, textPicture } from "./picture";
+import { phoneHtml } from "./phone";
 import { Player, type Action, type Boxes, type Lyrics } from "./player";
+import { currentIndex, positionNow } from "./view";
 import type { State } from "./view";
 
 export type Aio = Pick<AioClient, "call" | "events" | "paired" | "pair">;
@@ -181,6 +183,8 @@ async function imagesOnce() {
             ART_MS,
           );
           if (art.artId !== player.state.artId) return null; // the track moved on: its state event redraws
+          cover = { artId: art.artId, url: `data:image/png;base64,${art.png}` };
+          renderPhone();
           return coverPng(
             Uint8Array.from(atob(art.png), (c) => c.charCodeAt(0)),
           );
@@ -222,6 +226,37 @@ const renderImages = queue(imagesOnce);
 function render() {
   void renderText();
   void renderImages();
+  renderPhone();
+}
+
+let cover: { artId: string; url: string } | null = null; // for the phone page, in colour
+let shownHtml = "";
+let shownLine = -1;
+/** The phone page (Even app): redrawn only when its text changes; the current lyric scrolled into view when it moves. */
+function renderPhone() {
+  const now = Date.now();
+  const s = player.state;
+  const message = player.message();
+  const html = phoneHtml({
+    status: message || "Connected to AIO Bridge",
+    problem: !!message && message !== "Connecting…",
+    state: s,
+    lines: player.lines,
+    source: player.source,
+    cover: cover && cover.artId === s.artId ? cover.url : null,
+    now,
+  });
+  if (html === shownHtml) return;
+  const app = document.getElementById("app")!;
+  app.innerHTML = shownHtml = html;
+  const line = player.lines
+    ? currentIndex(player.lines, positionNow(s, now))
+    : -1;
+  if (line !== shownLine && line >= 0)
+    app
+      .querySelector('[aria-current="true"]')
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  shownLine = line;
 }
 
 function apply(s: State) {
@@ -370,6 +405,11 @@ async function main() {
   const r = await bridge.createStartUpPageContainer(page());
   if (r !== 0) console.error(`YouTube Music: start-up page refused: ${r}`);
   bridge.onEvenHubEvent(onEvent);
+  // The phone page's buttons run the same actions as the glasses.
+  document.getElementById("app")!.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLElement>("[data-action]");
+    if (b) void control(b.dataset.action as Action);
+  });
   // Dev only (stripped from builds): ?fake plays a made-up track, since the simulator has no AIO Bridge.
   if (import.meta.env.DEV && new URLSearchParams(location.search).has("fake"))
     aio = (await import("./fake")).fakeAio();

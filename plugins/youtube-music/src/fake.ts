@@ -51,6 +51,7 @@ export function fakeAio(): Aio {
     volume,
     maxVolume: MAX,
     artId: TRACKS[i].artId,
+    app: "YouTube Music",
   });
   const art = () => {
     const c = document.createElement("canvas");

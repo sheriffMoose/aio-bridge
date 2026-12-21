@@ -47,13 +47,17 @@ export class Player {
   state: State = { available: false };
   sel: Sel = 1; // toggle
   lines: Line[] | null = null; // null until this track's lyrics arrive
+  source: Lyrics["source"] = null;
   error = "";
   off = ""; // the message for a media.* error, until the next state
   note = ""; // connection or pairing text from main.ts; shown instead of everything
   private errorUntil = 0;
 
   apply(s: State) {
-    if (s.artId !== this.state.artId) this.lines = null;
+    if (s.artId !== this.state.artId) {
+      this.lines = null;
+      this.source = null;
+    }
     this.state = s;
     this.off = "";
   }
@@ -82,11 +86,13 @@ export class Player {
 
   /** Lyrics asked for `artId` (the reply says which track the phone looked up); dropped when the track changed meanwhile. */
   lyricsFor(artId: string | undefined, r: Lyrics) {
-    if ((r.artId ?? artId) === this.state.artId)
+    if ((r.artId ?? artId) === this.state.artId) {
       this.lines = r.source ? r.lines : [];
+      this.source = r.source;
+    }
   }
 
-  private message(): string {
+  message(): string {
     if (this.note) return this.note;
     if (this.off) return this.off;
     return this.state.available ? "" : "Nothing playing on your phone";

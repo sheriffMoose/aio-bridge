@@ -13,6 +13,7 @@ export type State = {
   volume?: number;
   maxVolume?: number;
   artId?: string;
+  app?: string; // the player app's name (AIO Bridge 1.0.8+)
 };
 export type Line = { ms: number; text: string };
 export const ACTIONS = ["prev", "toggle", "next", "volDown", "volUp"] as const;
@@ -94,9 +95,15 @@ export function controlsText(
 export const volPct = (s: State): number =>
   s.maxVolume ? Math.round(((s.volume ?? 0) / s.maxVolume) * 100) : 0;
 
-export function lyricAt(lines: Line[], ms: number): [string, string] {
+/** The line playing at `ms` (the last one started), or -1 before the first. */
+export function currentIndex(lines: Line[], ms: number): number {
   let i = -1;
   while (i + 1 < lines.length && lines[i + 1].ms <= ms) i++;
+  return i;
+}
+
+export function lyricAt(lines: Line[], ms: number): [string, string] {
+  const i = currentIndex(lines, ms);
   return i < 0 ? ["", ""] : [lines[i].text, lines[i + 1]?.text ?? ""];
 }
 
