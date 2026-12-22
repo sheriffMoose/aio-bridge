@@ -30,7 +30,7 @@ the reaching), and **aio/1**, the open protocol between them, so any app can add
 ## <img src="docs/assets/icons/extension.svg" width="26" height="26" align="top" alt=""> The plugins
 
 <div align="center">
-<img src="docs/assets/gallery.png" alt="TV Remote, Battery Status, PC Stats and SmartThings Hub on the 576×288 G2 display" width="100%">
+<img src="docs/assets/gallery.png" alt="TV Remote, Battery Status, PC Stats, SmartThings Hub and YouTube Music on the 576×288 G2 display" width="100%">
 </div>
 
 | &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Plugin&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What you get on the lenses                                                                                           | Needs                                                   |
