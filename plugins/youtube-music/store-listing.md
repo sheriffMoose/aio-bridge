@@ -29,7 +29,7 @@ Not made by or affiliated with Google. YouTube Music is a trademark of Google LL
 
 YouTube Music Player collects no personal data itself. It talks only to AIO Bridge on your own phone
 (`http://127.0.0.1:8770`, the one `network` permission it requests). AIO Bridge reads the track that is playing (title,
-artist, album, length, position, cover) from Android's media controls, and sends the title, artist, album and length (and, for
+artist, album, length, position, cover) from Android's media controls and, for music apps only, sends the title, artist, album and length (and, for
 YouTube Music, its video id) to YouTube Music (`music.youtube.com`) and LRCLIB (`lrclib.net`) to look up its lyrics; nothing else about you is sent. No
 accounts, no analytics, nothing stored beyond the lyrics of recent tracks, kept in memory on the phone. The access key
 AIO Bridge gives YouTube Music Player can be revoked in AIO Bridge at any time.

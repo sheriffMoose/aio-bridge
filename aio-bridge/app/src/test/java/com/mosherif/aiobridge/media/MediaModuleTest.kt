@@ -1,11 +1,13 @@
 package com.mosherif.aiobridge.media
 
+import android.content.pm.ApplicationInfo
 import com.mosherif.aiobridge.hub.HubError
 import com.mosherif.aiobridge.sdk.AioError
 import java.io.File
 import java.util.Base64
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -18,7 +20,7 @@ private class FakePlayer(
     override var volume: Int = 7,
     override val maxVolume: Int = 15,
 ) : Player {
-    override val track = Track("vid", "Song", "Artist", "Album", 200_000)
+    override val track = Track("vid", "Song", "Artist", "Album", 200_000, music = true)
     override var artId = "art1"
     override val app = "YouTube Music"
     val calls = mutableListOf<String>()
@@ -137,6 +139,22 @@ class MediaModuleTest {
         val r = module().call("lyrics", JSONObject()) as JSONObject
         assertEquals("hi", r.getJSONArray("lines").getJSONObject(0).getString("text"))
         assertEquals(1000L, r.getJSONArray("lines").getJSONObject(0).getLong("ms"))
+    }
+
+    @Test
+    fun onlyMusicAppsAreLookedUp() {
+        assertTrue(isMusicApp("com.google.android.apps.youtube.music", null))
+        assertTrue(isMusicApp("com.spotify.music", ApplicationInfo.CATEGORY_AUDIO))
+        assertFalse(isMusicApp("com.whatsapp", ApplicationInfo.CATEGORY_SOCIAL))
+        assertFalse(isMusicApp("com.unknown", null))
+    }
+
+    @Test
+    fun otherAppsTitlesNeverLeaveThePhone() {
+        val asked = mutableListOf<String>()
+        val finder = LyricsFinder(YtLyrics { _, b -> asked += b; "{}" }, LrcLib { asked += it; null })
+        assertEquals(null to emptyList<Line>(), finder.find(Track(null, "Voice message", "Sara", "", 5_000, music = false)))
+        assertTrue(asked.isEmpty())
     }
 
     @Test

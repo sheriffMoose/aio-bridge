@@ -123,12 +123,14 @@ class MediaModule(
         private fun label(c: Context, pkg: String): String =
             runCatching { c.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrDefault(pkg)
 
+        private fun category(c: Context, pkg: String): Int? = runCatching { c.packageManager.getApplicationInfo(pkg, 0).category }.getOrNull()
+
         fun create(c: Context): MediaModule {
             val app = c.applicationContext
             return MediaModule(
                 JSONObject(app.resources.openRawResource(R.raw.media_module).bufferedReader().readText()),
                 { MediaListener.accessGranted(app) },
-                { MediaListener.current?.let { AndroidPlayer(it, label(app, it.packageName)) } },
+                { MediaListener.current?.let { AndroidPlayer(it, label(app, it.packageName), isMusicApp(it.packageName, category(app, it.packageName))) } },
                 LyricsFinder(YtLyrics(::post), LrcLib(::get), log = { Log.w("media", it) }),
                 { com.mosherif.aiobridge.core.Bridge.registry(app).builtinOn("media") },
             )

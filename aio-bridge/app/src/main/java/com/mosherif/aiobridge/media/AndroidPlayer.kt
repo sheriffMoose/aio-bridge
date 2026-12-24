@@ -1,5 +1,6 @@
 package com.mosherif.aiobridge.media
 
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.AudioManager
@@ -15,11 +16,14 @@ private val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
 /** YouTube Music's media id is the video id; other apps' ids mean nothing to the lyrics lookup. */
 fun videoIdFor(pkg: String, mediaId: String?): String? = mediaId?.takeIf { pkg == YT_MUSIC && VIDEO_ID.matches(it) }
 
+/** Whether a session's title and artist may be looked up online; [category] is null when the app is unknown. */
+fun isMusicApp(pkg: String, category: Int?): Boolean = pkg == YT_MUSIC || category == ApplicationInfo.CATEGORY_AUDIO
+
 /**
  * [Player] over one media session. Metadata is read once (one binder copy, bitmap included), so track, artId and art
  * always agree; playback state and volume are read live. Binder reads are safe from any thread.
  */
-class AndroidPlayer(private val c: MediaController, override val app: String) : Player {
+class AndroidPlayer(private val c: MediaController, override val app: String, private val music: Boolean) : Player {
     private val meta: MediaMetadata? = c.metadata
     private val art: Bitmap? = meta?.let { it.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) }
 
@@ -33,6 +37,7 @@ class AndroidPlayer(private val c: MediaController, override val app: String) : 
             text(MediaMetadata.METADATA_KEY_ALBUM),
             (meta?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0).coerceAtLeast(0), // live streams report -1 or 0
             c.packageName == YT_MUSIC,
+            music,
         )
     }
 

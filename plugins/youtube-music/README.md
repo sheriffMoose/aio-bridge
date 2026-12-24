@@ -5,7 +5,8 @@
 An Even Hub plugin: what's playing on your phone, on the G2. Cover on the left, title and artist, a wave progress bar,
 the controls `|◀ ▌▌ ▶|` and `▼ 53% ▲`, and time-synced lyrics under them (YouTube Music first, LRCLIB as a backup).
 Made for YouTube Music, it also controls anything else with a player in the notification panel (Spotify, a video in
-the browser…); lyrics are looked up for those too.
+the browser…); lyrics are looked up only for music apps, so a voice
+message's or video's title never leaves the phone.
 
 It talks only to [AIO Bridge](../../aio-bridge/README.md) on the phone (`http://127.0.0.1:8770`), whose **Media**
 module reads the phone's media sessions and fetches the lyrics.

@@ -5,7 +5,16 @@ import org.json.JSONObject
 
 data class Line(val ms: Long, val text: String)
 
-data class Track(val videoId: String?, val title: String, val artist: String, val album: String, val durationMs: Long, val ytMusic: Boolean = false)
+/** [music]: from a music app, so its title and artist may be sent to the lyrics services. */
+data class Track(
+    val videoId: String?,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+    val ytMusic: Boolean = false,
+    val music: Boolean = ytMusic,
+)
 
 private val TIME_TAG = Regex("""\[(\d+):(\d+(?:\.\d+)?)]""")
 
@@ -39,6 +48,7 @@ class LyricsFinder(private val yt: YtLyrics, private val lrc: LrcLib, private va
 
     @Synchronized
     fun find(t: Track): Pair<String?, List<Line>> {
+        if (!t.music) return null to emptyList() // a voice message's title can be a person's name
         val key = "${t.title}|${t.artist}|${t.durationMs}"
         cache[key]?.let { return it }
         var failed = false
